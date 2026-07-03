@@ -1,4 +1,4 @@
-const { loadData, broadcast } = require('../core/persistence');
+const { loadData, saveData, broadcast } = require('../core/persistence');
 const { FILES } = require('../core/config');
 
 class LieuStore {
@@ -24,6 +24,38 @@ class LieuStore {
 
         this.currentDisplayId = newId;
         broadcast(this.wss, 'UPDATE_DISPLAY_ID', { displayId: this.currentDisplayId });
+    }
+
+    /**
+     * Crée une nouvelle affiche/lieu.
+     * @param {{nom: string, imageUrl?: string, description?: {balise: string, contenu: string}[]}} champs
+     */
+    creerLieu(champs) {
+        if (!champs || !champs.nom || !champs.nom.trim()) {
+            console.warn('Création de lieu refusée : nom requis.');
+            return;
+        }
+
+        const nouvelId = this.affiches.length > 0
+            ? Math.max(...this.affiches.map(a => a.id)) + 1
+            : 1;
+
+        const nouveauLieu = {
+            id: nouvelId,
+            nom: champs.nom.trim(),
+            imageUrl: champs.imageUrl || '',
+            description: Array.isArray(champs.description) && champs.description.length > 0
+                ? champs.description
+                : [{ balise: 'h1', contenu: champs.nom.trim() }]
+        };
+
+        this.affiches.push(nouveauLieu);
+
+        const succes = saveData(FILES.AFFICHE, this.affiches);
+        if (succes) {
+            console.log(`Affiche créée : "${nouveauLieu.nom}" (id ${nouvelId}).`);
+            broadcast(this.wss, 'UPDATE_AFFICHES', this.affiches);
+        }
     }
 }
 

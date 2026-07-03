@@ -27,6 +27,10 @@
     background-color: #a87d3a;
 }
 
+.btn-creer-secret {
+    background-color: var(--couleur-bordure);
+}
+
 .btn-creer-entite:hover {
     opacity: 0.9;
 }

@@ -5,6 +5,13 @@ import { WS_BASE_URL } from '../constante';
 
 export interface Lieu { id: number; nom: string; imageUrl?: string; [key: string]: any; }
 
+/** Champs nécessaires pour créer une nouvelle affiche/lieu. */
+export interface NouveauLieu {
+  nom: string;
+  imageUrl?: string;
+  description?: { balise: string; contenu: string }[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class LieuService {
   private platformId = inject(PLATFORM_ID);
@@ -30,6 +37,10 @@ export class LieuService {
             const id = message.displayId;
             const trouve = this.donneesServeur().affiches?.find((a: any) => Number(a.id) === Number(id));
             if (trouve) this.lieuActuel.set(trouve);
+          } else if (message.type === 'UPDATE_AFFICHES') {
+            // Liste des affiches mise à jour (ex: après création d'une nouvelle affiche)
+            const donnees = this.donneesServeur();
+            this.donneesServeur.set({ ...donnees, affiches: message.payload });
           }
         }
       });
@@ -38,5 +49,17 @@ export class LieuService {
 
   sendDisplayChoice(payload: any): void {
     this.socket$?.next(payload);
+  }
+
+  /** Crée une nouvelle affiche/lieu (accessible depuis l'onglet Scénario). */
+  creerLieu(champs: NouveauLieu): void {
+    if (this.socket$) {
+      this.socket$.next({
+        type: 'MJ_CREER_LIEU_COMMAND',
+        ...champs
+      });
+    } else {
+      console.error("Tentative de création de lieu sans connexion WebSocket.");
+    }
   }
 }

@@ -56,8 +56,8 @@ class PersonnagesStore {
     }
 
     /**
-     * Crée un nouveau personnage vierge.
-     * @param {{nom: string, age?: number, profession?: string, portraitUrl?: string}} champs
+     * Crée un nouveau personnage vierge, avec ses secrets initiaux éventuels.
+     * @param {{nom: string, age?: number, profession?: string, portraitUrl?: string, secrets?: {cle: string, valeur: string, debloque: boolean}[]}} champs
      */
     creerPersonnage(champs) {
         if (!champs || !champs.nom || !champs.nom.trim()) {
@@ -72,6 +72,16 @@ class PersonnagesStore {
             return;
         }
 
+        const secretsInitiaux = Array.isArray(champs.secrets)
+            ? champs.secrets
+                .filter(s => s && s.cle && s.cle.trim())
+                .map(s => ({
+                    cle: s.cle.trim(),
+                    valeur: s.valeur || '',
+                    debloque: !!s.debloque
+                }))
+            : [];
+
         const nouveauPersonnage = {
             nom: nomNormalise,
             age: champs.age ?? 0,
@@ -79,7 +89,7 @@ class PersonnagesStore {
             rencontre: false,
             mort: false,
             portraitUrl: champs.portraitUrl || '',
-            secrets: []
+            secrets: secretsInitiaux
         };
 
         this.data.push(nouveauPersonnage);
@@ -111,6 +121,32 @@ class PersonnagesStore {
 
         personnage.portraitUrl = portraitUrl || '';
         console.log(`Portrait de "${nom}" mis à jour.`);
+        saveAndBroadcast(this.wss, FILES.PERSONNAGES, 'UPDATE_PERSONNAGES', this.data);
+    }
+
+    /**
+     * Remplace la liste complète des secrets d'un personnage existant
+     * (édition depuis le board ou le panneau admin).
+     * @param {string} nom
+     * @param {{cle: string, valeur: string, debloque: boolean}[]} secrets
+     */
+    modifierSecrets(nom, secrets) {
+        const personnage = this.data.find(p => p.nom === nom);
+        if (!personnage) {
+            console.warn(`Modification des secrets refusée : personnage "${nom}" non trouvé.`);
+            return;
+        }
+        if (!Array.isArray(secrets)) return;
+
+        personnage.secrets = secrets
+            .filter(s => s && s.cle && s.cle.trim())
+            .map(s => ({
+                cle: s.cle.trim(),
+                valeur: s.valeur || '',
+                debloque: !!s.debloque
+            }));
+
+        console.log(`Secrets de "${nom}" mis à jour (${personnage.secrets.length} secret(s)).`);
         saveAndBroadcast(this.wss, FILES.PERSONNAGES, 'UPDATE_PERSONNAGES', this.data);
     }
 }

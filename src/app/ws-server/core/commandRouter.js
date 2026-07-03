@@ -24,6 +24,7 @@ function buildCommandHandlers(stores, ws) {
         UPDATE_FICHE_COMMAND: (data) => personnages.mettreAJourFiche(data.personnageNom, data.fiche),
         MJ_CREER_PERSONNAGE_COMMAND: (data) => personnages.creerPersonnage(data),
         MJ_MODIFIER_PORTRAIT_COMMAND: (data) => personnages.modifierPortrait(data.nom, data.portraitUrl),
+        MJ_MODIFIER_SECRETS_COMMAND: (data) => personnages.modifierSecrets(data.nom, data.secrets),
         MJ_SUPPRIMER_PERSONNAGE_COMMAND: (data) => {
             personnages.supprimerPersonnage(data.nom);
             liens.supprimerLiensDe('personnage', data.nom);
@@ -36,6 +37,7 @@ function buildCommandHandlers(stores, ws) {
         TOGGLE_ACCES_COMMAND: (data) => documents.toggleAcces(data.documentTitre),
         MJ_CREER_DOCUMENT_COMMAND: (data) => documents.creerDocument(data),
         MJ_MODIFIER_IMAGE_DOCUMENT_COMMAND: (data) => documents.modifierImage(data.id, data.imageUrl),
+        MJ_MODIFIER_DOCUMENT_COMMAND: (data) => documents.modifierDocument(data.id, data),
         MJ_SUPPRIMER_DOCUMENT_COMMAND: (data) => {
             documents.supprimerDocument(data.id);
             liens.supprimerLiensDe('document', data.id);
@@ -65,6 +67,7 @@ function buildCommandHandlers(stores, ws) {
 
         // --- Lieu / Affiche ---
         UPDATE_DISPLAY_ID_COMMAND: (data) => lieu.updateDisplayId(data.displayId),
+        MJ_CREER_LIEU_COMMAND: (data) => lieu.creerLieu(data),
 
         // --- Authentification ---
         LOGIN_COMMAND: (data) => {

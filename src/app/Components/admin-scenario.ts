@@ -5,6 +5,7 @@ import { CommonModule } from '@angular/common';
 import { ScenarioService, ScenarioStep, StatutEtape } from '../service/scenarioService';
 import { PersonnageService } from '../service/personnageService';
 import { DocumentService } from '../service/documentService';
+import { LieuService } from '../service/lieuService';
 import { AfficheComponent } from './admin-affiche';
 
 /** Brouillon local utilisé par le formulaire de création/édition. */
@@ -17,6 +18,13 @@ interface BrouillonEtape {
   status: StatutEtape;
   personnagesLies: string[];
   documentsLies: number[];
+}
+
+/** Brouillon local utilisé par le formulaire de création d'affiche/lieu. */
+interface BrouillonAffiche {
+  nom: string;
+  imageUrl: string;
+  paragraphes: string;
 }
 
 function brouillonVierge(chapitreParDefaut: string): BrouillonEtape {
@@ -32,6 +40,14 @@ function brouillonVierge(chapitreParDefaut: string): BrouillonEtape {
   };
 }
 
+function brouillonAfficheVierge(): BrouillonAffiche {
+  return {
+    nom: '',
+    imageUrl: '',
+    paragraphes: ''
+  };
+}
+
 @Component({
   selector: 'app-scenario-tracker',
   templateUrl: '../html/admin-scenario.html',
@@ -44,6 +60,7 @@ export class ScenarioAdminComponent {
   private scenarioService = inject(ScenarioService);
   private personnageService = inject(PersonnageService);
   private documentService = inject(DocumentService);
+  private lieuService = inject(LieuService);
 
   readonly scenario = computed(() => this.scenarioService.scenarioSignal());
 
@@ -100,8 +117,8 @@ export class ScenarioAdminComponent {
     return this.scenario().find(s => s.id === id) ?? null;
   });
 
-  /** Mode d'affichage du panneau de droite : détail, formulaire d'édition, ou vide. */
-  readonly modePanneau = signal<'detail' | 'formulaire' | 'vide'>('vide');
+  /** Mode d'affichage du panneau de droite : détail, formulaire d'édition, formulaire d'affiche, ou vide. */
+  readonly modePanneau = signal<'detail' | 'formulaire' | 'affiche' | 'vide'>('vide');
 
   selectionnerEtape(step: ScenarioStep): void {
     this.etapeSelectionneeId.set(step.id);
@@ -111,6 +128,7 @@ export class ScenarioAdminComponent {
   fermerPanneau(): void {
     this.etapeSelectionneeId.set(null);
     this.brouillon.set(null);
+    this.brouillonAffiche.set(null);
     this.modePanneau.set('vide');
   }
 
@@ -135,7 +153,7 @@ export class ScenarioAdminComponent {
     return this.documentsDisponibles().filter(d => ids.has(d.id));
   });
 
-  // --- Formulaire de création / édition ---
+  // --- Formulaire de création / édition d'étape ---
 
   readonly brouillon = signal<BrouillonEtape | null>(null);
 
@@ -144,6 +162,7 @@ export class ScenarioAdminComponent {
       ? this.chapitreSelectionne()
       : '';
     this.etapeSelectionneeId.set(null);
+    this.brouillonAffiche.set(null);
     this.brouillon.set(brouillonVierge(chapitreParDefaut));
     this.modePanneau.set('formulaire');
   }
@@ -248,5 +267,45 @@ export class ScenarioAdminComponent {
     if (step.summary) return step.summary;
     const premiereLigne = step.description.split('\n')[0];
     return premiereLigne.length > 100 ? premiereLigne.substring(0, 100) + '...' : premiereLigne;
+  }
+
+  // --- Formulaire de création d'affiche / lieu ---
+
+  readonly brouillonAffiche = signal<BrouillonAffiche | null>(null);
+
+  ouvrirCreationAffiche(): void {
+    this.etapeSelectionneeId.set(null);
+    this.brouillon.set(null);
+    this.brouillonAffiche.set(brouillonAfficheVierge());
+    this.modePanneau.set('affiche');
+  }
+
+  annulerFormulaireAffiche(): void {
+    this.brouillonAffiche.set(null);
+    this.modePanneau.set('vide');
+  }
+
+  enregistrerAffiche(): void {
+    const b = this.brouillonAffiche();
+    if (!b || !b.nom.trim()) return;
+
+    // Chaque ligne non vide du textarea devient un paragraphe <p> de la description.
+    const description = b.paragraphes
+      .split('\n')
+      .map(ligne => ligne.trim())
+      .filter(ligne => ligne.length > 0)
+      .map(ligne => ({ balise: 'p', contenu: ligne }));
+
+    this.lieuService.creerLieu({
+      nom: b.nom.trim(),
+      imageUrl: b.imageUrl.trim(),
+      description: [
+        { balise: 'h1', contenu: b.nom.trim() },
+        ...description
+      ]
+    });
+
+    this.brouillonAffiche.set(null);
+    this.modePanneau.set('vide');
   }
 }

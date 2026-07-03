@@ -101,7 +101,39 @@
                 (ngModelChange)="nouveauPersonnagePortraitUrl.set($event)" 
                 name="portraitUrl">
         </label>
-        <p class="texte-vide">Le statut "rencontré" et les secrets se règlent ensuite depuis la fiche.</p>
+
+        <div class="form-section-liens">
+          <h4>Secrets du MJ ({{ nouveauPersonnageSecrets().length }})</h4>
+          <div class="liste-dynamique">
+            @for (secret of nouveauPersonnageSecrets(); track $index) {
+              <div class="ligne-dynamique ligne-secret-creation">
+                <input
+                  type="text"
+                  placeholder="Clé du secret"
+                  [ngModel]="secret.cle"
+                  (ngModelChange)="modifierSecretCreation($index, 'cle', $event)"
+                  [name]="'secret-creation-cle-' + $index">
+                <input
+                  type="text"
+                  placeholder="Détail du secret"
+                  [ngModel]="secret.valeur"
+                  (ngModelChange)="modifierSecretCreation($index, 'valeur', $event)"
+                  [name]="'secret-creation-valeur-' + $index">
+                <label class="champ-checkbox-inline">
+                  <input
+                    type="checkbox"
+                    [ngModel]="secret.debloque"
+                    (ngModelChange)="modifierSecretCreation($index, 'debloque', $event)"
+                    [name]="'secret-creation-debloque-' + $index">
+                  Révélé
+                </label>
+                <button type="button" class="btn-retirer" (click)="retirerSecretCreation($index)" title="Retirer ce secret">&times;</button>
+              </div>
+            }
+          </div>
+          <button type="button" class="btn-ajouter" (click)="ajouterSecretCreation()">+ Ajouter un secret</button>
+        </div>
+
         <div class="form-actions">
           <button type="submit" class="btn-enregistrer">Créer</button>
           <button type="button" (click)="annulerCreation()" class="btn-annuler-edition">Annuler</button>
@@ -171,23 +203,70 @@
             </button>
           </div>
 
-          @if (p.secrets.length > 0) {
+          @if (personnageEnEditionSecrets() === p.nom) {
+
             <div class="panneau-section">
-              <h4>Secrets</h4>
-              <table class="secret-table">
-                <tbody>
-                  @for (secret of p.secrets; track secret.cle) {
-                    <tr
-                      (click)="toggleSecret(carte, secret.cle)"
-                      [class.revele-active]="secret.debloque"
-                      style="cursor: pointer;">
-                      <td>{{ secret.cle }}</td>
-                      <td>{{ secret.valeur }}</td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
+              <h4>Édition des secrets</h4>
+              <div class="liste-dynamique">
+                @for (secret of brouillonSecrets(); track $index) {
+                  <div class="ligne-dynamique ligne-secret-creation">
+                    <input
+                      type="text"
+                      placeholder="Clé du secret"
+                      [ngModel]="secret.cle"
+                      (ngModelChange)="modifierSecretEdition($index, 'cle', $event)"
+                      [name]="'secret-edition-cle-' + $index">
+                    <input
+                      type="text"
+                      placeholder="Détail du secret"
+                      [ngModel]="secret.valeur"
+                      (ngModelChange)="modifierSecretEdition($index, 'valeur', $event)"
+                      [name]="'secret-edition-valeur-' + $index">
+                    <label class="champ-checkbox-inline">
+                      <input
+                        type="checkbox"
+                        [ngModel]="secret.debloque"
+                        (ngModelChange)="modifierSecretEdition($index, 'debloque', $event)"
+                        [name]="'secret-edition-debloque-' + $index">
+                      Révélé
+                    </label>
+                    <button type="button" class="btn-retirer" (click)="retirerSecretEdition($index)" title="Retirer ce secret">&times;</button>
+                  </div>
+                }
+              </div>
+              <button type="button" class="btn-ajouter" (click)="ajouterSecretEdition()">+ Ajouter un secret</button>
+
+              <div class="form-actions">
+                <button type="button" class="btn-enregistrer" (click)="enregistrerSecrets()">Enregistrer les secrets</button>
+                <button type="button" class="btn-annuler-edition" (click)="fermerEditionSecrets()">Annuler</button>
+              </div>
             </div>
+
+          } @else {
+
+            @if (p.secrets.length > 0) {
+              <div class="panneau-section">
+                <h4>Secrets</h4>
+                <table class="secret-table">
+                  <tbody>
+                    @for (secret of p.secrets; track secret.cle) {
+                      <tr
+                        (click)="toggleSecret(carte, secret.cle)"
+                        [class.revele-active]="secret.debloque"
+                        style="cursor: pointer;">
+                        <td>{{ secret.cle }}</td>
+                        <td>{{ secret.valeur }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+
+            <button type="button" class="btn-creer-entite btn-creer-secret" (click)="ouvrirEditionSecrets(carte)">
+              Modifier les secrets
+            </button>
+
           }
 
           <a [routerLink]="['/admin/personnages', p.nom, 'fiche']" class="lien-fiche-complete-board">
@@ -206,7 +285,42 @@
             {{ d.accessible ? 'Visible des joueurs' : 'Caché des joueurs' }}
           </button>
 
-          <p class="panneau-description">{{ d.contenu }}</p>
+          @if (documentEnEdition() === d.id) {
+
+            <div class="panneau-section">
+              <h4>Édition du document</h4>
+              <label class="champ-image-board">
+                Titre
+                <input
+                  type="text"
+                  [ngModel]="brouillonDocumentTitre()"
+                  (ngModelChange)="brouillonDocumentTitre.set($event)"
+                  name="brouillonDocumentTitre">
+              </label>
+              <label class="champ-image-board">
+                Contenu
+                <textarea
+                  [ngModel]="brouillonDocumentContenu()"
+                  (ngModelChange)="brouillonDocumentContenu.set($event)"
+                  name="brouillonDocumentContenu"
+                  rows="6"></textarea>
+              </label>
+
+              <div class="form-actions">
+                <button type="button" class="btn-enregistrer" (click)="enregistrerDocument()">Enregistrer</button>
+                <button type="button" class="btn-annuler-edition" (click)="fermerEditionDocument()">Annuler</button>
+              </div>
+            </div>
+
+          } @else {
+
+            <p class="panneau-description">{{ d.contenu }}</p>
+
+            <button type="button" class="btn-editer-etape" (click)="ouvrirEditionDocument(carte)">
+              ✏️ Modifier le document
+            </button>
+
+          }
         }
       }
 

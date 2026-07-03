@@ -2,12 +2,14 @@ const path = require('path');
 
 // --- CHOIX DE L'HISTOIRE EN COURS ---
 // Changez cette valeur pour basculer entre les scénarios.
-const HISTOIRE = 3;
+const HISTOIRE = 4;
 
 const DOSSIERS_HISTOIRE = {
     1: 'Par cinq mètres de fond',
     2: 'Les maudits',
-    3: "Le rejeton d'Azathoth"
+    3: "Le rejeton d'Azathoth",
+    4: "Dead Light",
+    5: "Saturnin Chalice"
 };
 
 const dossier = DOSSIERS_HISTOIRE[HISTOIRE] || 'Les maudits';

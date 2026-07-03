@@ -21,6 +21,13 @@ export interface NouveauDocument {
   imageUrl?: string;
 }
 
+/** Patch partiel applicable à un document existant. */
+export interface PatchDocument {
+  titre?: string;
+  contenu?: string;
+  imageUrl?: string;
+}
+
 @Injectable({
   providedIn: 'root' 
 })
@@ -117,6 +124,19 @@ export class DocumentService {
       });
     } else {
       console.error("Tentative de modification d'image sans connexion WebSocket.");
+    }
+  }
+
+  /** Met à jour le titre et/ou le contenu (et éventuellement l'image) d'un document existant. */
+  modifierDocument(id: number, champs: PatchDocument): void {
+    if (this.socket$) {
+      this.socket$.next({
+        type: 'MJ_MODIFIER_DOCUMENT_COMMAND',
+        id,
+        ...champs
+      });
+    } else {
+      console.error("Tentative de modification de document sans connexion WebSocket.");
     }
   }
 }

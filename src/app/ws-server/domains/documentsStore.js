@@ -73,6 +73,34 @@ class DocumentsStore {
         console.log(`Image du document ${id} mise à jour.`);
         saveAndBroadcast(this.wss, FILES.DOCUMENTS, 'UPDATE_DOCUMENTS', this.data);
     }
+
+    /**
+     * Met à jour le titre, le contenu et/ou l'image d'un document existant.
+     * Patch partiel : seuls les champs fournis (non undefined) sont modifiés.
+     * @param {number} id
+     * @param {{titre?: string, contenu?: string, imageUrl?: string}} champs
+     */
+    modifierDocument(id, champs) {
+        const document = this.data.find(d => d.id === id);
+        if (!document) {
+            console.warn(`Modification refusée : document ${id} non trouvé.`);
+            return;
+        }
+        if (!champs) return;
+
+        if (champs.titre !== undefined && champs.titre.trim()) {
+            document.titre = champs.titre.trim();
+        }
+        if (champs.contenu !== undefined) {
+            document.contenu = champs.contenu;
+        }
+        if (champs.imageUrl !== undefined) {
+            document.imageUrl = champs.imageUrl;
+        }
+
+        console.log(`Document ${id} modifié.`);
+        saveAndBroadcast(this.wss, FILES.DOCUMENTS, 'UPDATE_DOCUMENTS', this.data);
+    }
 }
 
 module.exports = { DocumentsStore };

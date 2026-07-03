@@ -124,6 +124,8 @@ export interface NouveauPersonnage {
   age?: number;
   profession?: string;
   portraitUrl?: string;
+  /** Secrets initiaux du personnage, saisissables directement à la création. */
+  secrets?: Secret[];
 }
 
 @Injectable({ providedIn: 'root' })
@@ -231,7 +233,7 @@ export class PersonnageService {
     }
   }
 
-  /** Crée un nouveau personnage vierge (rencontre=false, mort=false, sans secrets). */
+  /** Crée un nouveau personnage vierge (rencontre=false, mort=false), avec ses secrets initiaux éventuels. */
   creerPersonnage(champs: NouveauPersonnage): void {
     if (this.socket$) {
       this.socket$.next({
@@ -265,6 +267,19 @@ export class PersonnageService {
       });
     } else {
       console.error("Tentative de modification de portrait sans connexion WebSocket.");
+    }
+  }
+
+  /** Remplace la liste complète des secrets d'un personnage existant (édition depuis le board/admin). */
+  modifierSecrets(nom: string, secrets: Secret[]): void {
+    if (this.socket$) {
+      this.socket$.next({
+        type: 'MJ_MODIFIER_SECRETS_COMMAND',
+        nom,
+        secrets
+      });
+    } else {
+      console.error("Tentative de modification des secrets sans connexion WebSocket.");
     }
   }
 }

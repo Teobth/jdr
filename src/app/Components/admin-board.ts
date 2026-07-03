@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { DragDropModule, CdkDragEnd } from '@angular/cdk/drag-drop';
-import { PersonnageService, Personnage } from '../service/personnageService';
+import { PersonnageService, Personnage, Secret } from '../service/personnageService';
 import { DocumentService, Doc } from '../service/documentService';
 import { LiensService, Lien, TypeEntite } from '../service/liensService';
 import { PositionsService } from '../service/positionsService';
@@ -20,6 +20,13 @@ interface CarteBoard {
   rencontre?: boolean;
   x: number;
   y: number;
+}
+
+/** Brouillon local d'un secret en cours de saisie dans un formulaire. */
+interface BrouillonSecret {
+  cle: string;
+  valeur: string;
+  debloque: boolean;
 }
 
 const LARGEUR_CARTE = 140;
@@ -40,13 +47,6 @@ export class AdminBoardComponent {
   private positionsService = inject(PositionsService);
 
   @ViewChild('boardZone') boardZoneRef!: ElementRef<HTMLDivElement>;
-
-  private readonly IMAGE_PREFIXE = ':3002/images/portraits/'
-
-  readonly portraitUrlFinal = computed(() => {
-    const url = this.nouveauPersonnagePortraitUrl().trim();
-    return url ? `${this.IMAGE_PREFIXE}${url}.png` : '';
-  });
 
   /** Largeur disponible du board, utilisée pour le rangement automatique des cartes jamais déplacées. */
   private largeurBoard = signal(900);
@@ -167,6 +167,8 @@ export class AdminBoardComponent {
 
     this.modeFormulaireCreation.set(null);
     this.carteSelectionneeCle.set(this.cle(carte.type, carte.id));
+    this.fermerEditionDocument();
+    this.fermerEditionSecrets();
   }
 
   demarrerLien(carte: CarteBoard, event: Event): void {
@@ -181,6 +183,8 @@ export class AdminBoardComponent {
   fermerPanneau(): void {
     this.carteSelectionneeCle.set(null);
     this.modeFormulaireCreation.set(null);
+    this.fermerEditionDocument();
+    this.fermerEditionSecrets();
   }
 
   // --- Connexions affichées sur le board (lignes SVG) ---
@@ -301,6 +305,8 @@ export class AdminBoardComponent {
   readonly nouveauPersonnageAge = signal<number | null>(null);
   readonly nouveauPersonnageProfession = signal('');
   readonly nouveauPersonnagePortraitUrl = signal('');
+  /** Secrets saisis directement dans le formulaire de création de personnage. */
+  readonly nouveauPersonnageSecrets = signal<BrouillonSecret[]>([]);
 
   readonly nouveauDocumentTitre = signal('');
   readonly nouveauDocumentContenu = signal('');
@@ -312,6 +318,7 @@ export class AdminBoardComponent {
     this.nouveauPersonnageAge.set(null);
     this.nouveauPersonnageProfession.set('');
     this.nouveauPersonnagePortraitUrl.set('');
+    this.nouveauPersonnageSecrets.set([]);
     this.modeFormulaireCreation.set('personnage');
   }
 
@@ -327,15 +334,41 @@ export class AdminBoardComponent {
     this.modeFormulaireCreation.set(null);
   }
 
+  // --- Gestion des secrets dans le formulaire de CRÉATION de personnage ---
+
+  ajouterSecretCreation(): void {
+    this.nouveauPersonnageSecrets.update(secrets => [
+      ...secrets,
+      { cle: '', valeur: '', debloque: false }
+    ]);
+  }
+
+  retirerSecretCreation(index: number): void {
+    this.nouveauPersonnageSecrets.update(secrets => secrets.filter((_, i) => i !== index));
+  }
+
+  modifierSecretCreation(index: number, champ: keyof BrouillonSecret, valeur: string | boolean): void {
+    this.nouveauPersonnageSecrets.update(secrets => {
+      const copie = [...secrets];
+      copie[index] = { ...copie[index], [champ]: valeur } as BrouillonSecret;
+      return copie;
+    });
+  }
+
   validerCreationPersonnage(): void {
     const nom = this.nouveauPersonnageNom().trim();
     if (!nom) return;
+
+    const secrets: Secret[] = this.nouveauPersonnageSecrets()
+      .filter(s => s.cle.trim() !== '')
+      .map(s => ({ cle: s.cle.trim(), valeur: s.valeur, debloque: s.debloque }));
 
     this.personnageService.creerPersonnage({
       nom,
       age: this.nouveauPersonnageAge() ?? undefined,
       profession: this.nouveauPersonnageProfession().trim(),
-      portraitUrl: this.portraitUrlFinal()
+      portraitUrl: this.nouveauPersonnagePortraitUrl().trim(),
+      secrets
     });
 
     this.modeFormulaireCreation.set(null);
@@ -352,5 +385,93 @@ export class AdminBoardComponent {
     });
 
     this.modeFormulaireCreation.set(null);
+  }
+
+  // --- Édition des secrets d'un personnage existant (panneau détail) ---
+
+  /** Nom du personnage dont les secrets sont en cours d'édition dans le panneau (null = pas en édition). */
+  readonly personnageEnEditionSecrets = signal<string | null>(null);
+  /** Brouillon des secrets en cours d'édition pour ce personnage. */
+  readonly brouillonSecrets = signal<BrouillonSecret[]>([]);
+
+  ouvrirEditionSecrets(carte: CarteBoard): void {
+    const p = this.getPersonnageDetail(carte);
+    if (!p) return;
+    this.personnageEnEditionSecrets.set(p.nom);
+    this.brouillonSecrets.set(
+      p.secrets.map(s => ({ cle: s.cle, valeur: s.valeur, debloque: s.debloque }))
+    );
+  }
+
+  fermerEditionSecrets(): void {
+    this.personnageEnEditionSecrets.set(null);
+    this.brouillonSecrets.set([]);
+  }
+
+  ajouterSecretEdition(): void {
+    this.brouillonSecrets.update(secrets => [
+      ...secrets,
+      { cle: '', valeur: '', debloque: false }
+    ]);
+  }
+
+  retirerSecretEdition(index: number): void {
+    this.brouillonSecrets.update(secrets => secrets.filter((_, i) => i !== index));
+  }
+
+  modifierSecretEdition(index: number, champ: keyof BrouillonSecret, valeur: string | boolean): void {
+    this.brouillonSecrets.update(secrets => {
+      const copie = [...secrets];
+      copie[index] = { ...copie[index], [champ]: valeur } as BrouillonSecret;
+      return copie;
+    });
+  }
+
+  enregistrerSecrets(): void {
+    const nom = this.personnageEnEditionSecrets();
+    if (!nom) return;
+
+    const secrets: Secret[] = this.brouillonSecrets()
+      .filter(s => s.cle.trim() !== '')
+      .map(s => ({ cle: s.cle.trim(), valeur: s.valeur, debloque: s.debloque }));
+
+    this.personnageService.modifierSecrets(nom, secrets);
+    this.fermerEditionSecrets();
+  }
+
+  // --- Édition d'un document existant (panneau détail) ---
+
+  /** Id du document en cours d'édition dans le panneau (null = pas en édition). */
+  readonly documentEnEdition = signal<number | null>(null);
+  readonly brouillonDocumentTitre = signal('');
+  readonly brouillonDocumentContenu = signal('');
+
+  ouvrirEditionDocument(carte: CarteBoard): void {
+    const d = this.getDocumentDetail(carte);
+    if (!d) return;
+    this.documentEnEdition.set(d.id);
+    this.brouillonDocumentTitre.set(d.titre);
+    this.brouillonDocumentContenu.set(d.contenu);
+  }
+
+  fermerEditionDocument(): void {
+    this.documentEnEdition.set(null);
+    this.brouillonDocumentTitre.set('');
+    this.brouillonDocumentContenu.set('');
+  }
+
+  enregistrerDocument(): void {
+    const id = this.documentEnEdition();
+    if (id === null) return;
+
+    const titre = this.brouillonDocumentTitre().trim();
+    if (!titre) return;
+
+    this.documentService.modifierDocument(id, {
+      titre,
+      contenu: this.brouillonDocumentContenu()
+    });
+
+    this.fermerEditionDocument();
   }
 }

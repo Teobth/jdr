@@ -20,6 +20,9 @@
       <button (click)="basculerFiltre()" class="btn-admin-filter">
         {{ afficherSeulementNonCompletes() ? 'Afficher TOUT le scénario' : 'Masquer les étapes COMPLÉTÉES' }}
       </button>
+      <button (click)="ouvrirCreationAffiche()" class="btn-nouvelle-etape">
+        + Nouvelle affiche
+      </button>
       <button (click)="ouvrirCreation()" class="btn-nouvelle-etape">
         + Nouvelle étape
       </button>
@@ -217,6 +220,34 @@
               <div class="form-actions">
                 <button type="submit" class="btn-enregistrer">Enregistrer</button>
                 <button type="button" (click)="annulerFormulaire()" class="btn-annuler-edition">Annuler</button>
+              </div>
+            </form>
+          }
+        }
+
+        @case ('affiche') {
+          @if (brouillonAffiche(); as ba) {
+            <div class="panneau-entete">
+              <span class="panneau-chapitre">Nouvelle affiche</span>
+              <button (click)="annulerFormulaireAffiche()" class="btn-fermer-panneau" title="Annuler">&times;</button>
+            </div>
+
+            <form class="form-etape" (ngSubmit)="enregistrerAffiche()">
+              <label>Nom du lieu / de l'affiche
+                <input type="text" [(ngModel)]="ba.nom" name="afficheNom" required>
+              </label>
+
+              <label>Chemin de l'image (ex: assets/affiche/monimage.png)
+                <input type="text" [(ngModel)]="ba.imageUrl" name="afficheImageUrl">
+              </label>
+
+              <label>Texte descriptif (un paragraphe par ligne)
+                <textarea [(ngModel)]="ba.paragraphes" name="afficheParagraphes" rows="6" placeholder="Chaque ligne deviendra un paragraphe de l'affiche..."></textarea>
+              </label>
+
+              <div class="form-actions">
+                <button type="submit" class="btn-enregistrer">Créer l'affiche</button>
+                <button type="button" (click)="annulerFormulaireAffiche()" class="btn-annuler-edition">Annuler</button>
               </div>
             </form>
           }
