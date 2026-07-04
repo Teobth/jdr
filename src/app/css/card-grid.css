@@ -1,0 +1,71 @@
+/* card-grid.css — grille et cartes génériques partagées
+   Importé par personnage-list.css et document-list.css
+   ============================================================ */
+
+/* --- Grille commune --- */
+.card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 2rem;
+    padding: 2rem 0;
+}
+
+/* --- Carte commune --- */
+.card-item {
+    background-color: var(--couleur-boite-info);
+    border: 1px solid var(--couleur-bordure);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    text-align: center;
+    position: relative;
+}
+
+.card-item img {
+    width: 100%;
+    height: 350px;
+    object-fit: contain;
+    display: block;
+    border-bottom: 2px solid var(--couleur-accent-or);
+}
+
+.card-item .info { padding: 1.2rem; }
+
+.card-item h3 {
+    font-family: var(--font-titre);
+    color: var(--couleur-accent-or);
+    font-size: 1.4em;
+    margin-bottom: 0.5rem;
+    letter-spacing: 1px;
+}
+
+.card-item p {
+    font-family: var(--font-corps);
+    color: var(--couleur-texte-primaire);
+    font-size: 0.95em;
+    margin-bottom: 0.5rem;
+}
+
+/* --- Survol --- */
+.card-item:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6);
+    border-color: var(--couleur-accent-or);
+}
+
+/* --- Message liste vide --- */
+.empty-list-message {
+    padding: 40px;
+    text-align: center;
+    color: var(--couleur-texte-secondaire);
+    font-style: italic;
+}
+
+/* --- Responsive --- */
+@media (max-width: 600px) {
+    .card-grid {
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    }
+    .card-item img { height: 280px; }
+}

@@ -1,3 +1,8 @@
+/* document-list.css — styles spécifiques aux cartes document
+   Les styles de grille communs viennent de card-grid.css
+   (à importer dans le composant : styleUrls: ['../css/card-grid.css', '../css/document-list.css'])
+   ============================================================ */
+
 .document-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
@@ -24,10 +29,7 @@
     border-bottom: 2px solid var(--couleur-accent-or);
 }
 
-/* Contenu de la carte */
-.document-card .info {
-    padding: 1.2rem;
-}
+.document-card .info { padding: 1.2rem; }
 
 .document-card h3 {
     font-family: var(--font-titre);
@@ -44,39 +46,20 @@
     margin-bottom: 0.5rem;
 }
 
-/* Effet au survol */
 .document-card:hover {
     transform: translateY(-8px);
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6);
     border-color: var(--couleur-accent-or);
 }
 
-/* Petit badge ou élément décoratif Art Déco */
-.document-card::before {
-    content: '';
-    position: absolute;
-    top: 12px;
-    left: 12px;
-    width: 25px;
-    height: 25px;
-    border: 2px solid var(--couleur-accent-or);
-    transform: rotate(45deg);
-    opacity: 0.6;
-}
-
-body {
-    background-color: var(--couleur-fond-primaire);
-    background-image: radial-gradient(rgba(168, 125, 58, 0.05) 1px, transparent 1px);
-    background-size: 40px 40px;
+.empty-list-message {
+    padding: 40px;
+    text-align: center;
+    color: var(--couleur-texte-secondaire);
+    font-style: italic;
 }
 
 @media (max-width: 600px) {
-    .document-grid {
-        /* Permet une meilleure adaptation sur mobile */
-        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); 
-    }
-    .document-card img {
-        /* Raccourcir la photo sur mobile si nécessaire */
-        height: 280px; 
-    }
+    .document-grid { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+    .document-card img { height: 280px; }
 }

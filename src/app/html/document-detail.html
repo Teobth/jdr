@@ -1,23 +1,32 @@
-<div class="detail-card">
-    <h2>Détails du Document</h2>
-    
-    <div class="photo-wrapper">
-        <a [href]="$safeNavigationMigration(doc()?.fullImageUrl)">
-            <img [src]="$safeNavigationMigration(doc()?.fullImageUrl)" 
-                [alt]="'Doc ' + $safeNavigationMigration(doc()?.id)" 
-                class="document-image">
-        </a>
-    </div>
+@let currentDoc = doc();
 
-    <div class="stats-container">
-        <p><strong>Titre :</strong> {{ doc()?.titre }}</p>
-        
-        <div class="content-block"> 
-            <strong>Contenu :</strong> 
-            <p class="content-text">{{ doc()?.contenu }}</p>
+@if (currentDoc) {
+    <div class="detail-card">
+        <h2>{{ currentDoc.titre }}</h2>
+
+        <div class="photo-wrapper">
+            <a [href]="currentDoc.fullImageUrl">
+                <img [src]="currentDoc.fullImageUrl"
+                    [alt]="'Document : ' + currentDoc.titre"
+                    class="document-image">
+            </a>
         </div>
+
+        <div class="stats-container">
+            <p><strong>Titre :</strong> <span class="stat-value">{{ currentDoc.titre }}</span></p>
+
+            <div class="content-block">
+                <strong>Contenu :</strong>
+                <p class="content-text">{{ currentDoc.contenu }}</p>
+            </div>
+        </div>
+
+        <hr class="separator">
+
+        <a routerLink="/enquete" class="back-link">Retour à l'enquête</a>
     </div>
-    
-    <hr class="separator">
-    <a routerLink="/enquete" class="back-link">Retour à l'enquête</a>
-</div>
+} @else {
+    <div class="error-message">
+        <p>Document introuvable.</p>
+    </div>
+}
