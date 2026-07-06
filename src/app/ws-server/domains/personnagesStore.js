@@ -149,6 +149,20 @@ class PersonnagesStore {
         console.log(`Secrets de "${nom}" mis à jour (${personnage.secrets.length} secret(s)).`);
         saveAndBroadcast(this.wss, FILES.PERSONNAGES, 'UPDATE_PERSONNAGES', this.data);
     }
+
+    /** Met à jour uniquement pv, pm et santeMentale d'une fiche existante. */
+    mettreAJourStats(personnageNom, pv, pm, santeMentale) {
+        const personnage = this.data.find(p => p.nom === personnageNom);
+        if (!personnage || !personnage.fiche) {
+            console.warn(`Stats refusées : fiche introuvable pour "${personnageNom}".`);
+            return;
+        }
+        personnage.fiche.pv = pv;
+        personnage.fiche.pm = pm;
+        personnage.fiche.santeMentale = santeMentale;
+        console.log(`Stats mises à jour pour ${personnageNom}: PV=${pv}, PM=${pm}, SM=${santeMentale}`);
+        saveAndBroadcast(this.wss, FILES.PERSONNAGES, 'UPDATE_PERSONNAGES', this.data);
+    }
 }
 
 module.exports = { PersonnagesStore };

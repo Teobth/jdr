@@ -1,0 +1,102 @@
+<h2>Tableau des Joueurs</h2>
+
+@if (joueurs().length === 0) {
+  <p class="vide">Aucun personnage n'a encore de fiche complète.</p>
+} @else {
+  <div class="joueurs-grille">
+    @for (p of joueurs(); track p.nom) {
+      <div class="joueur-carte" [class.joueur-mort]="p.mort">
+
+        <!-- En-tête -->
+        <div class="joueur-entete">
+          <img [src]="p.fullImageUrl" [alt]="p.nom" class="joueur-portrait">
+          <div class="joueur-identite">
+            <h3>{{ p.nom }}</h3>
+            <span class="joueur-profession">{{ p.profession }}</span>
+            @if (p.mort) { <span class="badge-mort">Mort</span> }
+          </div>
+        </div>
+
+        <!-- Jauges de vie -->
+        <div class="jauges-bloc">
+
+          <div class="jauge-ligne">
+            <span class="jauge-label">PV</span>
+            <div class="barre-fond">
+              <div class="barre-remplissage"
+                [style.width.%]="pvPct(p.fiche!.pv, p.fiche!.pvMax)"
+                [style.backgroundColor]="couleurBarre(pvPct(p.fiche!.pv, p.fiche!.pvMax))">
+              </div>
+            </div>
+            <span class="jauge-chiffres">{{ p.fiche!.pv }} / {{ p.fiche!.pvMax }}</span>
+            @if (p.fiche!.blessureGrave) {
+              <span class="badge-alerte">Grave</span>
+            }
+          </div>
+
+          <div class="jauge-ligne">
+            <span class="jauge-label">PM</span>
+            <div class="barre-fond">
+              <div class="barre-remplissage"
+                [style.width.%]="pvPct(p.fiche!.pm, p.fiche!.pmMax)"
+                [style.backgroundColor]="'#005663'">
+              </div>
+            </div>
+            <span class="jauge-chiffres">{{ p.fiche!.pm }} / {{ p.fiche!.pmMax }}</span>
+          </div>
+
+          <div class="jauge-ligne">
+            <span class="jauge-label">SM</span>
+            <div class="barre-fond">
+              <div class="barre-remplissage"
+                [style.width.%]="smPct(p.fiche!.santeMentale, p.fiche!.santeMentaleMax)"
+                [style.backgroundColor]="couleurBarre(smPct(p.fiche!.santeMentale, p.fiche!.santeMentaleMax))">
+              </div>
+            </div>
+            <span class="jauge-chiffres">{{ p.fiche!.santeMentale }} / {{ p.fiche!.santeMentaleMax }}</span>
+            @if (p.fiche!.folieTemporaire) {
+              <span class="badge-alerte">Folie temp.</span>
+            }
+            @if (p.fiche!.foliePersistante) {
+              <span class="badge-alerte">Folie pers.</span>
+            }
+          </div>
+
+          <div class="jauge-ligne">
+            <span class="jauge-label">Chance</span>
+            <span class="jauge-chiffres chance-valeur">{{ p.fiche!.chance }}</span>
+          </div>
+
+        </div>
+
+        <!-- Caractéristiques principales -->
+        <div class="carac-grille-admin">
+          @for (c of [
+            {label:'FOR', val: p.fiche!.caracteristiques.FOR},
+            {label:'DEX', val: p.fiche!.caracteristiques.DEX},
+            {label:'POU', val: p.fiche!.caracteristiques.POU},
+            {label:'CON', val: p.fiche!.caracteristiques.CON},
+            {label:'APP', val: p.fiche!.caracteristiques.APP},
+            {label:'ÉDU', val: p.fiche!.caracteristiques.EDU},
+            {label:'TAI', val: p.fiche!.caracteristiques.TAI},
+            {label:'INT', val: p.fiche!.caracteristiques.INT},
+            {label:'MVT', val: p.fiche!.caracteristiques.MVT}
+          ]; track c.label) {
+            <div class="carac-case-admin">
+              <span class="carac-label-admin">{{ c.label }}</span>
+              <span class="carac-val-admin">{{ c.val }}</span>
+            </div>
+          }
+        </div>
+
+        <!-- Combat -->
+        <div class="combat-ligne">
+          <span class="combat-item"><strong>Impact</strong> {{ p.fiche!.impact }}</span>
+          <span class="combat-item"><strong>Carrure</strong> {{ p.fiche!.carrure }}</span>
+          <span class="combat-item"><strong>Esquive</strong> {{ p.fiche!.esquive }} %</span>
+        </div>
+
+      </div>
+    }
+  </div>
+}

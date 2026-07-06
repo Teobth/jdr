@@ -71,7 +71,7 @@
 
       <h3 class="panneau-titre">{{ carte.titre }}</h3>
       <p class="panneau-sous-info">{{ carte.sousTitre }}</p>
-      <a [href]="carte.type === 'personnage' ? '/personnages/' + carte.id : '/documents/' + carte.id">
+      <a [href]="carte.type === 'personnage' ? '/personnages/' + carte.id : carte.imageUrl">
         Voir le détail
       </a>
 

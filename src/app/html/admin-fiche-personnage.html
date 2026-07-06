@@ -127,7 +127,7 @@
                         @for (c of f.competences; track $index) {
                             <div class="ligne-dynamique ligne-competence">
                                 <input type="text" placeholder="Nom de la compétence" [(ngModel)]="c.nom" [name]="'comp-nom-' + $index">
-                                <input type="number" placeholder="Base %" [(ngModel)]="c.base" [name]="'comp-base-' + $index">
+                                <input  placeholder="Base %" [(ngModel)]="c.base" [name]="'comp-base-' + $index">
                                 <input type="number" placeholder="Valeur %" [(ngModel)]="c.valeur" [name]="'comp-valeur-' + $index">
                                 <button type="button" class="btn-retirer" (click)="retirerCompetence($index)" title="Retirer cette compétence">&times;</button>
                             </div>

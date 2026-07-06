@@ -16,6 +16,7 @@ import { adminGuard } from './service/adminGuard';
 import { AdminFichePersonnageComponent } from './Components/admin-fiche-personnage';
 import { AdminBoardComponent } from './Components/admin-board';
 import { CarteBoardComponent } from './Components/board';
+import { AdminJoueursComponent } from './Components/admin-joueurs';
 
 export const routes: Routes = [
   { path: 'login', component: LoginComponent },
@@ -34,7 +35,7 @@ export const routes: Routes = [
 
   { path: 'documents/:id', component: DocumentDetailComponent, canActivate: [authGuard] },
 
-    { path: 'enquete', component: CarteBoardComponent, canActivate: [authGuard] },
+  { path: 'enquete', component: CarteBoardComponent, canActivate: [authGuard] },
 
   {
     path: 'admin',
@@ -47,6 +48,7 @@ export const routes: Routes = [
       { path: 'carte', component: AdminCarteComponent },
       { path: '', redirectTo: 'scenario', pathMatch: 'full' },
       { path: 'personnages/:nom/fiche', component: AdminFichePersonnageComponent },
+      { path: 'joueurs', component: AdminJoueursComponent },
     ]
   }
 

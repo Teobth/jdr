@@ -32,6 +32,8 @@ function buildCommandHandlers(stores, ws) {
             liensJoueurs.supprimerLiensDe('personnage', data.nom);
             positionsJoueurs.supprimerPosition('personnage', data.nom);
         },
+        JOUEUR_MODIFIER_STATS_COMMAND: (data) =>
+            personnages.mettreAJourStats(data.personnageNom, data.pv, data.pm, data.santeMentale),
 
         // --- Documents ---
         TOGGLE_ACCES_COMMAND: (data) => documents.toggleAcces(data.documentTitre),

@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { PersonnageService, FicheCthulhu, Competence } from '../service/personnageService';
 import { AuthService } from '../service/authService';
 
@@ -9,14 +10,22 @@ import { AuthService } from '../service/authService';
   templateUrl: '../html/monPerso.html',
   styleUrls: ['../css/personnage-detail.css', '../css/fiche-personnage.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [CommonModule]
+  imports: [CommonModule, FormsModule]
 })
 export class MonPersonnageComponent {
   private personnageService = inject(PersonnageService);
   private authService = inject(AuthService);
 
   /** Bascule entre la vue résumé (existante) et la fiche complète. */
-  readonly afficherFicheComplete = signal(false);
+  readonly afficherFicheComplete = signal(true);
+
+  /** Mode d'édition des jauges : PV, PM, Santé mentale. */
+  readonly editionStats = signal(false);
+
+  /** Valeurs locales pendant l'édition (initialisées à l'ouverture). */
+  pvEdition = 0;
+  pmEdition = 0;
+  smEdition = 0;
 
   readonly personnage = computed(() => {
     const nom = this.authService.nomPersonnage();
@@ -33,6 +42,18 @@ export class MonPersonnageComponent {
     return this.personnage()?.fiche;
   });
 
+  /** Pourcentage de PV, pour la mini-barre de vie dans la vue résumé. */
+  pvPct(pv: number, pvMax: number): number {
+    if (!pvMax) return 0;
+    return Math.max(0, Math.min(100, Math.round((pv / pvMax) * 100)));
+  }
+
+  couleurBarre(pct: number): string {
+    if (pct > 50) return '#5cb85c';
+    if (pct > 25) return '#f0ad4e';
+    return '#a00000';
+  }
+
   /** Regroupe les compétences en 3 colonnes équilibrées, comme sur la fiche papier. */
   readonly competencesEnColonnes = computed<Competence[][]>(() => {
     const liste = this.fiche()?.competences ?? [];
@@ -43,5 +64,34 @@ export class MonPersonnageComponent {
 
   basculerVue(): void {
     this.afficherFicheComplete.update(v => !v);
+  }
+
+  /** Ouvre le panneau d'édition des jauges et initialise les valeurs courantes. */
+  ouvrirEditionStats(): void {
+    const f = this.fiche();
+    if (!f) return;
+    this.pvEdition = f.pv;
+    this.pmEdition = f.pm;
+    this.smEdition = f.santeMentale;
+    this.editionStats.set(true);
+  }
+
+  fermerEditionStats(): void {
+    this.editionStats.set(false);
+  }
+
+  /** Envoie les nouvelles valeurs au serveur et ferme le panneau. */
+  enregistrerStats(): void {
+    const p = this.personnage();
+    const f = this.fiche();
+    if (!p || !f) return;
+
+    // Clamp : on ne peut pas dépasser le max ni descendre sous 0
+    const pvFinal = Math.max(0, Math.min(this.pvEdition, f.pvMax));
+    const pmFinal = Math.max(0, Math.min(this.pmEdition, f.pmMax));
+    const smFinal = Math.max(0, Math.min(this.smEdition, f.santeMentaleMax));
+
+    this.personnageService.mettreAJourStats(p.nom, pvFinal, pmFinal, smFinal);
+    this.editionStats.set(false);
   }
 }

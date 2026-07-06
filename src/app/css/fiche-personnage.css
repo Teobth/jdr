@@ -87,6 +87,48 @@
     letter-spacing: 0.05em;
 }
 
+/* --- Photo et jauges --- */
+
+/* Conteneur principal flex */
+.header-fiche-flex {
+    display: flex;
+    gap: 30px;
+    align-items: flex-start;
+    margin-bottom: 30px;
+}
+
+/* Fixe la taille de l'image pour garder l'harmonie */
+.photo-wrapper {
+    flex: 0 0 250px; /* Largeur fixe pour l'image */
+}
+
+.personnage-photo {
+    width: 100%;
+    height: auto;
+    border: 2px solid var(--couleur-accent-or);
+    /* Optionnel : pour un effet "portrait" un peu plus sombre */
+    filter: sepia(0.2) contrast(1.1); 
+}
+
+/* Permet aux jauges de prendre l'espace restant */
+.jauges-container-wrapper {
+    flex: 1;
+    min-width: 0; /* Important pour éviter que les jauges ne débordent */
+}
+
+/* Ajustement responsive */
+@media (max-width: 768px) {
+    .header-fiche-flex {
+        flex-direction: column;
+        align-items: center;
+    }
+    .photo-wrapper {
+        flex: none;
+        width: 100%;
+        max-width: 300px;
+    }
+}
+
 /* --- État civil & profil : paires clé/valeur --- */
 
 .etat-civil-grille,

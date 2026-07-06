@@ -282,6 +282,20 @@ export class PersonnageService {
       console.error("Tentative de modification des secrets sans connexion WebSocket.");
     }
   }
+
+  mettreAJourStats(personnageNom: string, pv: number, pm: number, santeMentale: number): void {
+    if (this.socket$) {
+      this.socket$.next({
+        type: 'JOUEUR_MODIFIER_STATS_COMMAND',
+        personnageNom,
+        pv,
+        pm,
+        santeMentale
+      });
+    } else {
+      console.error("Tentative de mise à jour des stats sans connexion WebSocket.");
+    }
+  }
 }
 
 /**

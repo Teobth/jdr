@@ -1,0 +1,193 @@
+.vide {
+    color: #999;
+    font-style: italic;
+}
+
+/* Grille responsive : 1 col < 700px, 2 cols < 1200px, 3 cols sinon */
+.joueurs-grille {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 24px;
+    padding: 10px 0 40px;
+}
+
+/* Carte d'un joueur */
+.joueur-carte {
+    background-color: #2a2a2a;
+    border: 1px solid #555;
+    border-radius: 10px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    transition: border-color 0.2s;
+}
+
+.joueur-carte:hover {
+    border-color: var(--couleur-accent-or);
+}
+
+.joueur-mort {
+    opacity: 0.55;
+    border-color: #a00000 !important;
+}
+
+/* En-tête : portrait + nom */
+.joueur-entete {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.joueur-portrait {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--couleur-accent-or);
+    flex-shrink: 0;
+}
+
+.joueur-identite h3 {
+    margin: 0 0 2px;
+    font-family: var(--font-titre);
+    color: var(--couleur-accent-or);
+    font-size: 1.1em;
+    letter-spacing: 0.5px;
+}
+
+.joueur-profession {
+    color: #aaa;
+    font-size: 0.85em;
+}
+
+.badge-mort {
+    display: inline-block;
+    margin-top: 4px;
+    background-color: #a00000;
+    color: #fff;
+    font-size: 0.7em;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 50px;
+}
+
+/* Jauges */
+.jauges-bloc {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.jauge-ligne {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.jauge-label {
+    font-size: 0.78em;
+    font-weight: bold;
+    text-transform: uppercase;
+    color: var(--couleur-accent-sec);
+    width: 42px;
+    flex-shrink: 0;
+    letter-spacing: 0.04em;
+}
+
+.barre-fond {
+    flex: 1;
+    background-color: #1c1c1c;
+    border-radius: 4px;
+    height: 10px;
+    overflow: hidden;
+    border: 1px solid #444;
+}
+
+.barre-remplissage {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.4s ease, background-color 0.4s ease;
+}
+
+.jauge-chiffres {
+    font-size: 0.82em;
+    color: #ddd;
+    width: 56px;
+    text-align: right;
+    flex-shrink: 0;
+    font-family: monospace;
+}
+
+.chance-valeur {
+    width: auto;
+    font-size: 1em;
+    color: var(--couleur-accent-or);
+    font-weight: bold;
+}
+
+.badge-alerte {
+    flex-shrink: 0;
+    background-color: #a00000;
+    color: #fff;
+    font-size: 0.68em;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 50px;
+    white-space: nowrap;
+}
+
+/* Grille des caractéristiques */
+.carac-grille-admin {
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    gap: 6px;
+    background-color: #1c1c1c;
+    border-radius: 6px;
+    padding: 10px 8px;
+    border: 1px solid #3a3a3a;
+}
+
+.carac-case-admin {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+
+.carac-label-admin {
+    font-size: 0.65em;
+    text-transform: uppercase;
+    color: var(--couleur-accent-sec);
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+}
+
+.carac-val-admin {
+    font-size: 1.1em;
+    font-weight: bold;
+    color: var(--couleur-accent-or);
+    font-family: monospace;
+}
+
+/* Ligne combat */
+.combat-ligne {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 0.85em;
+    color: #ccc;
+    border-top: 1px solid #3a3a3a;
+    padding-top: 10px;
+}
+
+.combat-item strong {
+    color: var(--couleur-accent-or);
+    margin-right: 4px;
+}
+
+@media (max-width: 600px) {
+    .carac-grille-admin {
+        grid-template-columns: repeat(5, 1fr);
+    }
+}

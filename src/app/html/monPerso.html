@@ -4,7 +4,7 @@
     <div class="detail-card">
         <h1>{{ p.nom }}</h1>
         
-        <div class="personnage-description">
+        <div class="header-fiche-flex">
             <div class="photo-wrapper">
                 <a [href]="p.fullImageUrl">
                     <img [src]="p.fullImageUrl" 
@@ -13,30 +13,144 @@
                 </a>
             </div>
 
-            <div class="stats-container">
-                <p><strong>Age :</strong> <span class="stat-value">{{ p.age }}</span></p>
-                <p><strong>Rôle :</strong> <span class="stat-value">{{ p.profession }}</span></p>
-                <p><strong>Statut :</strong> <span class="stat-value">{{ p.mort ? 'Mort' : 'En vie' }}</span></p>
-            </div>
-        </div>
-        
-        <hr class="separator">
+        <!-- ═══════════════════════════════════════════════════ -->
+        <!-- JAUGES RAPIDES (visibles quand la fiche existe)     -->
+        <!-- ═══════════════════════════════════════════════════ -->
+        <div class="jauges-container-wrapper">
+            @if (fiche(); as f) {
+                <div class="jauges-rapides">
 
-        <div class="revealed-secrets">
-            <h3>Informations Révélées</h3>
-            
-            @if (secretsDebloques().length > 0) {
-                <ul>
-                    @for (secret of secretsDebloques(); track secret.cle) {
-                        <li>
-                            <span class="secret-key">{{ secret.cle }}:</span> 
-                            <span class="secret-value">{{ secret.valeur }}</span>
-                        </li>
+                    <!-- PV -->
+                    <div class="jauge-bloc-joueur">
+                        <div class="jauge-entete-joueur">
+                            <span class="jauge-label-joueur">Points de vie</span>
+                            <span class="jauge-valeur-joueur"
+                                [class.valeur-danger]="pvPct(f.pv, f.pvMax) <= 25">
+                                {{ f.pv }} / {{ f.pvMax }}
+                            </span>
+                        </div>
+                        <div class="barre-fond-joueur">
+                            <div class="barre-remplissage-joueur"
+                                [style.width.%]="pvPct(f.pv, f.pvMax)"
+                                [style.backgroundColor]="couleurBarre(pvPct(f.pv, f.pvMax))">
+                            </div>
+                        </div>
+                        @if (f.blessureGrave) {
+                            <span class="badge-etat danger">⚠ Blessure grave</span>
+                        }
+                    </div>
+
+                    <!-- PM -->
+                    <div class="jauge-bloc-joueur">
+                        <div class="jauge-entete-joueur">
+                            <span class="jauge-label-joueur">Points de magie</span>
+                            <span class="jauge-valeur-joueur">{{ f.pm }} / {{ f.pmMax }}</span>
+                        </div>
+                        <div class="barre-fond-joueur">
+                            <div class="barre-remplissage-joueur"
+                                [style.width.%]="pvPct(f.pm, f.pmMax)"
+                                [style.backgroundColor]="'#005663'">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Santé mentale -->
+                    <div class="jauge-bloc-joueur">
+                        <div class="jauge-entete-joueur">
+                            <span class="jauge-label-joueur">Santé mentale</span>
+                            <span class="jauge-valeur-joueur"
+                                [class.valeur-danger]="pvPct(f.santeMentale, f.santeMentaleMax) <= 25">
+                                {{ f.santeMentale }} / {{ f.santeMentaleMax }}
+                            </span>
+                        </div>
+                        <div class="barre-fond-joueur">
+                            <div class="barre-remplissage-joueur"
+                                [style.width.%]="pvPct(f.santeMentale, f.santeMentaleMax)"
+                                [style.backgroundColor]="couleurBarre(pvPct(f.santeMentale, f.santeMentaleMax))">
+                            </div>
+                        </div>
+                        @if (f.folieTemporaire) {
+                            <span class="badge-etat danger">⚠ Folie temporaire</span>
+                        }
+                        @if (f.foliePersistante) {
+                            <span class="badge-etat danger">⚠ Folie persistante</span>
+                        }
+                    </div>
+
+                    <!-- Bouton édition -->
+                    @if (!editionStats()) {
+                        <button class="btn-edition-stats" (click)="ouvrirEditionStats()">
+                            ✏ Modifier mes valeurs
+                        </button>
                     }
-                </ul>
-            } @else {
-                <p class="no-secret-message">Aucune information supplémentaire n'a été découverte.</p>
+
+                </div>
+
+                <!-- ═══════════════════════════════════════════════ -->
+                <!-- PANNEAU D'ÉDITION DES STATS                     -->
+                <!-- ═══════════════════════════════════════════════ -->
+                @if (editionStats()) {
+                    <div class="edition-stats-panneau">
+                        <h3>Modifier mes valeurs</h3>
+
+                        <div class="edition-champs">
+
+                            <label class="edition-label">
+                                Points de vie
+                                <div class="edition-input-group">
+                                    <button type="button" class="btn-plusminus"
+                                        (click)="pvEdition = pvEdition - 1">−</button>
+                                    <input type="number" class="edition-input"
+                                        [(ngModel)]="pvEdition"
+                                        [min]="0" [max]="f.pvMax">
+                                    <button type="button" class="btn-plusminus"
+                                        (click)="pvEdition = pvEdition + 1">+</button>
+                                    <span class="edition-max">/ {{ f.pvMax }}</span>
+                                </div>
+                            </label>
+
+                            <label class="edition-label">
+                                Points de magie
+                                <div class="edition-input-group">
+                                    <button type="button" class="btn-plusminus"
+                                        (click)="pmEdition = pmEdition - 1">−</button>
+                                    <input type="number" class="edition-input"
+                                        [(ngModel)]="pmEdition"
+                                        [min]="0" [max]="f.pmMax">
+                                    <button type="button" class="btn-plusminus"
+                                        (click)="pmEdition = pmEdition + 1">+</button>
+                                    <span class="edition-max">/ {{ f.pmMax }}</span>
+                                </div>
+                            </label>
+
+                            <label class="edition-label">
+                                Santé mentale
+                                <div class="edition-input-group">
+                                    <button type="button" class="btn-plusminus"
+                                        (click)="smEdition = smEdition - 1">−</button>
+                                    <input type="number" class="edition-input"
+                                        [(ngModel)]="smEdition"
+                                        [min]="0" [max]="f.santeMentaleMax">
+                                    <button type="button" class="btn-plusminus"
+                                        (click)="smEdition = smEdition + 1">+</button>
+                                    <span class="edition-max">/ {{ f.santeMentaleMax }}</span>
+                                </div>
+                            </label>
+
+                        </div>
+
+                        <div class="edition-actions">
+                            <button class="btn-enregistrer-stats" (click)="enregistrerStats()">
+                                Enregistrer
+                            </button>
+                            <button class="btn-annuler-stats" (click)="fermerEditionStats()">
+                                Annuler
+                            </button>
+                        </div>
+                    </div>
+                }
             }
+            </div>
         </div>
 
         @if (fiche(); as f) {
@@ -214,6 +328,26 @@
                 </div>
             }
         }
+                
+        <hr class="separator">
+
+        <div class="revealed-secrets">
+            <h3>Informations Révélées</h3>
+            
+            @if (secretsDebloques().length > 0) {
+                <ul>
+                    @for (secret of secretsDebloques(); track secret.cle) {
+                        <li>
+                            <span class="secret-key">{{ secret.cle }}:</span> 
+                            <span class="secret-value">{{ secret.valeur }}</span>
+                        </li>
+                    }
+                </ul>
+            } @else {
+                <p class="no-secret-message">Aucune information supplémentaire n'a été découverte.</p>
+            }
+        </div>
+
     </div>
 } @else {
     <div class="error-message">
