@@ -15,11 +15,13 @@ const { LiensStore } = require('./domains/liensStore');
 const { PositionsStore } = require('./domains/positionsStore');
 const { PositionsJoueursStore } = require('./domains/positionsJoueursStore');
 const { LiensJoueursStore } = require('./domains/liensJoueursStore');
+const { SonsStore } = require('./domains/sonsStore');
 
 // --- SERVEUR HTTP D'IMAGES ---
 
 const app = express();
 app.use('/images', express.static(RACINE_DONNEES));
+app.use('/sons', express.static(path.join(RACINE_DONNEES, 'sons')));
 app.listen(IMAGES_PORT, () => {
     console.log(`Serveur d'images sur le port ${IMAGES_PORT}. Le dossier utilisé est : ${dossier}`);
 });
@@ -43,7 +45,8 @@ const stores = {
     liens: new LiensStore(wss),
     positions: new PositionsStore(wss),
     liensJoueurs: new LiensJoueursStore(wss),
-    positionsJoueurs: new PositionsJoueursStore(wss)
+    positionsJoueurs: new PositionsJoueursStore(wss),
+    sons: new SonsStore(wss),
 };
 
 /** Construit le payload INITIAL_STATE envoyé à chaque nouveau client. */
@@ -59,7 +62,9 @@ function getInitialState() {
         liens: stores.liens.getAll(),
         positions: stores.positions.getAll(),
         liensJoueurs: stores.liensJoueurs.getAll(),
-        positionsJoueurs: stores.positionsJoueurs.getAll()
+        positionsJoueurs: stores.positionsJoueurs.getAll(),
+        sons: stores.sons.getAll(),
+        sonActifId: stores.sons.getSonActifId(),
     };
 }
 

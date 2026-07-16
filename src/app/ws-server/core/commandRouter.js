@@ -9,7 +9,7 @@
  * @param {import('ws').WebSocket} ws - La connexion du client à l'origine du message (utile pour répondre directement, ex: login).
  */
 function buildCommandHandlers(stores, ws) {
-    const { scenario, personnages, documents, actes, auth, lieu, cartes, liens, positions, liensJoueurs, positionsJoueurs } = stores;
+    const { scenario, personnages, documents, actes, auth, lieu, cartes, liens, positions, liensJoueurs, positionsJoueurs, sons } = stores;
     return {
         // --- Scénario ---
         UPDATE_STATUS_COMMAND: (data) => scenario.updateStatus(data.stepId, data.newStatus),
@@ -104,7 +104,14 @@ function buildCommandHandlers(stores, ws) {
         MJ_ACTIVER_CARTE_COMMAND: (data) => cartes.mjActiverCarte(data.carteId),
         MJ_SUPPRIMER_CARTE_COMMAND: (data) => cartes.mjSupprimerCarte(data.carteId),
         MJ_PEINDRE_DECOR_COMMAND: (data) => cartes.mjPeindreDecor(data.carteId, data.q, data.r, data.decorType),
-        MJ_TOGGLE_MUR_COMMAND: (data) => cartes.mjToggleMur(data.carteId, data.q, data.r, data.cote)
+        MJ_TOGGLE_MUR_COMMAND: (data) => cartes.mjToggleMur(data.carteId, data.q, data.r, data.cote),
+
+        // --- Sons ---
+        MJ_JOUER_SON_COMMAND:    (data) => sons.jouerSon(data.id),
+        MJ_ARRETER_SON_COMMAND:  ()     => sons.arreterSon(),
+        MJ_CREER_SON_COMMAND:    (data) => sons.creerSon(data),
+        MJ_MODIFIER_SON_COMMAND: (data) => sons.modifierSon(data.id, data),
+        MJ_SUPPRIMER_SON_COMMAND:(data) => sons.supprimerSon(data.id),
     };
 }
 

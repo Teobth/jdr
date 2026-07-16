@@ -1,0 +1,94 @@
+<!-- src/app/html/admin-sons.html -->
+<div class="sons-page">
+  <div class="sons-toolbar">
+    <h2>Sons d'ambiance</h2>
+    <button (click)="ouvrirCreation()" class="btn-nouvelle-etape">+ Ajouter un son</button>
+  </div>
+
+  @if (sonActif(); as son) {
+    <div class="bandeau-lecture">
+      <span class="bandeau-icone">🔊</span>
+      <span class="bandeau-nom">En cours : <strong>{{ son.nom }}</strong></span>
+      <button (click)="onArreter()" class="btn-arreter">⏹ Arrêter</button>
+    </div>
+  }
+
+  <div class="sons-layout">
+
+    <!-- Colonne gauche : catalogue -->
+    <div class="catalogue">
+      @if (parCategorie().length === 0) {
+        <p class="texte-vide">Aucun son configuré. Cliquez sur « Ajouter un son » pour commencer.</p>
+      }
+
+      @for (groupe of parCategorie(); track groupe.categorie) {
+        <div class="groupe-categorie">
+          <h3 class="categorie-titre">{{ groupe.categorie }}</h3>
+
+          <div class="sons-grille">
+            @for (son of groupe.sons; track son.id) {
+              <div class="son-carte" [class.son-actif]="estActif(son)">
+
+                <button class="btn-play" (click)="onClickSon(son)" [title]="estActif(son) ? 'Arrêter' : 'Jouer'">
+                  {{ estActif(son) ? '⏹' : '▶' }}
+                </button>
+
+                <div class="son-info">
+                  <span class="son-nom">{{ son.nom }}</span>
+                  <span class="son-volume">Vol. {{ (son.volume * 100) | number:'1.0-0' }} %</span>
+                </div>
+
+                <div class="son-actions">
+                  <button (click)="ouvrirEdition(son)" class="btn-icon" title="Modifier">✏️</button>
+                  <button (click)="supprimer(son)"     class="btn-icon btn-danger-icon" title="Supprimer">🗑</button>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Colonne droite : formulaire -->
+    <div class="formulaire-panneau">
+      @if (brouillon(); as b) {
+        <div class="panneau-entete">
+          <span class="panneau-type">{{ modeFormulaire() === 'creation' ? 'Nouveau son' : 'Modifier le son' }}</span>
+          <button (click)="annuler()" class="btn-fermer-panneau">&times;</button>
+        </div>
+
+        <form class="form-etape" (ngSubmit)="enregistrer()">
+          <label>Nom
+            <input type="text" [(ngModel)]="b.nom" name="nom" required placeholder="Pluie sur les pavés...">
+          </label>
+
+          <label>Catégorie
+            <input type="text" [(ngModel)]="b.categorie" name="categorie" placeholder="Atmosphère, Lieux, Combat...">
+          </label>
+
+          <label>Chemin du fichier audio
+            <input type="text" [(ngModel)]="b.fichier" name="fichier" required
+              placeholder=":3002/sons/pluie.mp3">
+          </label>
+
+          <label>Volume (0 – 1)
+            <div class="volume-row">
+              <input type="range" [(ngModel)]="b.volume" name="volume" min="0" max="1" step="0.05">
+              <span class="volume-label">{{ (b.volume * 100) | number:'1.0-0' }} %</span>
+            </div>
+          </label>
+
+          <div class="form-actions">
+            <button type="submit" class="btn-enregistrer">Enregistrer</button>
+            <button type="button" (click)="annuler()" class="btn-annuler-edition">Annuler</button>
+          </div>
+        </form>
+      } @else {
+        <div class="panneau-vide">
+          <p>Sélectionnez un son pour le modifier, ou créez-en un nouveau.</p>
+        </div>
+      }
+    </div>
+
+  </div>
+</div>

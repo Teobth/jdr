@@ -17,6 +17,7 @@ import { AdminFichePersonnageComponent } from './Components/admin-fiche-personna
 import { AdminBoardComponent } from './Components/admin-board';
 import { CarteBoardComponent } from './Components/board';
 import { AdminJoueursComponent } from './Components/admin-joueurs';
+import { AdminSonsComponent } from './Components/admin-son';
 
 export const routes: Routes = [
   { path: 'login', component: LoginComponent },
@@ -49,6 +50,7 @@ export const routes: Routes = [
       { path: '', redirectTo: 'scenario', pathMatch: 'full' },
       { path: 'personnages/:nom/fiche', component: AdminFichePersonnageComponent },
       { path: 'joueurs', component: AdminJoueursComponent },
+      { path: 'sons', component: AdminSonsComponent },
     ]
   }
 
