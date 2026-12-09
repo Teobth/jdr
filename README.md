@@ -1,59 +1,51 @@
-# Jdr
+# JDR – Interface de gestion de campagne de jeu de rôle
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.0.0.
+Application web full-stack développée en autonomie pour gérer les personnages,
+scénarios et événements d'une campagne de jeu de rôle.
 
-## Development server
+## Fonctionnalités
 
-To start a local development server, run:
+- Suivi des personnages, scénarios et événements de campagne
+- Communication en temps réel via **WebSocket** (mises à jour instantanées entre joueurs)
+- Rendu côté serveur (**SSR**) pour des performances optimales
 
-```bash
-ng serve
-```
+## Stack technique
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+| Couche | Technologie |
+|--------|------------|
+| Frontend | Angular 22 (SSR) |
+| Backend | Node.js / Express |
+| Temps réel | WebSocket |
+| Outillage | Angular CLI, TypeScript 6 |
 
-## Code scaffolding
+## Lancer le projet en local
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+### Prérequis
 
-```bash
-ng generate component component-name
-```
+- Node.js ≥ 20
+- npm
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
+### Installation
 
 ```bash
-ng build
+npm install
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
+### Démarrage (frontend + serveur WebSocket en parallèle)
 
 ```bash
-ng test
+npm run dev
 ```
 
-## Running end-to-end tests
+L'application est accessible sur `http://localhost:4200/`.
 
-For end-to-end (e2e) testing, run:
+### Build de production
 
 ```bash
-ng e2e
+npm run build
 ```
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+## À propos
 
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Projet personnel mené sur la dernière version d'Angular, en dehors de tout
+cadre professionnel.
