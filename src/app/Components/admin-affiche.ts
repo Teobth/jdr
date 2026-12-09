@@ -1,10 +1,7 @@
-import { Component, inject, signal, effect, PLATFORM_ID, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { LieuService } from '../service/lieuService';
-import { isPlatformBrowser } from '@angular/common';
-
-const SESSION_STORAGE_KEY = 'selectedDisplayId';
 
 @Component({
   standalone: true,
@@ -15,43 +12,24 @@ const SESSION_STORAGE_KEY = 'selectedDisplayId';
   styleUrls: ['../css/admin.css']
 })
 export class AfficheComponent {
-  private platformId = inject(PLATFORM_ID);
   private lieuService = inject(LieuService);
 
-  // On utilise le signal provenant du service (réactif et dynamique)
+  // Liste des affiches (réactive : se met à jour à la création d'une nouvelle affiche)
   readonly options = this.lieuService.optionsSignal;
 
-  readonly selectedDisplayId = signal<number | undefined>(this.getInitialId());
+  // L'affiche diffusée vient du serveur (et non du sessionStorage, qui pouvait être périmé
+  // après un redémarrage du serveur ou un changement de MJ/onglet).
+  readonly selectedDisplayId = this.lieuService.displayId;
 
-  constructor() {
-    effect(() => {
-      console.log('Options reçues dans AfficheComponent :', this.options());
-    });
-  }
+  onDisplayChange(newId: number | string | undefined | null): void {
+    if (newId === undefined || newId === null || newId === '') return;
+    const id = Number(newId);
+    if (Number.isNaN(id)) return;
 
-  onDisplayChange(newId: number | undefined): void {
-    if (newId === undefined) return; // Sécurité
-    this.selectedDisplayId.set(newId);
-    this.saveAndSend(newId);
-  }
-
-  private saveAndSend(id: number): void {
-    if (isPlatformBrowser(this.platformId)) {
-      sessionStorage.setItem(SESSION_STORAGE_KEY, id.toString());
-    }
-    
-    const payload = { 
+    this.lieuService.displayId.set(id);
+    this.lieuService.sendDisplayChoice({
       type: 'UPDATE_DISPLAY_ID_COMMAND',
       displayId: id
-    };
-    this.lieuService.sendDisplayChoice(payload);
-  }
-
-  getInitialId(): number | undefined {
-    if (isPlatformBrowser(this.platformId)) {
-      const stored = sessionStorage.getItem(SESSION_STORAGE_KEY);
-      return stored ? parseInt(stored, 10) : undefined;
-    }
-    return undefined;
+    });
   }
 }

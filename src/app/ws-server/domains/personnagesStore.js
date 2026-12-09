@@ -1,6 +1,12 @@
 const { loadData, saveAndBroadcast } = require('../core/persistence');
 const { FILES } = require('../core/config');
 
+const CARACS = ['FOR', 'CON', 'DEX', 'APP', 'POU', 'TAI', 'INT', 'EDU'];
+const PLAFOND_COMPETENCE = 75;
+
+const clamp = (v, min, max) => Math.max(min, Math.min(max, Math.round(Number(v) || 0)));
+const texte = (v, max = 2000) => String(v ?? '').slice(0, max);
+
 class PersonnagesStore {
     constructor(wss) {
         this.wss = wss;
@@ -52,6 +58,139 @@ class PersonnagesStore {
 
         personnage.fiche = fiche;
         console.log(`Fiche complète mise à jour pour ${personnageNom}.`);
+        saveAndBroadcast(this.wss, FILES.PERSONNAGES, 'UPDATE_PERSONNAGES', this.data);
+    }
+
+    /**
+     * Création de la fiche par le joueur lui-même, à sa première connexion.
+     * Refusée si une fiche avec pvMax renseigné existe déjà (le joueur ne peut pas écraser une fiche).
+     * Toutes les valeurs dérivées (PV, PM, SAN, MVT, impact...) sont recalculées ici : on ne fait
+     * pas confiance aux valeurs calculées côté client.
+     * @param {string} personnageNom
+     * @param {object} saisie - voir SaisieFicheJoueur côté Angular
+     */
+    creerFicheJoueur(personnageNom, saisie) {
+        const personnage = this.data.find(p => p.nom === personnageNom);
+        if (!personnage) {
+            console.warn(`Création de fiche refusée : personnage "${personnageNom}" non trouvé.`);
+            return;
+        }
+        if (personnage.fiche && personnage.fiche.pvMax) {
+            console.warn(`Création de fiche refusée : "${personnageNom}" a déjà une fiche.`);
+            return;
+        }
+        if (!saisie || typeof saisie !== 'object' || !saisie.caracteristiques) {
+            console.warn(`Création de fiche refusée : données invalides pour "${personnageNom}".`);
+            return;
+        }
+
+        // --- Caractéristiques (15 à 90) ---
+        const c = {};
+        for (const k of CARACS) c[k] = clamp(saisie.caracteristiques[k], 15, 90);
+
+        // --- Valeurs dérivées (L'Appel de Cthulhu 7e) ---
+        const pvMax = Math.floor((c.CON + c.TAI) / 10);
+        const pmMax = Math.floor(c.POU / 5);
+        const sanInitiale = c.POU;
+
+        let mvt = 8;
+        if (c.DEX < c.TAI && c.FOR < c.TAI) mvt = 7;
+        else if (c.DEX > c.TAI && c.FOR > c.TAI) mvt = 9;
+
+        const somme = c.FOR + c.TAI;
+        let impact, carrure;
+        if (somme <= 64)       { impact = '-2';   carrure = -2; }
+        else if (somme <= 84)  { impact = '-1';   carrure = -1; }
+        else if (somme <= 124) { impact = '0';    carrure = 0;  }
+        else if (somme <= 164) { impact = '+1D4'; carrure = 1;  }
+        else                   { impact = '+1D6'; carrure = 2;  }
+
+        // --- Compétences : bases imposées, plafond à 75 %, budget ÉDU×4 + INT×2 ---
+        const budget = c.EDU * 4 + c.INT * 2;
+        let depense = 0;
+        const competences = (Array.isArray(saisie.competences) ? saisie.competences : [])
+            .slice(0, 100)
+            .map(x => {
+                const nom = texte(x && x.nom, 80).trim();
+                let base = clamp(x && x.base, 0, 100);
+                if (nom === 'Esquive') base = Math.floor(c.DEX / 2);
+                if (nom === 'Langue maternelle') base = c.EDU;
+
+                let valeur = Math.max(base, Math.min(PLAFOND_COMPETENCE, clamp(x && x.valeur, 0, 100)));
+                if (nom === 'Mythe de Cthulhu') { base = 0; valeur = 0; }
+
+                depense += valeur - base;
+                return { nom, base, valeur };
+            })
+            .filter(x => x.nom);
+
+        if (depense > budget) {
+            console.warn(`Création de fiche refusée pour "${personnageNom}" : budget de compétences dépassé (${depense}/${budget}).`);
+            return;
+        }
+
+        const esquiveComp = competences.find(x => x.nom === 'Esquive');
+        const esquive = esquiveComp ? esquiveComp.valeur : Math.floor(c.DEX / 2);
+
+        const ancienne = personnage.fiche || {};
+        const p = saisie.profil || {};
+
+        personnage.fiche = {
+            ...ancienne,
+            occupation: texte(saisie.occupation, 200).trim(),
+            residence: texte(saisie.residence, 200),
+            lieuNaissance: texte(saisie.lieuNaissance, 200),
+            sexe: texte(saisie.sexe, 50),
+
+            caracteristiques: { ...c, MVT: mvt },
+
+            pv: pvMax,
+            pvMax,
+            blessureGrave: false,
+
+            pm: pmMax,
+            pmMax,
+
+            santeMentale: sanInitiale,
+            santeMentaleMax: 99,
+            santeMentaleInitiale: sanInitiale,
+            folieTemporaire: false,
+            foliePersistante: false,
+
+            chance: clamp(saisie.chance, 15, 90),
+
+            impact,
+            carrure,
+            esquive,
+
+            competences,
+            armes: Array.isArray(ancienne.armes) ? ancienne.armes : [],
+            equipement: (Array.isArray(saisie.equipement) ? saisie.equipement : [])
+                .slice(0, 100)
+                .map(e => texte(e, 200).trim())
+                .filter(e => e.length > 0),
+            richesse: ancienne.richesse || { depensesCourantes: '', especes: '', capital: '' },
+
+            profil: {
+                description: texte(p.description),
+                ideologieCroyances: texte(p.ideologieCroyances),
+                personnesImportantes: texte(p.personnesImportantes),
+                lieuxSignificatifs: texte(p.lieuxSignificatifs),
+                biensPrecieux: texte(p.biensPrecieux),
+                traits: texte(p.traits),
+                sequellesCicatrices: (ancienne.profil && ancienne.profil.sequellesCicatrices) || '',
+                phobiesManies: texte(p.phobiesManies),
+                ouvragesOccultes: (ancienne.profil && ancienne.profil.ouvragesOccultes) || '',
+                rencontresEntites: (ancienne.profil && ancienne.profil.rencontresEntites) || ''
+            }
+        };
+
+        // Infos affichées dans les listes de personnages
+        const age = clamp(saisie.age, 0, 120);
+        if (age > 0) personnage.age = age;
+        if (!personnage.profession) personnage.profession = personnage.fiche.occupation;
+
+        console.log(`Fiche créée par le joueur pour ${personnageNom} (PV ${pvMax}, PM ${pmMax}, SAN ${sanInitiale}).`);
         saveAndBroadcast(this.wss, FILES.PERSONNAGES, 'UPDATE_PERSONNAGES', this.data);
     }
 

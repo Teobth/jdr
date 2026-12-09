@@ -301,3 +301,26 @@
         grid-template-columns: 1fr;
     }
 }
+
+/* Hexagone avec décor de terrain : fond transparent, contour discret */
+.hexagone-avec-decor {
+    fill: transparent;
+    stroke: rgba(0, 0, 0, 0.45);
+    stroke-width: 1.5;
+    cursor: pointer;
+}
+ 
+/* Survol maintenu même avec décor */
+.case-cliquable:hover .hexagone-avec-decor {
+    fill: rgba(168, 125, 58, 0.2);
+}
+ 
+/* Pion par-dessus un terrain : ombre portée pour lisibilité */
+.pion {
+    filter: drop-shadow(0 0 3px rgba(0,0,0,0.9));
+}
+ 
+.pion-label {
+    filter: drop-shadow(0 0 2px rgba(0,0,0,1));
+}
+ 

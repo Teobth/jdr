@@ -9,6 +9,7 @@ import { ScenarioAdminComponent } from './Components/admin-scenario';
 import { AfficheComponent } from './Components/admin-affiche';
 import { LoginComponent } from './Components/login';
 import { MonPersonnageComponent } from './Components/monPerso';
+import { CreationFicheComponent } from './Components/creationFiche';
 import { CarteComponent } from './Components/carte';
 import { AdminCarteComponent } from './Components/admin-carte';
 import { authGuard } from './service/authGuard';
@@ -23,6 +24,9 @@ export const routes: Routes = [
   { path: 'login', component: LoginComponent },
 
   { path: '', component: MonPersonnageComponent, canActivate: [authGuard] },
+
+  // Création du personnage à la première connexion (fiche absente ou pvMax non renseigné)
+  { path: 'creation-personnage', component: CreationFicheComponent, canActivate: [authGuard] },
 
   { path: 'carte', component: CarteComponent, canActivate: [authGuard] },
 

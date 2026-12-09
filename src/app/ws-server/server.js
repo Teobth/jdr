@@ -1,5 +1,6 @@
 const WebSocket = require('ws');
 const express = require('express');
+const path = require('path');
 
 const { WS_PORT, IMAGES_PORT, RACINE_DONNEES, dossier } = require('./core/config');
 const { handleMessage } = require('./core/commandRouter');

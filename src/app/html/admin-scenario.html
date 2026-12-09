@@ -89,28 +89,31 @@
             </div>
 
             <h3 class="panneau-titre">{{ step.title }}</h3>
-            <span class="status-badge" [class]="getStatusClass(step.status)">{{ step.status }}</span>
 
             <p class="panneau-description">{{ step.description }}</p>
 
-            <div class="panneau-statut-actions">
+            <!-- Les 3 cartouches de statut : un clic change directement le statut de l'étape -->
+            <div class="cartouches-statut" role="group" aria-label="Statut de l'étape">
               <button
-                (click)="updateStatus(step, 'EN COURS')"
-                [disabled]="step.status === 'EN COURS'"
-                class="btn-action btn-in-progress">
-                En Cours
-              </button>
-              <button
-                (click)="updateStatus(step, 'COMPLÉTÉ')"
-                [disabled]="step.status === 'COMPLÉTÉ'"
-                class="btn-action btn-complete">
-                Complété
-              </button>
-              <button
+                type="button"
                 (click)="updateStatus(step, 'BLOQUÉ')"
-                [disabled]="step.status === 'BLOQUÉ'"
-                class="btn-action btn-blocked">
+                [class.selectionne]="step.status === 'BLOQUÉ'"
+                class="cartouche-statut bloque">
                 Bloqué
+              </button>
+              <button
+                type="button"
+                (click)="updateStatus(step, 'EN COURS')"
+                [class.selectionne]="step.status === 'EN COURS'"
+                class="cartouche-statut en-cours">
+                En cours
+              </button>
+              <button
+                type="button"
+                (click)="updateStatus(step, 'COMPLÉTÉ')"
+                [class.selectionne]="step.status === 'COMPLÉTÉ'"
+                class="cartouche-statut complete">
+                Complété
               </button>
             </div>
 
@@ -237,7 +240,7 @@
                 <input type="text" [(ngModel)]="ba.nom" name="afficheNom" required>
               </label>
 
-              <label>Chemin de l'image (ex: assets/affiche/monimage.png)
+              <label>Chemin de l'image (même format que les autres affiches, ex: /images/affiche/monimage.png)
                 <input type="text" [(ngModel)]="ba.imageUrl" name="afficheImageUrl">
               </label>
 

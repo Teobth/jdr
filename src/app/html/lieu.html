@@ -11,7 +11,21 @@
           @case ('p') { <p>{{ item.contenu }}</p> }
         }
 
-        @if ($index === 1) {
+        <!-- L'image s'affiche après le 2e élément, ou après le dernier s'il y en a moins de 2
+             (cas d'une affiche créée sans paragraphe) -->
+        @if (lieu.imageUrl && ($index === 1 || ($last && $index < 1))) {
+          <img 
+            [src]="getUrl(lieu)"
+            [alt]="'Affiche de l\'aventure : ' + lieu.nom"
+            class="affiche-details"
+          >
+        }
+      }
+
+      <!-- Affiche sans aucune description : on montre au moins le nom et l'image -->
+      @if (!lieu.description?.length) {
+        <h1>{{ lieu.nom }}</h1>
+        @if (lieu.imageUrl) {
           <img 
             [src]="getUrl(lieu)"
             [alt]="'Affiche de l\'aventure : ' + lieu.nom"

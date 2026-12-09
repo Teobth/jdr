@@ -1,8 +1,10 @@
-import { Component, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, effect, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { PersonnageService, FicheCthulhu, Competence } from '../service/personnageService';
 import { AuthService } from '../service/authService';
+import { ficheACompleter } from './creationFiche';
 
 @Component({
   standalone: true,
@@ -15,6 +17,7 @@ import { AuthService } from '../service/authService';
 export class MonPersonnageComponent {
   private personnageService = inject(PersonnageService);
   private authService = inject(AuthService);
+  private router = inject(Router);
 
   /** Bascule entre la vue résumé (existante) et la fiche complète. */
   readonly afficherFicheComplete = signal(true);
@@ -33,6 +36,18 @@ export class MonPersonnageComponent {
     return this.personnageService.personnagesSignal()
       .find(p => p.nom.toLowerCase() === nom.toLowerCase());
   });
+
+  constructor() {
+    // Première connexion d'un joueur : tant que son personnage n'a pas de fiche (pvMax non renseigné),
+    // on l'envoie sur la page de création. Le MJ n'est pas concerné.
+    effect(() => {
+      if (this.authService.role() !== 'joueur') return;
+      const p = this.personnage();
+      if (p && ficheACompleter(p.fiche)) {
+        this.router.navigateByUrl('/creation-personnage');
+      }
+    });
+  }
 
   readonly secretsDebloques = computed(() => {
     return this.personnage()?.secrets ?? [];

@@ -246,6 +246,38 @@
 .btn-complete    { background-color: #60ff60; color: #004000; }
 .btn-blocked     { background-color: #ff5050; color: #500000; }
 
+/* --- Cartouches de statut cliquables (panneau de détail d'une étape) --- */
+.cartouches-statut {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+}
+
+.cartouche-statut {
+    flex: 1;
+    min-width: 90px;
+    padding: 8px 14px;
+    border-radius: 50px;
+    font-weight: bold;
+    font-size: 0.85em;
+    text-transform: uppercase;
+    cursor: pointer;
+    opacity: 0.55;
+    transition: opacity 0.15s, transform 0.15s, box-shadow 0.15s;
+}
+
+.cartouche-statut:hover {
+    opacity: 1;
+    transform: translateY(-2px);
+}
+
+/* Cartouche correspondant au statut actuel de l'étape */
+.cartouche-statut.selectionne {
+    opacity: 1;
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.35), 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
 /* ============================================================
    7. SÉLECTEUR D'AFFICHE (admin-affiche)
    ============================================================ */

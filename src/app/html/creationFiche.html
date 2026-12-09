@@ -1,0 +1,149 @@
+@let p = personnage();
+
+@if (p) {
+  <div class="creation-fiche">
+    <h1>Création de {{ p.nom }}</h1>
+    <p class="intro">
+      C'est ta première connexion : construis ton investigateur avant d'entrer dans l'aventure.
+      Les points de vie, de magie et la santé mentale sont calculés automatiquement.
+    </p>
+
+    <!-- 1. Identité -->
+    <section class="bloc">
+      <h2>1. Identité</h2>
+      <div class="grille-champs">
+        <label>Âge
+          <input type="number" min="15" max="90" [(ngModel)]="age" name="age">
+        </label>
+        <label>Occupation *
+          <input type="text" [(ngModel)]="occupation" name="occupation" placeholder="ex: Journaliste">
+        </label>
+        <label>Résidence
+          <input type="text" [(ngModel)]="residence" name="residence">
+        </label>
+        <label>Lieu de naissance
+          <input type="text" [(ngModel)]="lieuNaissance" name="lieuNaissance">
+        </label>
+        <label>Sexe
+          <input type="text" [(ngModel)]="sexe" name="sexe">
+        </label>
+      </div>
+    </section>
+
+    <!-- 2. Caractéristiques -->
+    <section class="bloc">
+      <h2>2. Caractéristiques</h2>
+      <p class="aide">Lance les dés (tu peux aussi saisir les valeurs que ton MJ t'a données).</p>
+      <button type="button" class="btn-de btn-principal" (click)="lancerToutes()">🎲 Tout lancer</button>
+
+      <div class="carac-grille">
+        @for (k of caracs; track k) {
+          <div class="carac-case">
+            <span class="carac-label">{{ k }}</span>
+            <input type="number" min="15" max="90" step="5" [(ngModel)]="carac[k]" [name]="'carac' + k">
+            <span class="carac-formule">{{ formuleDe(k) }}</span>
+            <button type="button" class="btn-de" (click)="lancerCarac(k)">🎲</button>
+          </div>
+        }
+        <div class="carac-case">
+          <span class="carac-label">CHANCE</span>
+          <input type="number" min="15" max="90" step="5" [(ngModel)]="chance" name="chance">
+          <span class="carac-formule">3D6×5</span>
+          <button type="button" class="btn-de" (click)="lancerChance()">🎲</button>
+        </div>
+      </div>
+
+      @if (caracsTirees) {
+        <div class="derives">
+          <div><span>Points de vie</span><strong>{{ pvMax }}</strong></div>
+          <div><span>Points de magie</span><strong>{{ pmMax }}</strong></div>
+          <div><span>Santé mentale</span><strong>{{ santeMentale }}</strong></div>
+          <div><span>Mouvement</span><strong>{{ mouvement }}</strong></div>
+          <div><span>Impact</span><strong>{{ impactEtCarrure.impact }}</strong></div>
+          <div><span>Carrure</span><strong>{{ impactEtCarrure.carrure }}</strong></div>
+        </div>
+      }
+    </section>
+
+    <!-- 3. Compétences -->
+    <section class="bloc">
+      <h2>3. Compétences</h2>
+      <p class="aide">
+        Points disponibles : métier (ÉDU×4) + intérêts personnels (INT×2). Maximum {{ plafond }} % par compétence à la création.
+      </p>
+
+      <div class="budget" [class.budget-depasse]="restant < 0">
+        Points restants : <strong>{{ restant }}</strong> / {{ budget }}
+      </div>
+
+      @if (caracsTirees) {
+        <div class="competences-grille">
+          @for (c of competences; track c.nom) {
+            <div class="competence-ligne" [class.competence-developpee]="valeurCompetence(c) > c.base">
+              <span class="competence-nom">{{ c.nom }} <small>({{ c.base }} %)</small></span>
+              <div class="competence-controles">
+                <button type="button" class="btn-pm" (click)="ajusterCompetence(c, -5)">−</button>
+                <input type="number" [min]="c.base" [max]="plafond"
+                  [ngModel]="valeurCompetence(c)"
+                  (ngModelChange)="definirValeur(c, $event)"
+                  [name]="'comp' + c.nom">
+                <button type="button" class="btn-pm" (click)="ajusterCompetence(c, 5)">+</button>
+              </div>
+            </div>
+          }
+        </div>
+      } @else {
+        <p class="aide">Détermine d'abord tes caractéristiques pour répartir tes points.</p>
+      }
+    </section>
+
+    <!-- 4. Équipement & profil -->
+    <section class="bloc">
+      <h2>4. Équipement et profil</h2>
+      <label>Équipement et possessions (un objet par ligne)
+        <textarea rows="4" [(ngModel)]="equipementTexte" name="equipement"></textarea>
+      </label>
+
+      <div class="grille-champs">
+        <label>Description
+          <textarea rows="3" [(ngModel)]="profil['description']" name="p_description"></textarea>
+        </label>
+        <label>Traits
+          <textarea rows="3" [(ngModel)]="profil['traits']" name="p_traits"></textarea>
+        </label>
+        <label>Idéologie et croyances
+          <textarea rows="3" [(ngModel)]="profil['ideologieCroyances']" name="p_ideologie"></textarea>
+        </label>
+        <label>Personnes importantes
+          <textarea rows="3" [(ngModel)]="profil['personnesImportantes']" name="p_personnes"></textarea>
+        </label>
+        <label>Lieux significatifs
+          <textarea rows="3" [(ngModel)]="profil['lieuxSignificatifs']" name="p_lieux"></textarea>
+        </label>
+        <label>Biens précieux
+          <textarea rows="3" [(ngModel)]="profil['biensPrecieux']" name="p_biens"></textarea>
+        </label>
+        <label>Phobies et manies
+          <textarea rows="3" [(ngModel)]="profil['phobiesManies']" name="p_phobies"></textarea>
+        </label>
+      </div>
+    </section>
+
+    <!-- Validation -->
+    <section class="bloc validation">
+      @if (erreurs.length > 0) {
+        <ul class="erreurs">
+          @for (e of erreurs; track e) { <li>{{ e }}</li> }
+        </ul>
+      }
+      <button type="button" class="btn-principal btn-valider" [disabled]="!peutValider" (click)="valider()">
+        {{ envoye ? 'Envoi en cours…' : 'Valider mon personnage' }}
+      </button>
+      <p class="aide">Une fois validée, la fiche ne pourra plus être modifiée que par le MJ.</p>
+    </section>
+  </div>
+} @else {
+  <div class="creation-fiche">
+    <p>Personnage introuvable. Contactez le MJ si le problème persiste.</p>
+  </div>
+}

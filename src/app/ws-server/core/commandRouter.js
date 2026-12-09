@@ -22,6 +22,8 @@ function buildCommandHandlers(stores, ws) {
         TOGGLE_MORT_COMMAND: (data) => personnages.toggleMort(data.personnageNom),
         TOGGLE_SECRET_COMMAND: (data) => personnages.toggleSecret(data.personnageNom, data.secretCle),
         UPDATE_FICHE_COMMAND: (data) => personnages.mettreAJourFiche(data.personnageNom, data.fiche),
+        // Création de la fiche par le joueur lui-même (première connexion) : refusée si la fiche existe déjà.
+        JOUEUR_CREER_FICHE_COMMAND: (data) => personnages.creerFicheJoueur(data.personnageNom, data.fiche),
         MJ_CREER_PERSONNAGE_COMMAND: (data) => personnages.creerPersonnage(data),
         MJ_MODIFIER_PORTRAIT_COMMAND: (data) => personnages.modifierPortrait(data.nom, data.portraitUrl),
         MJ_MODIFIER_SECRETS_COMMAND: (data) => personnages.modifierSecrets(data.nom, data.secrets),

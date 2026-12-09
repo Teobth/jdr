@@ -2,6 +2,14 @@
   @if (carte()) {
     <h2>{{ carte()!.nom }}</h2>
 
+    <!-- Bandeau de terrain sous les pieds du joueur -->
+    @if (monTerrain()) {
+      <div class="bandeau-terrain">
+        <span class="terrain-icone">🗺</span>
+        <span class="terrain-nom">Vous êtes sur : <strong>{{ monTerrain() }}</strong></span>
+      </div>
+    }
+
     @if (!monPion()) {
       <p class="info-message">Votre pion n'a pas encore été placé sur cette carte par le MJ.</p>
     } @else {
@@ -23,11 +31,20 @@
             [attr.points]="c.points"
             class="hexagone"
             [class.hexagone-adjacent]="c.estAdjacenteAuMonPion"
-            [class.hexagone-occupee]="!!c.nomPersonnageSurCase"
+            [class.hexagone-occupee]="!!c.nomPersonnageSurCase && !c.decorSvg"
+            [class.hexagone-avec-decor]="!!c.decorSvg"
           />
 
           @if (c.decorSvg) {
             <g [innerHTML]="c.decorSvg"></g>
+          }
+
+          <!-- Surbrillance de déplacement par-dessus le décor -->
+          @if (c.estAdjacenteAuMonPion) {
+            <polygon
+              [attr.points]="c.points"
+              class="hexagone-adjacent-overlay"
+            />
           }
 
           @if (c.nomPersonnageSurCase) {

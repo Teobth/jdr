@@ -4,7 +4,7 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { CarteService } from '../service/carteService';
 import { AuthService } from '../service/authService';
 import { PersonnageService } from '../service/personnageService';
-import { getTypeDecor } from '../service/decorsService';
+import { getTypeDecor, getLabelTerrain } from '../service/decorsService';
 
 const TAILLE_HEX = 40;
 
@@ -18,6 +18,7 @@ interface CaseAffichee {
   estMonPion: boolean;
   estAdjacenteAuMonPion: boolean;
   decorSvg: SafeHtml | null;
+  labelTerrain: string | null;
   segmentsMurs: { x1: number; y1: number; x2: number; y2: number }[];
 }
 
@@ -98,15 +99,23 @@ export class CarteComponent {
         decorSvg: typeDecor
           ? this.sanitizer.bypassSecurityTrustHtml(typeDecor.rendu(cx, cy, TAILLE_HEX * 0.6))
           : null,
+        labelTerrain: decorSurCase ? getLabelTerrain(decorSurCase.type) : null,
         segmentsMurs
       };
     });
   });
 
+  /** Case sur laquelle se trouve mon pion, pour afficher le terrain en dessous. */
+  readonly monTerrain = computed<string | null>(() => {
+    const pion = this.monPion();
+    if (!pion) return null;
+    const maCases = this.cases().find(c => c.q === pion.q && c.r === pion.r);
+    return maCases?.labelTerrain ?? null;
+  });
+
   /**
    * Légende statique : pour chaque pion réellement présent sur la carte active,
-   * associe les initiales affichées dans l'hexagone à son nom complet, pour
-   * permettre au joueur de s'y retrouver sans deviner qui est qui.
+   * associe les initiales affichées dans l'hexagone à son nom complet.
    */
   readonly legendePions = computed<EntreeLegende[]>(() => {
     const carte = this.carte();
@@ -114,7 +123,6 @@ export class CarteComponent {
 
     const monNom = this.monNom()?.toLowerCase();
 
-    // On garde l'ordre d'apparition des pions tel que défini sur la carte, sans doublons.
     const nomsVus = new Set<string>();
     const entrees: EntreeLegende[] = [];
 
@@ -134,7 +142,6 @@ export class CarteComponent {
 
   getNomAffiche(nomPersonnage: string | null): string {
     if (!nomPersonnage) return '';
-    // Initiales pour un affichage compact dans l'hexagone
     return nomPersonnage
       .split(' ')
       .map(part => part.charAt(0).toUpperCase())
