@@ -3,6 +3,8 @@
 Application web full-stack développée en autonomie pour gérer les personnages,
 scénarios et événements d'une campagne de jeu de rôle.
 
+🔗 **Démo en ligne :** [musical-longma-becd68.netlify.app](https://musical-longma-becd68.netlify.app/login)
+
 ## Fonctionnalités
 
 - Suivi des personnages, scénarios et événements de campagne
@@ -47,5 +49,4 @@ npm run build
 
 ## À propos
 
-Projet personnel mené sur la dernière version d'Angular, en dehors de tout
-cadre professionnel.
+Projet personnel développé et maintenu en autonomie, déployé en production sur Netlify.
