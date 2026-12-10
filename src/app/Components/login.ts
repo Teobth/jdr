@@ -2,6 +2,7 @@ import { Component, inject, effect, ChangeDetectionStrategy } from '@angular/cor
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../service/authService';
+import { MODE_DEMO, PINS_DEMO } from '../constante';
 
 @Component({
   standalone: true,
@@ -17,6 +18,9 @@ export class LoginComponent {
 
   pinSaisi = '';
 
+  protected readonly modeDemo = MODE_DEMO;
+  protected readonly pinsDemo = PINS_DEMO;
+
   constructor() {
     // Si la connexion réussit (signal mis à jour par le service), on redirige :
     // le MJ vers l'administration, un joueur vers la fiche de son personnage.
@@ -30,5 +34,11 @@ export class LoginComponent {
   onValider(): void {
     if (!this.pinSaisi) return;
     this.authService.seConnecter(this.pinSaisi.trim());
+  }
+
+  /** Démo : un clic sur un code le saisit et lance la connexion. */
+  utiliserPinDemo(pin: string): void {
+    this.pinSaisi = pin;
+    this.onValider();
   }
 }

@@ -24,5 +24,24 @@
     @if (authService.erreurConnexion()) {
       <p class="erreur-message">{{ authService.erreurConnexion() }}</p>
     }
+
+    @if (modeDemo) {
+      <div class="demo-box">
+        <p class="demo-titre">Version de démonstration</p>
+        <p class="demo-texte">
+          Données fictives, tout se passe dans votre navigateur et se réinitialise au rechargement.
+          Cliquez sur un profil pour tester :
+        </p>
+        <ul class="demo-liste">
+          @for (d of pinsDemo; track d.pin) {
+            <li>
+              <button type="button" class="demo-btn" (click)="utiliserPinDemo(d.pin)">
+                <span class="demo-pin">{{ d.pin }}</span> {{ d.libelle }}
+              </button>
+            </li>
+          }
+        </ul>
+      </div>
+    }
   </div>
 </div>

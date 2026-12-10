@@ -1,0 +1,14 @@
+# À placer à la RACINE du projet Angular (à côté de angular.json).
+# ⚠ Remplacer NOM_DU_PROJET par la valeur de "projects" > <nom> dans angular.json
+#   (ou par le dossier créé dans dist/ après `ng build`).
+[build]
+  command = "npm run build"
+  publish = "dist/jdr/browser"
+
+# Application monopage : toute URL (/admin, /login...) renvoie vers index.html.
+# Si le build produit index.csr.html (SSR/prerender) au lieu de index.html,
+# voir les explications données avec ce fichier.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

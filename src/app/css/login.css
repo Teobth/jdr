@@ -91,6 +91,59 @@
     font-weight: bold;
 }
 
+/* --- Bloc du mode démo --- */
+.demo-box {
+    margin-top: 30px;
+    padding: 18px 16px;
+    border: 1px dashed var(--couleur-accent-or);
+    text-align: left;
+}
+
+.demo-titre {
+    font-family: var(--font-titre);
+    color: var(--couleur-accent-or);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin: 0 0 8px;
+}
+
+.demo-texte {
+    font-size: 0.85em;
+    color: var(--couleur-texte-secondaire);
+    margin: 0 0 12px;
+}
+
+.demo-liste {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.demo-btn {
+    width: 100%;
+    text-align: left;
+    padding: 8px 12px;
+    background: transparent;
+    color: var(--couleur-texte-primaire);
+    border: 1px solid var(--couleur-texte-secondaire);
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.demo-btn:hover {
+    border-color: var(--couleur-accent-or);
+    box-shadow: 0 0 8px var(--couleur-accent-or);
+}
+
+.demo-pin {
+    font-family: var(--font-mono);
+    color: var(--couleur-accent-or);
+    margin-right: 8px;
+}
+
 /* --- Adaptations Mobile --- */
 @media (max-width: 480px) {
     :host {
