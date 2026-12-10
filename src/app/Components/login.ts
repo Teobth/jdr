@@ -18,10 +18,11 @@ export class LoginComponent {
   pinSaisi = '';
 
   constructor() {
-    // Si la connexion réussit (signal mis à jour par le service), on redirige.
+    // Si la connexion réussit (signal mis à jour par le service), on redirige :
+    // le MJ vers l'administration, un joueur vers la fiche de son personnage.
     effect(() => {
       if (this.authService.estConnecte()) {
-        this.router.navigateByUrl('/');
+        this.router.navigateByUrl(this.authService.estMJ() ? '/admin' : '/');
       }
     });
   }

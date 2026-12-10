@@ -1,11 +1,12 @@
 import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { PersonnageService } from '../service/personnageService';
 
 @Component({
   standalone: true,
   selector: 'app-admin-joueurs',
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   templateUrl: '../html/admin-joueurs.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['../css/admin-joueurs.css']

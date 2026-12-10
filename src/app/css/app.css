@@ -2,5 +2,13 @@
    Les variables de thème et la nav globale sont dans styles.css.
    Ce fichier ne contient que ce qui est propre au composant app-root. */
 
-/* Pas de surcharge de variables ici : styles.css fait déjà le travail.
-   Ce fichier est conservé pour d'éventuels styles futurs propres à app-root. */
+/* Espace entre le dernier onglet et "Déconnexion". */
+.main-nav .nav-deconnexion {
+  margin-left: 3rem;
+  list-style: none; /* on retire la puce : remplacée par l'icône power */
+}
+
+.main-nav .nav-deconnexion .icone-power {
+  vertical-align: -0.12em;
+  margin-right: 0.45em;
+}

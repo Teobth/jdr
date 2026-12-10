@@ -1,26 +1,16 @@
-//Esteban
-//export const WS_BASE_URL: string = 'ws://192.168.1.30:3000';
+// L'adresse du serveur est déduite de l'adresse utilisée pour ouvrir l'appli :
+// plus besoin de décommenter une IP différente à chaque changement de réseau.
+//  - MJ sur le PC du serveur       : http://localhost:xxxx        -> ws://localhost:3000
+//  - Joueurs sur le réseau local   : http://192.168.x.x:xxxx      -> ws://192.168.x.x:3000
+// (Le serveur Node et Angular doivent tourner sur la même machine.)
+//
+// Si un jour le serveur Node est sur une autre machine que `ng serve`,
+// remplacer HOTE par son IP, ex : const HOTE = '192.168.1.49';
+const HOTE: string = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
 
-//Julia
-export const WS_BASE_URL: string = 'ws://192.168.1.49:3000';
+export const WS_PORT = 3000;
 
-//Huawei
-//export const WS_BASE_URL: string = 'ws://192.168.3.4:3000';
+export const WS_BASE_URL: string = `ws://${HOTE}:${WS_PORT}`;
 
-//Papi
-//export const WS_BASE_URL: string = 'ws://192.168.1.22:3000';
-
-//Mamie
-//export const WS_BASE_URL: string = 'ws://192.168.1.41:3000';
-
-//Maman
-//export const WS_BASE_URL: string = 'ws://192.168.1.40:3000';
-
-//Partage de co
-// export const WS_BASE_URL: string = 'ws://10.90.238.23:3000';
-
-//Suisse
-//export const WS_BASE_URL : string = 'ws://192.168.1.55:3000';
-
-
-export const IP_ADDRESS = WS_BASE_URL.slice(5,17)
+// Utilisé par ImageBuilderService pour construire les URLs d'images (http://<IP_ADDRESS>...)
+export const IP_ADDRESS: string = HOTE;

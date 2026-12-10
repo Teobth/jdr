@@ -15,6 +15,11 @@
             <span class="joueur-profession">{{ p.profession }}</span>
             @if (p.mort) { <span class="badge-mort">Mort</span> }
           </div>
+          <a class="btn-modifier-fiche"
+             [routerLink]="['/admin/personnages', p.nom, 'fiche']"
+             title="Modifier la fiche de {{ p.nom }}">
+            ✏ Modifier
+          </a>
         </div>
 
         <!-- Jauges de vie -->

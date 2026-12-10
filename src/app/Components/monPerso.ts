@@ -38,9 +38,15 @@ export class MonPersonnageComponent {
   });
 
   constructor() {
-    // Première connexion d'un joueur : tant que son personnage n'a pas de fiche (pvMax non renseigné),
-    // on l'envoie sur la page de création. Le MJ n'est pas concerné.
     effect(() => {
+      // Le MJ n'a pas de personnage : on l'envoie sur l'administration.
+      if (this.authService.estMJ()) {
+        this.router.navigateByUrl('/admin');
+        return;
+      }
+
+      // Première connexion d'un joueur : tant que son personnage n'a pas de fiche (pvMax non renseigné),
+      // on l'envoie sur la page de création.
       if (this.authService.role() !== 'joueur') return;
       const p = this.personnage();
       if (p && ficheACompleter(p.fiche)) {
