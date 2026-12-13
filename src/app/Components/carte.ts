@@ -4,7 +4,7 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { CarteService } from '../service/carteService';
 import { AuthService } from '../service/authService';
 import { PersonnageService } from '../service/personnageService';
-import { getTypeDecor, getLabelTerrain } from '../service/decorsService';
+import { getTypeDecor, getLabelTerrain, calquesCarte } from '../service/decorsService';
 
 const TAILLE_HEX = 40;
 
@@ -60,6 +60,12 @@ export class CarteComponent {
     return this.carteService.getDimensionsViewBox(carte.rayon, TAILLE_HEX);
   });
 
+  /** Filtres, dégradés et fond de parchemin (style aquarelle), insérés une fois dans le <svg>. */
+  readonly calques = computed<SafeHtml>(() => {
+    const { largeur, hauteur } = this.dimensionsSvg();
+    return this.sanitizer.bypassSecurityTrustHtml(calquesCarte(largeur, hauteur));
+  });
+
   /** Toutes les cases de la grille active, avec leurs infos d'affichage. */
   readonly cases = computed<CaseAffichee[]>(() => {
     const carte = this.carte();
@@ -97,7 +103,7 @@ export class CarteComponent {
         estMonPion: pionSurCase?.nomPersonnage.toLowerCase() === this.monNom()?.toLowerCase(),
         estAdjacenteAuMonPion: estAdjacente,
         decorSvg: typeDecor
-          ? this.sanitizer.bypassSecurityTrustHtml(typeDecor.rendu(cx, cy, TAILLE_HEX * 0.6))
+          ? this.sanitizer.bypassSecurityTrustHtml(typeDecor.rendu(cx, cy, TAILLE_HEX * 0.6, q, r))
           : null,
         labelTerrain: decorSurCase ? getLabelTerrain(decorSurCase.type) : null,
         segmentsMurs

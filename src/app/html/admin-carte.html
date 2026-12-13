@@ -129,6 +129,9 @@
         [attr.height]="dimensionsSvg().hauteur"
         class="grille-hex"
       >
+        <!-- Filtres, dégradés et parchemin (style aquarelle) -->
+        <g [innerHTML]="calques()"></g>
+
         @for (c of cases(); track c.q + '_' + c.r) {
           <g (click)="onClickCase(c)" class="case-cliquable">
             <polygon
@@ -140,6 +143,11 @@
 
             @if (c.decorSvg) {
               <g [innerHTML]="c.decorSvg"></g>
+            }
+
+            <!-- Contour de sélection par-dessus le décor -->
+            @if (c.nomPersonnageSurCase && c.nomPersonnageSurCase === pionSelectionne()) {
+              <polygon [attr.points]="c.points" class="hexagone-selection-overlay" />
             }
 
             @if (c.nomPersonnageSurCase) {

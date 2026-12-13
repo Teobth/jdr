@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { CarteService, Carte } from '../service/carteService';
 import { PersonnageService } from '../service/personnageService';
-import { TYPES_DECOR, getTypeDecor, LABELS_CATEGORIES, CategorieDecor } from '../service/decorsService';
+import { TYPES_DECOR, getTypeDecor, LABELS_CATEGORIES, CategorieDecor, calquesCarte } from '../service/decorsService';
 
 const TAILLE_HEX = 36;
 
@@ -94,6 +94,12 @@ export class AdminCarteComponent {
     return this.carteService.getDimensionsViewBox(carte.rayon, TAILLE_HEX);
   });
 
+  /** Filtres, dégradés et fond de parchemin (style aquarelle), insérés une fois dans le <svg>. */
+  readonly calques = computed<SafeHtml>(() => {
+    const { largeur, hauteur } = this.dimensionsSvg();
+    return this.sanitizer.bypassSecurityTrustHtml(calquesCarte(largeur, hauteur));
+  });
+
   readonly cases = computed<CaseAffichee[]>(() => {
     const carte = this.carteEditee();
     if (!carte) return [];
@@ -124,7 +130,7 @@ export class AdminCarteComponent {
         points: this.carteService.pointsHexagone(cx, cy, TAILLE_HEX - 2),
         nomPersonnageSurCase: pionSurCase?.nomPersonnage ?? null,
         decorSvg: typeDecor
-          ? this.sanitizer.bypassSecurityTrustHtml(typeDecor.rendu(cx, cy, TAILLE_HEX * 0.6))
+          ? this.sanitizer.bypassSecurityTrustHtml(typeDecor.rendu(cx, cy, TAILLE_HEX * 0.6, q, r))
           : null,
         cotesMurs
       };

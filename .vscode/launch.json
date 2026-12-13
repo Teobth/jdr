@@ -3,6 +3,14 @@
   "version": "0.2.0",
   "configurations": [
     {
+      "name": "Serveur Node",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/src/app/ws-server/server.js",
+      "cwd": "${workspaceFolder}/src/app/ws-server",
+      "console": "integratedTerminal"
+    },
+    {
       "name": "ng serve",
       "type": "firefox",
       "request": "launch",
@@ -15,6 +23,13 @@
       "request": "launch",
       "preLaunchTask": "npm: test",
       "url": "http://localhost:9876/debug.html"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Appli complète (serveur + Angular)",
+      "configurations": ["Serveur Node", "ng serve"],
+      "stopAll": true
     }
   ]
 }
