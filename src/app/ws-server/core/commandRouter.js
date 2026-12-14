@@ -95,6 +95,28 @@ function buildCommandHandlers(stores, ws) {
             }
         },
 
+        // Connexion d'un joueur par choix de son personnage dans la liste (sans code).
+        // Ne peut jamais donner le rôle MJ : seul LOGIN_COMMAND avec le code MJ le permet.
+        LOGIN_PERSONNAGE_COMMAND: (data) => {
+            const infosConnexion = auth.verifierPersonnage(data.nomPersonnage);
+            if (infosConnexion) {
+                ws.send(JSON.stringify({
+                    type: 'LOGIN_SUCCESS',
+                    payload: {
+                        nomPersonnage: infosConnexion.nomPersonnage,
+                        role: infosConnexion.role
+                    }
+                }));
+                console.log(`Connexion réussie : rôle=${infosConnexion.role}, personnage=${infosConnexion.nomPersonnage} (choix dans la liste)`);
+            } else {
+                ws.send(JSON.stringify({
+                    type: 'LOGIN_FAILED',
+                    payload: { message: 'Personnage inconnu' }
+                }));
+                console.log(`Choix de personnage refusé : ${data.nomPersonnage}`);
+            }
+        },
+
         // --- Cartes (joueur) ---
         DEPLACER_PION_COMMAND: (data) => cartes.deplacerPionJoueur(data.nomPersonnage, data.q, data.r),
 

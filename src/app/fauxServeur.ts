@@ -175,7 +175,7 @@ function creerEtat(): any {
   const personnages: any[] = [
     { nom: 'Élise Marchand', age: 29, profession: 'Journaliste', rencontre: true, mort: false, portraitUrl: portrait('EM', '#6b3f4a'), secrets: [], fiche: elise },
     { nom: 'Victor Delmas', age: 41, profession: 'Médecin de campagne', rencontre: true, mort: false, portraitUrl: portrait('VD', '#3f5a6b'), secrets: [], fiche: victor },
-    // Pas de fiche : à la connexion (PIN 3333), le joueur est invité à créer son personnage.
+    // Pas de fiche : à la connexion, le joueur est invité à créer son personnage.
     { nom: 'Margaux Rivière', age: 0, profession: '', rencontre: true, mort: false, portraitUrl: portrait('MR', '#4d6b3f'), secrets: [] },
     {
       nom: 'Abbé Sorel', age: 63, profession: 'Curé de Ravenmoor', rencontre: true, mort: false, portraitUrl: portrait('AS', '#5b4a6b'),
@@ -297,6 +297,14 @@ function creerEtat(): any {
 
 let etat: any = creerEtat();
 
+/** Équivalent de AuthStore.getNomsJoueurs : personnages choisissables sur l'écran de connexion (jamais les codes). */
+function nomsJoueurs(): string[] {
+  const noms = etat.joueurs
+    .filter((j: any) => j.role === 'joueur' && j.nomPersonnage)
+    .map((j: any) => j.nomPersonnage);
+  return [...new Set<string>(noms)];
+}
+
 /* ───────────────────────── Géométrie hexagonale (copie de hexGeometry.js) ───────────────────────── */
 
 const DIRECTIONS = [{ q: 1, r: 0 }, { q: -1, r: 0 }, { q: 0, r: 1 }, { q: 0, r: -1 }, { q: 1, r: -1 }, { q: -1, r: 1 }];
@@ -327,7 +335,8 @@ function etatInitial(): any {
     personnages: etat.personnages, documents: etat.documents, scenario: etat.scenario,
     affiches: etat.affiches, cartes: etat.cartes, actesActifs: etat.actes, displayId: etat.displayId,
     liens: etat.liens, positions: etat.positions, liensJoueurs: etat.liensJoueurs,
-    positionsJoueurs: etat.positionsJoueurs, sons: etat.sons, sonActifId: etat.sonActifId
+    positionsJoueurs: etat.positionsJoueurs, sons: etat.sons, sonActifId: etat.sonActifId,
+    nomsJoueurs: nomsJoueurs()
   };
 }
 
@@ -567,6 +576,12 @@ const HANDLERS: Record<string, (d: any, ws: FauxWebSocket) => void> = {
     const entree = etat.joueurs.find((j: any) => String(j.pin) === String(d.pin));
     if (!entree) { ws.recevoir({ type: 'LOGIN_FAILED', payload: { message: 'PIN invalide' } }); return; }
     ws.recevoir({ type: 'LOGIN_SUCCESS', payload: { nomPersonnage: entree.nomPersonnage || null, role: entree.role, pin: d.pin } });
+  },
+  // Connexion d'un joueur par choix de son personnage dans la liste (sans code) : jamais le rôle MJ.
+  LOGIN_PERSONNAGE_COMMAND: (d, ws) => {
+    const entree = etat.joueurs.find((j: any) => j.role === 'joueur' && j.nomPersonnage && j.nomPersonnage === d.nomPersonnage);
+    if (!entree) { ws.recevoir({ type: 'LOGIN_FAILED', payload: { message: 'Personnage inconnu' } }); return; }
+    ws.recevoir({ type: 'LOGIN_SUCCESS', payload: { nomPersonnage: entree.nomPersonnage, role: 'joueur' } });
   },
 
   // --- Cartes (joueur) ---

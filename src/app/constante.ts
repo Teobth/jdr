@@ -39,10 +39,11 @@ export const WS_BASE_URL: string = `ws://${HOTE}:${WS_PORT}`;
 // Utilisé par ImageBuilderService pour construire les URLs d'images (http://<IP_ADDRESS>...)
 export const IP_ADDRESS: string = HOTE;
 
-/** Codes de connexion de la démo (affichés sur la page de login). */
+/**
+ * Codes de connexion de la démo (affichés sur la page de login).
+ * Les joueurs n'ont plus de code : ils choisissent leur personnage dans la liste.
+ * Seul le code du MJ reste nécessaire.
+ */
 export const PINS_DEMO = [
-  { pin: '0000', libelle: 'Maître de jeu (écran admin)' },
-  { pin: '1111', libelle: 'Joueuse : Élise Marchand' },
-  { pin: '2222', libelle: 'Joueur : Victor Delmas' },
-  { pin: '3333', libelle: 'Nouvelle joueuse : création de personnage' }
+  { pin: '0000', libelle: 'Maître de jeu (écran admin)' }
 ];

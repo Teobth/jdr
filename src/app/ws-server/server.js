@@ -66,6 +66,8 @@ function getInitialState() {
         positionsJoueurs: stores.positionsJoueurs.getAll(),
         sons: stores.sons.getAll(),
         sonActifId: stores.sons.getSonActifId(),
+        // Personnages sélectionnables sur l'écran de connexion (noms uniquement, jamais les codes).
+        nomsJoueurs: stores.auth.getNomsJoueurs(),
     };
 }
 

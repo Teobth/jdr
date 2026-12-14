@@ -91,6 +91,129 @@
     font-weight: bold;
 }
 
+.texte-vide {
+    color: var(--couleur-texte-secondaire);
+    font-style: italic;
+    margin: 0 0 10px;
+}
+
+/* --- Choix du personnage --- */
+
+.choix-personnages {
+    list-style: none;
+    margin: 0;
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-height: 52vh;
+    overflow-y: auto;
+    text-align: left;
+}
+
+.carte-perso {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 14px 10px 10px;
+
+    background-color: #121417;
+    color: var(--couleur-texte-primaire);
+    border: 2px solid var(--couleur-texte-secondaire);
+    border-radius: 0;
+    cursor: pointer;
+    text-align: left;
+    font: inherit;
+    transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s;
+}
+
+.carte-perso:hover:not(:disabled),
+.carte-perso:focus-visible {
+    outline: none;
+    border-color: var(--couleur-accent-or);
+    box-shadow: 0 0 14px var(--couleur-accent-or);
+    transform: translateY(-2px);
+}
+
+.carte-perso:active:not(:disabled) {
+    transform: translateY(0);
+}
+
+.carte-perso:disabled {
+    opacity: 0.55;
+    cursor: wait;
+}
+
+.perso-photo {
+    flex-shrink: 0;
+    width: 64px;
+    height: 64px;
+    object-fit: cover;
+    object-position: top center;
+    border: 2px solid var(--couleur-accent-or);
+    background-color: #0d0d10;
+}
+
+/* Remplace la photo quand elle est absente ou introuvable */
+.perso-initiales {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-titre);
+    font-size: 1.4em;
+    letter-spacing: 0.08em;
+    color: var(--couleur-accent-or);
+}
+
+.perso-texte {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.perso-nom {
+    font-family: var(--font-titre);
+    color: var(--couleur-accent-or);
+    font-size: 1.15em;
+    letter-spacing: 0.05em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.perso-metier {
+    font-family: var(--font-corps);
+    font-style: italic;
+    font-size: 0.9em;
+    color: var(--couleur-texte-secondaire);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Lien discret réservé au MJ */
+.lien-mj {
+    display: inline-block;
+    margin-top: 28px;
+    padding: 4px 8px;
+    background: none;
+    border: none;
+    color: var(--couleur-texte-secondaire);
+    font-family: var(--font-corps);
+    font-size: 0.85em;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    transition: color 0.2s;
+}
+
+.lien-mj:hover {
+    color: var(--couleur-accent-or);
+}
+
 /* --- Bloc du mode démo --- */
 .demo-box {
     margin-top: 30px;
@@ -167,5 +290,10 @@
 
     .btn-connexion {
         padding: 13px 20px;
+    }
+
+    .perso-photo {
+        width: 52px;
+        height: 52px;
     }
 }

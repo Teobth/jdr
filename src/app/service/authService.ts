@@ -25,6 +25,12 @@ export class AuthService {
   // Indique si une tentative de connexion est en cours (en attente de réponse serveur)
   readonly enCoursDeConnexion = signal<boolean>(false);
 
+  /**
+   * Noms des personnages que l'on peut choisir sur l'écran de connexion (envoyés par le serveur).
+   * null tant que le serveur n'a pas répondu (chargement en cours).
+   */
+  readonly nomsJoueurs = signal<string[] | null>(null);
+
   constructor() {
     if (isPlatformBrowser(this.platformId)) {
       this.socket$ = webSocket(WS_BASE_URL);
@@ -36,6 +42,10 @@ export class AuthService {
   }
 
   private dispatchMessage(msg: any): void {
+    if (msg.type === 'INITIAL_STATE') {
+      const noms = msg.payload?.nomsJoueurs;
+      this.nomsJoueurs.set(Array.isArray(noms) ? noms : []);
+    }
     if (msg.type === 'LOGIN_SUCCESS') {
       const nomPersonnage = msg.payload?.nomPersonnage ?? null;
       const role: Role = msg.payload?.role === 'mj' ? 'mj' : 'joueur';
@@ -48,7 +58,7 @@ export class AuthService {
   }
 
   /**
-   * Envoie le PIN saisi au serveur pour vérification.
+   * Envoie le PIN saisi au serveur pour vérification (utilisé pour le code du MJ).
    */
   seConnecter(pin: string): void {
     if (!this.socket$) {
@@ -58,6 +68,19 @@ export class AuthService {
     this.erreurConnexion.set(null);
     this.enCoursDeConnexion.set(true);
     this.socket$.next({ type: 'LOGIN_COMMAND', pin });
+  }
+
+  /**
+   * Connexion d'un joueur en choisissant son personnage dans la liste, sans code.
+   */
+  seConnecterEnTantQuePersonnage(nomPersonnage: string): void {
+    if (!this.socket$) {
+      this.erreurConnexion.set('Connexion au serveur indisponible.');
+      return;
+    }
+    this.erreurConnexion.set(null);
+    this.enCoursDeConnexion.set(true);
+    this.socket$.next({ type: 'LOGIN_PERSONNAGE_COMMAND', nomPersonnage });
   }
 
   private enregistrerConnexion(nomPersonnage: string | null, role: Role): void {

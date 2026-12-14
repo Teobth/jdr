@@ -1,28 +1,73 @@
 <div class="login-container">
   <div class="login-card">
     <h1>Contes de la Crypte</h1>
-    <p class="subtitle">Entrez le code qui vous a été remis</p>
 
-    <form (ngSubmit)="onValider()" class="login-form">
-      <input
-        type="text"
-        inputmode="numeric"
-        maxlength="8"
-        placeholder="Code secret"
-        [(ngModel)]="pinSaisi"
-        name="pin"
-        class="pin-input"
-        autocomplete="off"
-        #pinField
-      />
+    @if (!modeMJ()) {
 
-      <button type="submit" class="btn-connexion" [disabled]="authService.enCoursDeConnexion() || !pinSaisi">
-        {{ authService.enCoursDeConnexion() ? 'Vérification...' : 'Entrer' }}
-      </button>
-    </form>
+      <p class="subtitle">Qui êtes-vous ?</p>
 
-    @if (authService.erreurConnexion()) {
-      <p class="erreur-message">{{ authService.erreurConnexion() }}</p>
+      @if (chargement()) {
+        <p class="texte-vide">Chargement des personnages…</p>
+      } @else if (personnagesJoueurs().length === 0) {
+        <p class="texte-vide">Aucun personnage n'est disponible pour le moment.</p>
+      } @else {
+        <ul class="choix-personnages">
+          @for (p of personnagesJoueurs(); track p.nom) {
+            <li>
+              <button
+                type="button"
+                class="carte-perso"
+                (click)="choisirPersonnage(p.nom)"
+                [disabled]="authService.enCoursDeConnexion()"
+              >
+                @if (aUnePhoto(p)) {
+                  <img class="perso-photo" [src]="p.fullImageUrl" [alt]="'Portrait de ' + p.nom" (error)="onImageErreur(p.nom)" />
+                } @else {
+                  <span class="perso-photo perso-initiales" aria-hidden="true">{{ initiales(p.nom) }}</span>
+                }
+                <span class="perso-texte">
+                  <span class="perso-nom">{{ p.nom }}</span>
+                  <span class="perso-metier">{{ metier(p) }}</span>
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+
+      @if (authService.erreurConnexion()) {
+        <p class="erreur-message">{{ authService.erreurConnexion() }}</p>
+      }
+
+      <button type="button" class="lien-mj" (click)="afficherCodeMJ()">Je suis le Maître de jeu</button>
+
+    } @else {
+
+      <p class="subtitle">Entrez le code du Maître de jeu</p>
+
+      <form (ngSubmit)="onValider()" class="login-form">
+        <input
+          type="text"
+          inputmode="numeric"
+          maxlength="8"
+          placeholder="Code secret"
+          [(ngModel)]="pinSaisi"
+          name="pin"
+          class="pin-input"
+          autocomplete="off"
+        />
+
+        <button type="submit" class="btn-connexion" [disabled]="authService.enCoursDeConnexion() || !pinSaisi">
+          {{ authService.enCoursDeConnexion() ? 'Vérification...' : 'Entrer' }}
+        </button>
+      </form>
+
+      @if (authService.erreurConnexion()) {
+        <p class="erreur-message">{{ authService.erreurConnexion() }}</p>
+      }
+
+      <button type="button" class="lien-mj" (click)="afficherPersonnages()">&larr; Retour aux personnages</button>
+
     }
 
     @if (modeDemo) {
@@ -30,7 +75,7 @@
         <p class="demo-titre">Version de démonstration</p>
         <p class="demo-texte">
           Données fictives, tout se passe dans votre navigateur et se réinitialise au rechargement.
-          Cliquez sur un profil pour tester :
+          Cliquez sur un personnage pour jouer, ou testez l'écran du Maître de jeu :
         </p>
         <ul class="demo-liste">
           @for (d of pinsDemo; track d.pin) {
