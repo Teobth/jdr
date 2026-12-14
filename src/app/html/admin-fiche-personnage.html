@@ -9,21 +9,12 @@
             <p class="message-confirmation">{{ messageConfirmation() }}</p>
         }
 
-        @if (!ficheExiste()) {
+        <!-- Pas encore de fiche : seul cas où un bouton est nécessaire.
+             Si une fiche existe, elle est chargée automatiquement dans le formulaire. -->
+        @if (!p.fiche && !brouillon()) {
             <div class="bloc-creation">
-                @if (p.fiche) {
-                    <!-- Cas improbable : fiche existe côté serveur mais brouillon pas encore chargé -->
-                    <button (click)="chargerFichePourEdition()">Éditer la fiche existante</button>
-                } @else {
-                    <p>Ce personnage n'a pas encore de fiche d'investigateur complète.</p>
-                    <button (click)="creerFiche()">Créer la fiche</button>
-                }
-            </div>
-        }
-
-        @if (p.fiche && !brouillon()) {
-            <div class="bloc-creation">
-                <button (click)="chargerFichePourEdition()">Éditer la fiche</button>
+                <p>Ce personnage n'a pas encore de fiche d'investigateur complète.</p>
+                <button (click)="creerFiche()">Créer la fiche</button>
             </div>
         }
 

@@ -148,7 +148,7 @@
 }
 
 .chance-valeur {
-    width: auto;
+    width: 26px;
     font-size: 1em;
     color: var(--couleur-accent-or);
     font-weight: bold;

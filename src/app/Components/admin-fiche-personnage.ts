@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -93,6 +93,19 @@ export class AdminFichePersonnageComponent {
 
   readonly messageConfirmation = signal<string | null>(null);
 
+  constructor() {
+    // Dès qu'une fiche existe côté serveur et qu'aucun brouillon n'est en cours,
+    // on la charge automatiquement dans le formulaire (plus de bouton « Éditer »).
+    // Ce même effet fait aussi office de « réinitialisation » après un Annuler :
+    // le brouillon repasse à null, donc on recharge la dernière version enregistrée.
+    effect(() => {
+      const fiche = this.personnage()?.fiche;
+      if (fiche && this.brouillon() === null) {
+        this.chargerFichePourEdition();
+      }
+    });
+  }
+
   // --- Initialisation / création ---
 
   creerFiche(): void {
@@ -182,6 +195,11 @@ export class AdminFichePersonnageComponent {
     setTimeout(() => this.messageConfirmation.set(null), 3000);
   }
 
+  /**
+   * Abandonne les modifications en cours.
+   * - Fiche déjà enregistrée : l'effet du constructeur recharge la dernière version enregistrée.
+   * - Création jamais enregistrée : retour au bouton « Créer la fiche ».
+   */
   annulerEdition(): void {
     this.brouillon.set(null);
   }

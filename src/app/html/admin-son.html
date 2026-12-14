@@ -2,14 +2,30 @@
 <div class="sons-page">
   <div class="sons-toolbar">
     <h2>Sons d'ambiance</h2>
-    <button (click)="ouvrirCreation()" class="btn-nouvelle-etape">+ Ajouter un son</button>
+    <button (click)="ouvrirCreation()" class="btn-nouvelle-etape btn-ajout-son">
+      <svg class="icone-svg" viewBox="0 0 24 24" aria-hidden="true"
+           fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 5v14M5 12h14"></path>
+      </svg>
+      Ajouter un son
+    </button>
   </div>
 
   @if (sonActif(); as son) {
     <div class="bandeau-lecture">
-      <span class="bandeau-icone">🔊</span>
+      <svg class="bandeau-icone" viewBox="0 0 24 24" aria-hidden="true"
+           fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"></path>
+        <path class="onde onde-1" d="M16.5 8.5a5 5 0 0 1 0 7"></path>
+        <path class="onde onde-2" d="M19 6a8.5 8.5 0 0 1 0 12"></path>
+      </svg>
       <span class="bandeau-nom">En cours : <strong>{{ son.nom }}</strong></span>
-      <button (click)="onArreter()" class="btn-arreter">⏹ Arrêter</button>
+      <button (click)="onArreter()" class="btn-arreter">
+        <svg class="icone-svg" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+          <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+        </svg>
+        Arrêter
+      </button>
     </div>
   }
 
@@ -29,8 +45,19 @@
             @for (son of groupe.sons; track son.id) {
               <div class="son-carte" [class.son-actif]="estActif(son)">
 
-                <button class="btn-play" (click)="onClickSon(son)" [title]="estActif(son) ? 'Arrêter' : 'Jouer'">
-                  {{ estActif(son) ? '⏹' : '▶' }}
+                <button class="btn-play" (click)="onClickSon(son)"
+                        [title]="estActif(son) ? 'Arrêter' : 'Jouer'"
+                        [attr.aria-label]="estActif(son) ? 'Arrêter' : 'Jouer'">
+                  @if (estActif(son)) {
+                    <svg class="icone-svg" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+                      <rect x="6.5" y="6.5" width="11" height="11" rx="2"></rect>
+                    </svg>
+                  } @else {
+                    <svg class="icone-svg icone-play" viewBox="0 0 24 24" aria-hidden="true"
+                         fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
+                      <path d="M8 5v14l11-7z"></path>
+                    </svg>
+                  }
                 </button>
 
                 <div class="son-info">
@@ -39,8 +66,22 @@
                 </div>
 
                 <div class="son-actions">
-                  <button (click)="ouvrirEdition(son)" class="btn-icon" title="Modifier">✏️</button>
-                  <button (click)="supprimer(son)"     class="btn-icon btn-danger-icon" title="Supprimer">🗑</button>
+                  <button (click)="ouvrirEdition(son)" class="btn-icon" title="Modifier" aria-label="Modifier">
+                    <svg class="icone-svg" viewBox="0 0 24 24" aria-hidden="true"
+                         fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"></path>
+                      <path d="M13.5 6.5l4 4"></path>
+                    </svg>
+                  </button>
+                  <button (click)="supprimer(son)" class="btn-icon btn-danger-icon" title="Supprimer" aria-label="Supprimer">
+                    <svg class="icone-svg" viewBox="0 0 24 24" aria-hidden="true"
+                         fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M4 7h16"></path>
+                      <path d="M9 7V4h6v3"></path>
+                      <path d="M6 7l1 13h10l1-13"></path>
+                      <path d="M10 11v6M14 11v6"></path>
+                    </svg>
+                  </button>
                 </div>
               </div>
             }
