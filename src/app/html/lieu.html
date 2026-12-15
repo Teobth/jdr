@@ -13,7 +13,7 @@
 
         <!-- L'image s'affiche après le 2e élément, ou après le dernier s'il y en a moins de 2
              (cas d'une affiche créée sans paragraphe) -->
-        @if (lieu.imageUrl && ($index === 1 || ($last && $index < 1))) {
+        @if (lieu.imageUrl && ($index === 0 || ($last && $index < 1))) {
           <img 
             [src]="getUrl(lieu)"
             [alt]="'Affiche de l\'aventure : ' + lieu.nom"

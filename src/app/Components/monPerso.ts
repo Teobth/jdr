@@ -76,10 +76,26 @@ export class MonPersonnageComponent {
   }
 
   /** Regroupe les compétences en 3 colonnes équilibrées, comme sur la fiche papier. */
-  readonly competencesEnColonnes = computed<Competence[][]>(() => {
-    const liste = this.fiche()?.competences ?? [];
-    const colonnes: Competence[][] = [[], [], []];
-    liste.forEach((c, i) => colonnes[i % 3].push(c));
+  competencesEnColonnes = computed(() => {
+    const f = this.fiche();
+    if (!f?.competences?.length) return [];
+
+    const triees = [...f.competences].sort((a, b) =>
+      a.nom.localeCompare(b.nom, 'fr', { sensitivity: 'base' })
+    );
+
+    const nbColonnes = 3;
+    const tailleColonne = Math.ceil(triees.length / nbColonnes);
+    const colonnes: (typeof triees)[] = [];
+
+    for (let i = 0; i < nbColonnes; i++) {
+      const debut = i * tailleColonne;
+      const tranche = triees.slice(debut, debut + tailleColonne);
+      if (tranche.length > 0) {
+        colonnes.push(tranche);
+      }
+    }
+
     return colonnes;
   });
 
