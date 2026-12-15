@@ -1,4 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Lato:wght@300;400&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Nosifer&family=Creepster&display=swap');
+@import './app/css/partage.css';
 
 /* ============================================================
    VARIABLES GLOBALES — source unique de vérité pour le thème
@@ -12,6 +14,34 @@
     --couleur-boite-info:       #2c2c2c;
     --couleur-bordure:          #4a4a4a;
     --couleur-lien:             var(--couleur-accent-or);
+
+    /* Textes */
+    --couleur-texte-clair:      #f0f0f0;
+    --couleur-texte-doux:       #cccccc;
+    --couleur-texte-faible:     #888888;
+    --couleur-blanc:            #ffffff;
+
+    /* Surfaces et bordures (du plus sombre au plus clair) */
+    --couleur-fond-profond:     #0c0c0c;
+    --couleur-surface-basse:    #222222;
+    --couleur-surface:          #2a2a2a;
+    --couleur-surface-haute:    #333333;
+    --couleur-bordure-forte:    #555555;
+
+    /* États */
+    --couleur-danger:           #a00000;
+    --couleur-danger-clair:     #cc4444;
+    --couleur-danger-vif:       #f44336;
+    --couleur-succes:           #5cb85c;
+    --couleur-succes-clair:     #7fd67f;
+    --couleur-succes-fonce:     #007000;
+    --couleur-avertissement:    #f0ad4e;
+
+    /* Espacements et arrondis */
+    --rayon-petit:   4px;
+    --rayon-moyen:   8px;
+    --rayon-grand:   12px;
+    --rayon-pilule:  50px;
     --font-titre: 'Cinzel', serif;
     --font-corps: 'Lato', sans-serif;
     --font-mono:  'Courier New', monospace;
@@ -55,7 +85,7 @@ a {
    HEADER & NAVIGATION
    ============================================================ */
 header {
-    background-color: #0c0c0c;
+    background-color: var(--couleur-fond-profond);
     padding: 1rem 0;
     border-bottom: 3px solid var(--couleur-accent-or);
     box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
@@ -117,7 +147,7 @@ main {
 }
 
 footer {
-    background-color: #0c0c0c;
+    background-color: var(--couleur-fond-profond);
     color: var(--couleur-texte-secondaire);
     text-align: center;
     padding: 1rem 0;

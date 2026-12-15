@@ -44,15 +44,15 @@
                 <details class="fiche-admin-section" open>
                     <summary>Caractéristiques</summary>
                     <div class="grille-carac">
-                        <label>FOR <input type="number" [(ngModel)]="f.caracteristiques.FOR" name="FOR"></label>
-                        <label>DEX <input type="number" [(ngModel)]="f.caracteristiques.DEX" name="DEX"></label>
-                        <label>POU <input type="number" [(ngModel)]="f.caracteristiques.POU" name="POU"></label>
-                        <label>CON <input type="number" [(ngModel)]="f.caracteristiques.CON" name="CON"></label>
-                        <label>APP <input type="number" [(ngModel)]="f.caracteristiques.APP" name="APP"></label>
-                        <label>ÉDU <input type="number" [(ngModel)]="f.caracteristiques.EDU" name="EDU"></label>
-                        <label>TAI <input type="number" [(ngModel)]="f.caracteristiques.TAI" name="TAI"></label>
-                        <label>INT <input type="number" [(ngModel)]="f.caracteristiques.INT" name="INT"></label>
-                        <label>MVT <input type="number" [(ngModel)]="f.caracteristiques.MVT" name="MVT"></label>
+                        <label>FOR <input type="number" [value]="f.caracteristiques.FOR" (change)="modifierCarac('FOR', $any($event.target).value)" name="FOR"></label>
+                        <label>DEX <input type="number" [value]="f.caracteristiques.DEX" (change)="modifierCarac('DEX', $any($event.target).value)" name="DEX"></label>
+                        <label>POU <input type="number" [value]="f.caracteristiques.POU" (change)="modifierCarac('POU', $any($event.target).value)" name="POU"></label>
+                        <label>CON <input type="number" [value]="f.caracteristiques.CON" (change)="modifierCarac('CON', $any($event.target).value)" name="CON"></label>
+                        <label>APP <input type="number" [value]="f.caracteristiques.APP" (change)="modifierCarac('APP', $any($event.target).value)" name="APP"></label>
+                        <label>ÉDU <input type="number" [value]="f.caracteristiques.EDU" (change)="modifierCarac('EDU', $any($event.target).value)" name="EDU"></label>
+                        <label>TAI <input type="number" [value]="f.caracteristiques.TAI" (change)="modifierCarac('TAI', $any($event.target).value)" name="TAI"></label>
+                        <label>INT <input type="number" [value]="f.caracteristiques.INT" (change)="modifierCarac('INT', $any($event.target).value)" name="INT"></label>
+                        <label>MVT <input type="number" [value]="f.caracteristiques.MVT" (change)="modifierCarac('MVT', $any($event.target).value)" name="MVT"></label>
                     </div>
                 </details>
 

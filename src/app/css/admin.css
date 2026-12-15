@@ -16,15 +16,15 @@
     justify-content: center;
     gap: 10px;
     margin-bottom: 0;
-    border-bottom: 2px solid #555;
+    border-bottom: 2px solid var(--couleur-bordure-forte);
 }
 
 .tab-link {
     text-decoration: none;
-    color: #aaa;
-    background-color: #222;
+    color: var(--couleur-texte-secondaire);
+    background-color: var(--couleur-surface-basse);
     padding: 12px 25px;
-    border: 1px solid #555;
+    border: 1px solid var(--couleur-bordure-forte);
     border-bottom: none;
     border-radius: 8px 8px 0 0;
     transition: all 0.3s ease;
@@ -32,12 +32,12 @@
     font-family: var(--font-titre);
 }
 
-.tab-link:hover { background-color: #333; color: #f0f0f0; }
+.tab-link:hover { background-color: var(--couleur-surface-haute); color: var(--couleur-texte-clair); }
 
 .tab-link.active-tab {
-    background-color: #333;
-    color: #f0f0f0;
-    border-bottom: 2px solid #333;
+    background-color: var(--couleur-surface-haute);
+    color: var(--couleur-texte-clair);
+    border-bottom: 2px solid var(--couleur-surface-haute);
     margin-bottom: -2px;
     position: relative;
     z-index: 1;
@@ -45,8 +45,8 @@
 
 /* Zone de contenu sous les onglets */
 .admin-content-area {
-    background-color: #333;
-    border: 1px solid #555;
+    background-color: var(--couleur-surface-haute);
+    border: 1px solid var(--couleur-bordure-forte);
     border-top: none;
     padding: 30px;
     border-radius: 0 0 8px 8px;
@@ -68,11 +68,11 @@
 .admin-card {
     box-sizing: border-box;
     width: 100%;
-    background-color: #333;
-    color: #f0f0f0;
-    border: 1px solid #777;
+    background-color: var(--couleur-surface-haute);
+    color: var(--couleur-texte-clair);
+    border: 1px solid var(--couleur-texte-faible);
     padding: 15px;
-    border-radius: 8px;
+    border-radius: var(--rayon-moyen);
     box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4);
     transition: transform 0.2s, box-shadow 0.2s;
 }
@@ -87,16 +87,16 @@
    ============================================================ */
 
 .actif {
-    color: #5cb85c;
+    color: var(--couleur-succes);
     font-weight: bold;
-    border-left: 5px solid #5cb85c;
+    border-left: 5px solid var(--couleur-succes);
     padding-left: 5px;
 }
 
 .inactif {
-    color: #f44336;
+    color: var(--couleur-danger-vif);
     font-weight: bold;
-    border-left: 5px solid #f44336;
+    border-left: 5px solid var(--couleur-danger-vif);
     padding-left: 5px;
 }
 
@@ -107,11 +107,11 @@
 .secrets-management {
     margin-top: 15px;
     padding-top: 10px;
-    border-top: 1px solid #555;
+    border-top: 1px solid var(--couleur-bordure-forte);
 }
 
 .secret-title {
-    color: #ddd;
+    color: var(--couleur-texte-doux);
     font-size: 1.1em;
     margin-bottom: 10px;
 }
@@ -126,12 +126,12 @@
 .secret-table td {
     padding: 8px;
     text-align: left;
-    border-bottom: 1px solid #444;
+    border-bottom: 1px solid var(--couleur-bordure);
 }
 
-.secret-table th { background-color: #444; color: #fff; }
+.secret-table th { background-color: var(--couleur-bordure); color: var(--couleur-blanc); }
 
-.revele-active { font-weight: bold; color: #4CAF50; }
+.revele-active { font-weight: bold; color: var(--couleur-succes); }
 
 /* ============================================================
    5. LIENS DU DASHBOARD (accueil admin)
@@ -147,10 +147,10 @@
 .admin-card-link {
     display: block;
     text-decoration: none;
-    color: #f0f0f0;
-    background-color: #333;
-    border: 1px solid #777;
-    border-radius: 8px;
+    color: var(--couleur-texte-clair);
+    background-color: var(--couleur-surface-haute);
+    border: 1px solid var(--couleur-texte-faible);
+    border-radius: var(--rayon-moyen);
     padding: 20px;
     width: 300px;
     transition: transform 0.2s, box-shadow 0.2s;
@@ -163,13 +163,13 @@
 
 .admin-card-link h3 {
     margin-top: 0;
-    color: #ddd;
+    color: var(--couleur-texte-doux);
     border-bottom: 2px solid;
     padding-bottom: 5px;
 }
 
-.character-link h3 { border-color: #5cb85c; }
-.document-link h3  { border-color: #f0ad4e; }
+.character-link h3 { border-color: var(--couleur-succes); }
+.document-link h3  { border-color: var(--couleur-avertissement); }
 
 /* ============================================================
    6. TRACKER DE SCÉNARIO (step-cards)
@@ -183,7 +183,7 @@
     margin-bottom: 20px;
     background-color: var(--couleur-boite-info);
     border: 1px solid var(--couleur-bordure);
-    border-radius: 8px;
+    border-radius: var(--rayon-moyen);
     box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
     transition: transform 0.2s;
 }
@@ -218,23 +218,23 @@
     display: inline-block;
     padding: 5px 15px;
     margin-bottom: 15px;
-    border-radius: 50px;
+    border-radius: var(--rayon-pilule);
     font-weight: bold;
     text-transform: uppercase;
     font-size: 0.8em;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 
-.bloque    { background-color: #a00000; color: white;  border: 1px solid #ff5050; }
+.bloque    { background-color: var(--couleur-danger); color: white;  border: 1px solid #ff5050; }
 .en-cours  { background-color: #a87a00; color: var(--couleur-texte-primaire); border: 1px solid #ffc040; }
-.complete  { background-color: #007000; color: white;  border: 1px solid #60ff60; }
+.complete  { background-color: var(--couleur-succes-fonce); color: white;  border: 1px solid #60ff60; }
 
 /* --- Boutons d'action du tracker --- */
 .status-actions button {
     margin-left: 5px;
     padding: 8px 10px;
     border: none;
-    border-radius: 4px;
+    border-radius: var(--rayon-petit);
     font-weight: bold;
     cursor: pointer;
     transition: background-color 0.2s, opacity 0.2s;
@@ -258,7 +258,7 @@
     flex: 1;
     min-width: 90px;
     padding: 8px 14px;
-    border-radius: 50px;
+    border-radius: var(--rayon-pilule);
     font-weight: bold;
     font-size: 0.85em;
     text-transform: uppercase;
@@ -285,8 +285,8 @@
 .admin-control-panel {
     margin-bottom: 20px;
     padding: 16px;
-    background-color: #2a2a2a;
-    border: 1px solid #555;
+    background-color: var(--couleur-surface);
+    border: 1px solid var(--couleur-bordure-forte);
     border-radius: 6px;
 }
 
@@ -294,10 +294,10 @@
 
 .admin-control-panel select {
     padding: 8px 12px;
-    background-color: #1c1c1c;
-    color: #f0f0f0;
-    border: 1px solid #555;
-    border-radius: 4px;
+    background-color: var(--couleur-fond-primaire);
+    color: var(--couleur-texte-clair);
+    border: 1px solid var(--couleur-bordure-forte);
+    border-radius: var(--rayon-petit);
     font-family: var(--font-corps);
     min-width: 200px;
 }

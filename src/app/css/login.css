@@ -93,8 +93,8 @@
 
 .texte-vide {
     color: var(--couleur-texte-secondaire);
-    font-style: italic;
     margin: 0 0 10px;
+    font-size: 1em;
 }
 
 /* --- Choix du personnage --- */

@@ -1,63 +1,9 @@
-@import url('https://fonts.googleapis.com/css2?family=Nosifer&family=Creepster&display=swap');
-
-/* personnage-list.css — styles spécifiques aux cartes personnage
-   Les styles de grille communs viennent de card-grid.css
-   (à importer dans le composant : styleUrls: ['../css/card-grid.css', '../css/personnage-list.css'])
+/* personnage-list.css — styles propres à cet écran.
+   La grille et les cartes communes sont dans partage.css
    ============================================================ */
 
-/* Alias sémantiques vers les classes génériques */
-.personnage-grid { /* = .card-grid */ }
-.personnage-card { /* = .card-item */ }
-
-/* Ces deux classes reprennent card-grid pour la compatibilité template */
-.personnage-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 2rem;
-    padding: 2rem 0;
-}
-
-.personnage-card {
-    background-color: var(--couleur-boite-info);
-    border: 1px solid var(--couleur-bordure);
-    border-radius: 12px;
-    overflow: hidden;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
-    text-align: center;
-    position: relative;
-}
-
 .personnage-card img {
-    width: 100%;
-    height: 350px;
-    object-fit: contain;
-    display: block;
-    border-bottom: 2px solid var(--couleur-accent-or);
     transition: filter 0.3s ease;
-}
-
-.personnage-card .info { padding: 1.2rem; }
-
-.personnage-card h3 {
-    font-family: var(--font-titre);
-    color: var(--couleur-accent-or);
-    font-size: 1.4em;
-    margin-bottom: 0.5rem;
-    letter-spacing: 1px;
-}
-
-.personnage-card p {
-    font-family: var(--font-corps);
-    color: var(--couleur-texte-primaire);
-    font-size: 0.95em;
-    margin-bottom: 0.5rem;
-}
-
-.personnage-card:hover {
-    transform: translateY(-8px);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6);
-    border-color: var(--couleur-accent-or);
 }
 
 /* --- Image container (nécessaire pour la croix de mort) --- */
@@ -106,9 +52,3 @@
 
 .croix-mort::before { transform: translate(-50%, -50%) rotate(45deg); }
 .croix-mort::after  { transform: translate(-50%, -50%) rotate(-45deg); }
-
-/* --- Responsive --- */
-@media (max-width: 600px) {
-    .personnage-grid { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
-    .personnage-card img { height: 280px; }
-}

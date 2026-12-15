@@ -8,6 +8,7 @@ import {
   FicheCthulhu,
   PersonnageService
 } from '../service/personnageService';
+import { calculerDerivees } from '../regles';
 
 /** Construit une fiche vierge avec les caractéristiques à 0 et les ~45 compétences officielles en base. */
 function ficheVierge(): FicheCthulhu {
@@ -118,6 +119,51 @@ export class AdminFichePersonnageComponent {
       // Copie profonde simple via JSON pour ne pas muter le signal source pendant l'édition.
       this.brouillon.set(JSON.parse(JSON.stringify(fiche)));
     }
+  }
+
+  // --- Caractéristiques → valeurs calculées d'office ---
+
+  /**
+   * Modifie une caractéristique puis répercute le changement sur tout ce qui en dépend :
+   * PV max, PM max, MVT, impact, carrure, SAN initiale, esquive et bases d'Esquive / Langue maternelle.
+   * Les champs restent éditables à la main ensuite (surcharge ponctuelle par le MJ).
+   */
+  modifierCarac(cle: keyof FicheCthulhu['caracteristiques'], valeur: number | string | null): void {
+    const b = this.brouillon();
+    if (!b || valeur === null || valeur === '') return;
+
+    const nombre = Math.max(0, Math.round(Number(valeur) || 0));
+    const c = b.caracteristiques;
+    c[cle] = nombre;
+    if (cle === 'MVT') return; // MVT saisi à la main : rien d'autre à recalculer
+
+    const d = calculerDerivees(c);
+
+    // Points de vie / de magie : le maximum bouge, le courant suit le même écart (borné entre 0 et le max).
+    b.pv = Math.max(0, Math.min(d.pvMax, b.pv + (d.pvMax - b.pvMax)));
+    b.pvMax = d.pvMax;
+    b.pm = Math.max(0, Math.min(d.pmMax, b.pm + (d.pmMax - b.pmMax)));
+    b.pmMax = d.pmMax;
+
+    // Santé mentale : seule la SAN actuelle encore « intacte » suit la nouvelle SAN initiale.
+    if (b.santeMentale === b.santeMentaleInitiale) b.santeMentale = d.santeMentaleInitiale;
+    b.santeMentaleInitiale = d.santeMentaleInitiale;
+
+    c.MVT = d.mvt;
+    b.impact = d.impact;
+    b.carrure = d.carrure;
+    b.esquive = d.esquive;
+
+    this.ajusterBaseCompetence(b, 'Esquive', d.esquive);
+    this.ajusterBaseCompetence(b, 'Langue maternelle', d.langueMaternelle);
+  }
+
+  /** Met à jour la base d'une compétence ; si elle n'était pas développée (valeur == ancienne base), sa valeur suit. */
+  private ajusterBaseCompetence(b: FicheCthulhu, nom: string, nouvelleBase: number): void {
+    const comp = b.competences.find(x => x.nom === nom);
+    if (!comp) return;
+    comp.valeur = comp.valeur <= comp.base ? nouvelleBase : Math.max(comp.valeur, nouvelleBase);
+    comp.base = nouvelleBase;
   }
 
   // --- Compétences (liste libre) ---

@@ -11,8 +11,7 @@ import { RouterLink } from '@angular/router';
     RouterLink
   ],
   templateUrl: '../html/document-list.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrl: '../css/document-list.css'
+  changeDetection: ChangeDetectionStrategy.Eager
 })
 
 export class DocumentListComponent {

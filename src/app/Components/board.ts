@@ -27,7 +27,7 @@ const MARGE = 24;
   selector: 'app-carte-board',
   imports: [CommonModule, DragDropModule],
   templateUrl: '../html/board.html',
-  styleUrls: ['../css/admin-board.css', '../css/admin-board.css']
+  styleUrls: ['../css/admin-board.css']
 })
 export class CarteBoardComponent {
   private personnageService = inject(PersonnageService);

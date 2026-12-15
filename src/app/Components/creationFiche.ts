@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { AuthService } from '../service/authService';
 import { COMPETENCES_BASE, FicheCthulhu, PersonnageService } from '../service/personnageService';
 import { CreationFicheService } from '../service/creationFicheService';
+import { calculerDerivees, CaracsBrutes, ValeursDerivees } from '../regles';
 
 /** Une fiche est "à compléter" tant qu'elle n'existe pas ou que ses PV max ne sont pas renseignés. */
 export function ficheACompleter(fiche?: FicheCthulhu | null): boolean {
@@ -115,24 +116,18 @@ export class CreationFicheComponent {
 
   // --- Valeurs dérivées (mêmes règles que le serveur, qui recalcule de toute façon) ---
 
-  get pvMax(): number { return Math.floor((this.carac['CON'] + this.carac['TAI']) / 10); }
-  get pmMax(): number { return Math.floor(this.carac['POU'] / 5); }
-  get santeMentale(): number { return this.carac['POU']; }
-
-  get mouvement(): number {
-    const { DEX, FOR, TAI } = this.carac;
-    if (DEX < TAI && FOR < TAI) return 7;
-    if (DEX > TAI && FOR > TAI) return 9;
-    return 8;
+  private get derivees(): ValeursDerivees {
+    return calculerDerivees(this.carac as unknown as CaracsBrutes);
   }
 
+  get pvMax(): number { return this.derivees.pvMax; }
+  get pmMax(): number { return this.derivees.pmMax; }
+  get santeMentale(): number { return this.derivees.santeMentaleInitiale; }
+  get mouvement(): number { return this.derivees.mvt; }
+
   get impactEtCarrure(): { impact: string; carrure: number } {
-    const s = this.carac['FOR'] + this.carac['TAI'];
-    if (s <= 64) return { impact: '-2', carrure: -2 };
-    if (s <= 84) return { impact: '-1', carrure: -1 };
-    if (s <= 124) return { impact: '0', carrure: 0 };
-    if (s <= 164) return { impact: '+1D4', carrure: 1 };
-    return { impact: '+1D6', carrure: 2 };
+    const { impact, carrure } = this.derivees;
+    return { impact, carrure };
   }
 
   get caracsTirees(): boolean {
@@ -146,8 +141,8 @@ export class CreationFicheComponent {
     return COMPETENCES_BASE
       .filter(c => c.nom !== 'Mythe de Cthulhu')
       .map(c => {
-        if (c.nom === 'Esquive') return { nom: c.nom, base: Math.floor(this.carac['DEX'] / 2) };
-        if (c.nom === 'Langue maternelle') return { nom: c.nom, base: this.carac['EDU'] };
+        if (c.nom === 'Esquive') return { nom: c.nom, base: this.derivees.esquive };
+        if (c.nom === 'Langue maternelle') return { nom: c.nom, base: this.derivees.langueMaternelle };
         return { nom: c.nom, base: c.base };
       });
   }

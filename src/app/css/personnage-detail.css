@@ -41,7 +41,7 @@
 }
 
 .valeur-danger {
-    color: #ff4444;
+    color: var(--couleur-danger-vif);
     font-weight: bold;
     animation: clignotement 1.5s ease-in-out infinite;
 }
@@ -53,10 +53,10 @@
 
 .barre-fond-joueur {
     height: 12px;
-    background-color: #2a2a2a;
+    background-color: var(--couleur-surface);
     border-radius: 6px;
     overflow: hidden;
-    border: 1px solid #444;
+    border: 1px solid var(--couleur-bordure);
 }
 
 .barre-remplissage-joueur {
@@ -70,14 +70,14 @@
     font-size: 0.72em;
     text-transform: uppercase;
     padding: 2px 10px;
-    border-radius: 50px;
+    border-radius: var(--rayon-pilule);
     font-weight: bold;
     letter-spacing: 0.04em;
 }
 
 .badge-etat.danger {
-    background-color: #a00000;
-    color: #fff;
+    background-color: var(--couleur-danger);
+    color: var(--couleur-blanc);
 }
 
 .btn-edition-stats {
@@ -148,10 +148,10 @@
 .btn-plusminus {
     width: 36px;
     height: 36px;
-    background-color: #2a2a2a;
+    background-color: var(--couleur-surface);
     color: var(--couleur-texte-primaire);
-    border: 1px solid #555;
-    border-radius: 4px;
+    border: 1px solid var(--couleur-bordure-forte);
+    border-radius: var(--rayon-petit);
     font-size: 1.2em;
     font-weight: bold;
     cursor: pointer;
@@ -160,16 +160,16 @@
 }
 
 .btn-plusminus:hover {
-    background-color: #3a3a3a;
+    background-color: var(--couleur-surface-haute);
 }
 
 .edition-input {
     width: 70px;
     padding: 8px 10px;
-    background-color: #1c1c1c;
+    background-color: var(--couleur-fond-primaire);
     color: var(--couleur-texte-primaire);
     border: 1px solid var(--couleur-accent-or);
-    border-radius: 4px;
+    border-radius: var(--rayon-petit);
     font-size: 1.1em;
     text-align: center;
     font-family: monospace;
@@ -181,7 +181,7 @@
 }
 
 .edition-max {
-    color: #888;
+    color: var(--couleur-texte-faible);
     font-size: 0.9em;
     font-family: monospace;
 }
@@ -194,10 +194,10 @@
 
 .btn-enregistrer-stats {
     padding: 12px 30px;
-    background-color: #5cb85c;
+    background-color: var(--couleur-succes);
     color: #0c1e0c;
     border: none;
-    border-radius: 4px;
+    border-radius: var(--rayon-petit);
     font-weight: bold;
     font-size: 1em;
     cursor: pointer;
@@ -205,21 +205,21 @@
 }
 
 .btn-enregistrer-stats:hover {
-    background-color: #6fcf6f;
+    background-color: var(--couleur-succes-clair);
 }
 
 .btn-annuler-stats {
     padding: 12px 24px;
-    background-color: #555;
-    color: #f0f0f0;
+    background-color: var(--couleur-bordure-forte);
+    color: var(--couleur-texte-clair);
     border: none;
-    border-radius: 4px;
+    border-radius: var(--rayon-petit);
     cursor: pointer;
     transition: background-color 0.2s;
 }
 
 .btn-annuler-stats:hover {
-    background-color: #666;
+    background-color: var(--couleur-bordure-forte);
 }
 
 @media (max-width: 700px) {

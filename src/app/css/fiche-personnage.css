@@ -237,12 +237,12 @@
 
 .badge-alerte {
     align-self: flex-start;
-    background-color: #a00000;
-    color: #fff;
+    background-color: var(--couleur-danger);
+    color: var(--couleur-blanc);
     font-size: 0.72em;
     text-transform: uppercase;
     padding: 3px 10px;
-    border-radius: 50px;
+    border-radius: var(--rayon-pilule);
     letter-spacing: 0.05em;
 }
 
