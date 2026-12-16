@@ -2,7 +2,7 @@ const path = require('path');
 
 // --- CHOIX DE L'HISTOIRE EN COURS ---
 // Changez cette valeur pour basculer entre les scénarios.
-const HISTOIRE = 4;
+const HISTOIRE = 5;
 
 const DOSSIERS_HISTOIRE = {
     1: 'Par cinq mètres de fond',

@@ -152,6 +152,12 @@
     border-color: var(--couleur-danger-clair) !important;
 }
 
+.pinceau-survol {
+    align-self: flex-start;
+    background-color: var(--couleur-accent-or);
+    color: var(--couleur-surface-basse);
+}
+
 /* Murs : trait d'encre épais, lisible sur le parchemin */
 
 .poignee-mur {

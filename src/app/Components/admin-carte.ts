@@ -59,6 +59,10 @@ export class AdminCarteComponent {
   // Mode "pose de murs" activé indépendamment (les deux peuvent être actifs, le mur a priorité sur clic de bord)
   readonly modeMur = signal<boolean>(false);
 
+  // Peinture au survol : quand elle est activée, passer la souris sur une case applique le pinceau
+  // (ou la gomme) sans cliquer. Désactivée, la peinture reste au clic.
+  readonly peintureSurvol = signal<boolean>(false);
+
   readonly categoriesDecors = computed(() => {
     const groupes = new Map<CategorieDecor, typeof TYPES_DECOR>();
     for (const decor of TYPES_DECOR) {
@@ -88,10 +92,13 @@ export class AdminCarteComponent {
       .filter(p => !nomsDejaPlaces.has(p.nom));
   });
 
+  /** Le rayon seul : un signal « primitif » ne notifie que s'il change réellement (pas à chaque peinture). */
+  private readonly rayonEdite = computed(() => this.carteEditee()?.rayon ?? null);
+
   readonly dimensionsSvg = computed(() => {
-    const carte = this.carteEditee();
-    if (!carte) return { largeur: 200, hauteur: 200, offsetX: 100, offsetY: 100 };
-    return this.carteService.getDimensionsViewBox(carte.rayon, TAILLE_HEX);
+    const rayon = this.rayonEdite();
+    if (rayon === null) return { largeur: 200, hauteur: 200, offsetX: 100, offsetY: 100 };
+    return this.carteService.getDimensionsViewBox(rayon, TAILLE_HEX);
   });
 
   /** Filtres, dégradés et fond de parchemin (style aquarelle), insérés une fois dans le <svg>. */
@@ -100,40 +107,64 @@ export class AdminCarteComponent {
     return this.sanitizer.bypassSecurityTrustHtml(calquesCarte(largeur, hauteur));
   });
 
+  /** Géométrie de la grille (positions, contours, côtés) : ne dépend que du rayon, calculée une seule fois. */
+  private readonly geometrie = computed(() => {
+    const rayon = this.rayonEdite();
+    if (rayon === null) return [];
+    const { offsetX, offsetY } = this.dimensionsSvg();
+    return this.carteService.genererCasesGrille(rayon).map(({ q, r }) => {
+      const { x, y } = this.carteService.axialVersPixel(q, r, TAILLE_HEX);
+      const cx = x + offsetX;
+      const cy = y + offsetY;
+      return {
+        q, r, x: cx, y: cy,
+        points: this.carteService.pointsHexagone(cx, cy, TAILLE_HEX - 2),
+        cotes: this.carteService.tousLesCotes(cx, cy, TAILLE_HEX)
+      };
+    });
+  });
+
+  // Une case inchangée garde exactement le même objet d'une mise à jour à l'autre : Angular ne
+  // retouche alors pas son DOM (en particulier le décor SVG aquarellé, coûteux à recréer).
+  private cacheCases = new Map<string, { signature: string; valeur: CaseAffichee }>();
+  private geometrieEnCache: unknown = null;
+
   readonly cases = computed<CaseAffichee[]>(() => {
     const carte = this.carteEditee();
     if (!carte) return [];
 
-    const { offsetX, offsetY } = this.dimensionsSvg();
-    const toutesLesCases = this.carteService.genererCasesGrille(carte.rayon);
-    const decors = carte.decors ?? [];
-    const murs = carte.murs ?? [];
+    const geo = this.geometrie();
+    if (this.geometrieEnCache !== geo) {
+      this.cacheCases.clear();
+      this.geometrieEnCache = geo;
+    }
 
-    return toutesLesCases.map(({ q, r }) => {
-      const { x, y } = this.carteService.axialVersPixel(q, r, TAILLE_HEX);
-      const pionSurCase = carte.pions.find(p => p.q === q && p.r === r);
-      const decorSurCase = decors.find(d => d.q === q && d.r === r);
-      const cx = x + offsetX;
-      const cy = y + offsetY;
+    const pions = new Map(carte.pions.map(p => [`${p.q},${p.r}`, p.nomPersonnage]));
+    const decors = new Map((carte.decors ?? []).map(d => [`${d.q},${d.r}`, d.type]));
+    const murs = new Set((carte.murs ?? []).map(m => `${m.q},${m.r},${m.cote}`));
 
-      const typeDecor = decorSurCase ? getTypeDecor(decorSurCase.type) : undefined;
+    return geo.map(g => {
+      const cle = `${g.q},${g.r}`;
+      const pion = pions.get(cle) ?? null;
+      const typeId = decors.get(cle) ?? null;
+      const mursActifs = g.cotes.map(c => murs.has(`${g.q},${g.r},${c.cote}`));
+      const signature = `${pion}|${typeId}|${mursActifs.map(m => (m ? 1 : 0)).join('')}`;
 
-      const cotesMurs = this.carteService.tousLesCotes(cx, cy, TAILLE_HEX).map(c => ({
-        ...c,
-        actif: murs.some(m => m.q === q && m.r === r && m.cote === c.cote)
-      }));
+      const enCache = this.cacheCases.get(cle);
+      if (enCache && enCache.signature === signature) return enCache.valeur;
 
-      return {
-        q, r,
-        x: cx,
-        y: cy,
-        points: this.carteService.pointsHexagone(cx, cy, TAILLE_HEX - 2),
-        nomPersonnageSurCase: pionSurCase?.nomPersonnage ?? null,
+      const typeDecor = typeId ? getTypeDecor(typeId) : undefined;
+      const valeur: CaseAffichee = {
+        q: g.q, r: g.r, x: g.x, y: g.y,
+        points: g.points,
+        nomPersonnageSurCase: pion,
         decorSvg: typeDecor
-          ? this.sanitizer.bypassSecurityTrustHtml(typeDecor.rendu(cx, cy, TAILLE_HEX * 0.6, q, r))
+          ? this.sanitizer.bypassSecurityTrustHtml(typeDecor.rendu(g.x, g.y, TAILLE_HEX * 0.6, g.q, g.r))
           : null,
-        cotesMurs
+        cotesMurs: g.cotes.map((c, i) => ({ ...c, actif: mursActifs[i] }))
       };
+      this.cacheCases.set(cle, { signature, valeur });
+      return valeur;
     });
   });
 
@@ -181,6 +212,24 @@ export class AdminCarteComponent {
     if (c.nomPersonnageSurCase) {
       this.pionSelectionne.set(c.nomPersonnageSurCase);
     }
+  }
+
+  /** Survol d'une case : peint seulement si la peinture au survol est activée et qu'un pinceau est choisi. */
+  onSurvolCase(c: CaseAffichee): void {
+    if (!this.peintureSurvol() || this.modeMur()) return;
+    const pinceau = this.decorSelectionne();
+    const carte = this.carteEditee();
+    if (!pinceau || !carte) return;
+
+    const typeVoulu = pinceau === 'GOMME' ? null : pinceau;
+    const typeActuel = (carte.decors ?? []).find(d => d.q === c.q && d.r === c.r)?.type ?? null;
+    if (typeActuel === typeVoulu) return; // déjà dans l'état voulu : inutile de renvoyer une commande
+
+    this.carteService.mjPeindreDecor(carte.id, c.q, c.r, typeVoulu);
+  }
+
+  togglePeintureSurvol(): void {
+    this.peintureSurvol.set(!this.peintureSurvol());
   }
 
   /** Clic direct sur le pion : sélection pour déplacement, même si un pinceau est actif. */

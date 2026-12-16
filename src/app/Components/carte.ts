@@ -54,11 +54,29 @@ export class CarteComponent {
     return carte.pions.find(p => p.nomPersonnage.toLowerCase() === nom.toLowerCase()) ?? null;
   });
 
+  /** Le rayon seul : ne notifie que s'il change réellement, pas à chaque mise à jour de la carte. */
+  private readonly rayonCarte = computed(() => this.carte()?.rayon ?? null);
+
   readonly dimensionsSvg = computed(() => {
-    const carte = this.carte();
-    if (!carte) return { largeur: 200, hauteur: 200, offsetX: 100, offsetY: 100 };
-    return this.carteService.getDimensionsViewBox(carte.rayon, TAILLE_HEX);
+    const rayon = this.rayonCarte();
+    if (rayon === null) return { largeur: 200, hauteur: 200, offsetX: 100, offsetY: 100 };
+    return this.carteService.getDimensionsViewBox(rayon, TAILLE_HEX);
   });
+
+  /** Décors SVG déjà générés : réutiliser le même objet évite qu'Angular recrée le DOM d'une case inchangée. */
+  private readonly cacheDecors = new Map<string, SafeHtml>();
+
+  private decorSvg(typeId: string, cx: number, cy: number, q: number, r: number): SafeHtml | null {
+    const type = getTypeDecor(typeId);
+    if (!type) return null;
+    const cle = `${typeId}|${q},${r}|${cx},${cy}`;
+    let html = this.cacheDecors.get(cle);
+    if (!html) {
+      html = this.sanitizer.bypassSecurityTrustHtml(type.rendu(cx, cy, TAILLE_HEX * 0.6, q, r));
+      this.cacheDecors.set(cle, html);
+    }
+    return html;
+  }
 
   /** Filtres, dégradés et fond de parchemin (style aquarelle), insérés une fois dans le <svg>. */
   readonly calques = computed<SafeHtml>(() => {
@@ -102,9 +120,7 @@ export class CarteComponent {
         nomPersonnageSurCase: pionSurCase?.nomPersonnage ?? null,
         estMonPion: pionSurCase?.nomPersonnage.toLowerCase() === this.monNom()?.toLowerCase(),
         estAdjacenteAuMonPion: estAdjacente,
-        decorSvg: typeDecor
-          ? this.sanitizer.bypassSecurityTrustHtml(typeDecor.rendu(cx, cy, TAILLE_HEX * 0.6, q, r))
-          : null,
+        decorSvg: typeDecor ? this.decorSvg(decorSurCase!.type, cx, cy, q, r) : null,
         labelTerrain: decorSurCase ? getLabelTerrain(decorSurCase.type) : null,
         segmentsMurs
       };

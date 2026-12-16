@@ -104,6 +104,16 @@
         >
           Mode Murs
         </button>
+        <button
+          type="button"
+          class="pinceau-btn pinceau-survol"
+          [class.pinceau-actif]="peintureSurvol()"
+          [attr.aria-pressed]="peintureSurvol()"
+          (click)="togglePeintureSurvol()"
+          title="Peindre en passant la souris sur les cases, sans cliquer"
+        >
+          Peinture au survol
+        </button>
       </div>
 
       @if (pionSelectionne()) {
@@ -117,7 +127,8 @@
         </p>
       } @else if (decorSelectionne()) {
         <p class="info-selection">
-          Pinceau actif : <strong>{{ decorSelectionne() === 'GOMME' ? 'Gomme' : decorSelectionne() }}</strong> — cliquez une case pour l'appliquer.
+          Pinceau actif : <strong>{{ decorSelectionne() === 'GOMME' ? 'Gomme' : decorSelectionne() }}</strong> —
+          @if (peintureSurvol()) { passez la souris sur les cases pour les peindre. } @else { cliquez une case pour l'appliquer. }
         </p>
       } @else {
         <p class="info-selection">Cliquez sur un pion pour le sélectionner, ou choisissez un décor à peindre.</p>
@@ -133,7 +144,7 @@
         <g [innerHTML]="calques()"></g>
 
         @for (c of cases(); track c.q + '_' + c.r) {
-          <g (click)="onClickCase(c)" class="case-cliquable">
+          <g (click)="onClickCase(c)" (mouseenter)="onSurvolCase(c)" class="case-cliquable">
             <polygon
               [attr.points]="c.points"
               class="hexagone"

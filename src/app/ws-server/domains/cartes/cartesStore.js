@@ -1,4 +1,4 @@
-const { loadData, saveAndBroadcast } = require('../../core/persistence');
+const { loadData, saveData, broadcast } = require('../../core/persistence');
 const { FILES } = require('../../core/config');
 const geo = require('./hexGeometry');
 
@@ -6,6 +6,13 @@ class CartesStore {
     constructor(wss) {
         this.wss = wss;
         this.data = loadData(FILES.CARTES, []);
+        this._timerSauvegarde = null;
+
+        // Si le serveur s'arrête pendant l'attente, on écrit quand même les dernières modifications.
+        const vider = () => this.sauvegarderMaintenant();
+        process.once('exit', vider);
+        process.once('SIGINT', () => { vider(); process.exit(0); });
+        process.once('SIGTERM', () => { vider(); process.exit(0); });
     }
 
     getAll() {
@@ -200,8 +207,21 @@ class CartesStore {
         this._sauvegarder();
     }
 
+    /**
+     * Diffuse tout de suite (le MJ et les joueurs voient le changement sans attendre), mais regroupe
+     * l'écriture disque : peindre plusieurs cases d'affilée ne réécrit plus tout le fichier à chaque case.
+     */
     _sauvegarder() {
-        saveAndBroadcast(this.wss, FILES.CARTES, 'UPDATE_CARTES', this.data);
+        broadcast(this.wss, 'UPDATE_CARTES', this.data);
+        clearTimeout(this._timerSauvegarde);
+        this._timerSauvegarde = setTimeout(() => this.sauvegarderMaintenant(), 500);
+    }
+
+    sauvegarderMaintenant() {
+        if (this._timerSauvegarde === null) return;
+        clearTimeout(this._timerSauvegarde);
+        this._timerSauvegarde = null;
+        saveData(FILES.CARTES, this.data);
     }
 }
 

@@ -83,10 +83,8 @@ export class AdminSonsComponent implements OnDestroy {
     this.audio.volume = son.volume;
     this.audio.loop = false;
     this.audio.play()
-      .then(() => console.log('Lecture démarrée'))
       .catch(err => console.error('Erreur lecture :', err));
     this.audio.onended = () => {
-      console.log('Lecture terminée');
       this.sonsService.arreterSon();
     };
   }

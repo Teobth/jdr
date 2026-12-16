@@ -40,6 +40,7 @@
         class="carte-board"
         [class.carte-personnage]="carte.type === 'personnage'"
         [class.carte-document]="carte.type === 'document'"
+        [class.carte-grisee]="carte.grise"
         [class.carte-selectionnee]="carteSelectionneeCle() === (carte.type + ':' + carte.id)"
         [class.carte-en-attente]="carteEnAttenteCle() === (carte.type + ':' + carte.id)"
         [style.left.px]="carte.x"
@@ -71,7 +72,7 @@
 
       <h3 class="panneau-titre">{{ carte.titre }}</h3>
       <p class="panneau-sous-info">{{ carte.sousTitre }}</p>
-      <a [href]="carte.type === 'personnage' ? '/personnages/' + carte.id : carte.imageUrl">
+      <a [href]="carte.type === 'personnage' ? '/personnages/' + carte.id : '/documents/' + carte.id">
         Voir le détail
       </a>
 
