@@ -1,7 +1,8 @@
 import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { PersonnageService } from '../service/personnageService';
+import { PersonnageService, Personnage, Competence, Pouvoir } from '../service/personnageService';
+import { AuthService } from '../service/authService';
 
 @Component({
   standalone: true,
@@ -13,11 +14,29 @@ import { PersonnageService } from '../service/personnageService';
 })
 export class AdminJoueursComponent {
   private personnageService = inject(PersonnageService);
+  private authService = inject(AuthService);
 
-  /** Uniquement les personnages qui ont une fiche complète. */
-  readonly joueurs = computed(() =>
+  /** Tous les personnages qui ont une fiche complète (joueurs et PNJ confondus). */
+  private readonly avecFiche = computed(() =>
     this.personnageService.personnagesSignal().filter(p => p.fiche)
   );
+
+  /**
+   * Joueurs : personnages jouables (ceux proposés sur l'écran de connexion).
+   * Tant que le serveur n'a pas envoyé la liste, on affiche tout comme avant.
+   */
+  readonly joueurs = computed(() => {
+    const noms = this.authService.nomsJoueurs();
+    const liste = this.avecFiche();
+    return noms ? liste.filter(p => noms.includes(p.nom)) : liste;
+  });
+
+  /** PNJ : personnages avec une fiche renseignée qui ne sont pas jouables. */
+  readonly pnj = computed(() => {
+    const noms = this.authService.nomsJoueurs();
+    if (!noms) return [];
+    return this.avecFiche().filter(p => !noms.includes(p.nom));
+  });
 
   /** Pourcentage de PV restants, pour la barre de vie. */
   pvPct(pv: number, pvMax: number): number {
@@ -36,5 +55,28 @@ export class AdminJoueursComponent {
     if (pct > 50) return '#5cb85c';
     if (pct > 25) return '#f0ad4e';
     return '#a00000';
+  }
+
+  /**
+   * Habiletés d'un personnage : compétences réellement développées
+   * (score actuel supérieur au score de base), de la plus haute à la plus basse.
+   */
+  habiletes(p: Personnage): Competence[] {
+    const comps = p.fiche?.competences ?? [];
+    return comps
+      .filter(c => Number(c.valeur) > Number(c.base))
+      .sort((a, b) => Number(b.valeur) - Number(a.valeur));
+  }
+
+  /** Pouvoirs / sorts / capacités spéciales renseignés sur la fiche. */
+  pouvoirs(p: Personnage): Pouvoir[] {
+    return p.fiche?.pouvoirs ?? [];
+  }
+
+  /** Il y a quelque chose à afficher dans le bloc « Habiletés et pouvoirs » ? */
+  aDesHabiletes(p: Personnage): boolean {
+    return this.habiletes(p).length > 0
+      || this.pouvoirs(p).length > 0
+      || (p.fiche?.armes?.length ?? 0) > 0;
   }
 }

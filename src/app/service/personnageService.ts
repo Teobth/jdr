@@ -52,6 +52,15 @@ export interface Arme {
   panne: string;
 }
 
+/** Un pouvoir, sort ou capacité spéciale. Un personnage peut en avoir plusieurs. */
+export interface Pouvoir {
+  nom: string;
+  /** Coût libre, ex: "5 PM", "1D6 SAN", "1 PM / round". */
+  cout: string;
+  /** Effet / description du pouvoir. */
+  description: string;
+}
+
 export interface Profil {
   description: string;
   ideologieCroyances: string;
@@ -100,6 +109,8 @@ export interface FicheCthulhu {
 
   competences: Competence[];
   armes: Arme[];
+  /** Pouvoirs / sorts / capacités spéciales. Optionnel : absent des fiches créées avant l'ajout du champ. */
+  pouvoirs?: Pouvoir[];
   equipement: string[];
   richesse: Richesse;
   profil: Profil;

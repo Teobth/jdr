@@ -1,4 +1,3 @@
-
 /* Grille responsive : 1 col < 700px, 2 cols < 1200px, 3 cols sinon */
 .joueurs-grille {
     display: grid;
@@ -208,6 +207,99 @@
 .combat-item strong {
     color: var(--couleur-accent-or);
     margin-right: 4px;
+}
+
+/* Section PNJ */
+.titre-pnj {
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid var(--couleur-bordure-forte);
+}
+
+/* Habiletés et pouvoirs (PNJ) */
+.habiletes-bloc {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    border-top: 1px solid var(--couleur-surface-haute);
+    padding-top: 12px;
+}
+
+.habiletes-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.habiletes-titre {
+    font-size: 0.72em;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--couleur-accent-sec);
+}
+
+.liste-pouvoirs {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.liste-pouvoirs li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+    background-color: var(--couleur-fond-primaire);
+    border-left: 3px solid var(--couleur-accent-or);
+    border-radius: var(--rayon-petit);
+    padding: 6px 10px;
+    font-size: 0.85em;
+}
+
+.pouvoir-nom {
+    font-weight: bold;
+    color: var(--couleur-accent-or);
+}
+
+.pouvoir-cout {
+    font-family: monospace;
+    font-size: 0.9em;
+    color: var(--couleur-accent-sec);
+}
+
+.pouvoir-desc {
+    flex-basis: 100%;
+    color: var(--couleur-texte-doux);
+}
+
+.pastilles-comp {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.pastille-comp {
+    background-color: var(--couleur-fond-primaire);
+    border: 1px solid var(--couleur-surface-haute);
+    border-radius: var(--rayon-pilule);
+    padding: 3px 10px;
+    font-size: 0.78em;
+    color: var(--couleur-texte-doux);
+    white-space: nowrap;
+}
+
+.pastille-comp strong {
+    color: var(--couleur-accent-or);
+    font-family: monospace;
+    margin-left: 2px;
+}
+
+.pastille-mythe {
+    border-color: var(--couleur-danger);
 }
 
 @media (max-width: 600px) {

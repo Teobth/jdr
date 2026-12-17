@@ -149,6 +149,22 @@
                     <button type="button" class="btn-ajouter" (click)="ajouterArme()">+ Ajouter une arme</button>
                 </details>
 
+                <!-- Pouvoirs -->
+                <details class="fiche-admin-section">
+                    <summary>Pouvoirs et capacités spéciales ({{ (f.pouvoirs ?? []).length }})</summary>
+                    <div class="liste-dynamique">
+                        @for (po of (f.pouvoirs ?? []); track $index) {
+                            <div class="ligne-dynamique ligne-pouvoir">
+                                <input type="text" placeholder="Nom du pouvoir" [(ngModel)]="po.nom" [name]="'pouvoir-nom-' + $index">
+                                <input type="text" placeholder="Coût (ex : 5 PM, 1D6 SAN)" [(ngModel)]="po.cout" [name]="'pouvoir-cout-' + $index">
+                                <input type="text" placeholder="Effet / description" [(ngModel)]="po.description" [name]="'pouvoir-desc-' + $index">
+                                <button type="button" class="btn-retirer" (click)="retirerPouvoir($index)" title="Retirer ce pouvoir">&times;</button>
+                            </div>
+                        }
+                    </div>
+                    <button type="button" class="btn-ajouter" (click)="ajouterPouvoir()">+ Ajouter un pouvoir</button>
+                </details>
+
                 <!-- Équipement -->
                 <details class="fiche-admin-section">
                     <summary>Équipement et possessions ({{ f.equipement.length }})</summary>

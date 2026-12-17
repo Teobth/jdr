@@ -43,6 +43,7 @@ function ficheVierge(): FicheCthulhu {
 
     competences: COMPETENCES_BASE.map(c => ({ nom: c.nom, base: c.base, valeur: c.base })),
     armes: [],
+    pouvoirs: [],
     equipement: [],
 
     richesse: {
@@ -117,7 +118,10 @@ export class AdminFichePersonnageComponent {
     const fiche = this.personnage()?.fiche;
     if (fiche) {
       // Copie profonde simple via JSON pour ne pas muter le signal source pendant l'édition.
-      this.brouillon.set(JSON.parse(JSON.stringify(fiche)));
+      const copie: FicheCthulhu = JSON.parse(JSON.stringify(fiche));
+      // Les fiches créées avant l'ajout des pouvoirs n'ont pas ce champ.
+      copie.pouvoirs ??= [];
+      this.brouillon.set(copie);
     }
   }
 
@@ -198,6 +202,20 @@ export class AdminFichePersonnageComponent {
     this.brouillon.set({ ...b, armes: b.armes.filter((_, i) => i !== index) });
   }
 
+  // --- Pouvoirs (liste libre) ---
+
+  ajouterPouvoir(): void {
+    const b = this.brouillon();
+    if (!b) return;
+    this.brouillon.set({ ...b, pouvoirs: [...(b.pouvoirs ?? []), { nom: '', cout: '', description: '' }] });
+  }
+
+  retirerPouvoir(index: number): void {
+    const b = this.brouillon();
+    if (!b) return;
+    this.brouillon.set({ ...b, pouvoirs: (b.pouvoirs ?? []).filter((_, i) => i !== index) });
+  }
+
   // --- Équipement (liste libre de chaînes) ---
 
   ajouterEquipement(): void {
@@ -233,6 +251,7 @@ export class AdminFichePersonnageComponent {
       ...b,
       competences: b.competences.filter(c => c.nom.trim() !== ''),
       armes: b.armes.filter(a => a.nom.trim() !== ''),
+      pouvoirs: (b.pouvoirs ?? []).filter(po => po.nom.trim() !== ''),
       equipement: b.equipement.filter(e => e.trim() !== '')
     };
 
