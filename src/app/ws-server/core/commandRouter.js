@@ -25,6 +25,7 @@ function buildCommandHandlers(stores, ws) {
         // Création de la fiche par le joueur lui-même (première connexion) : refusée si la fiche existe déjà.
         JOUEUR_CREER_FICHE_COMMAND: (data) => personnages.creerFicheJoueur(data.personnageNom, data.fiche),
         MJ_CREER_PERSONNAGE_COMMAND: (data) => personnages.creerPersonnage(data),
+        MJ_MODIFIER_PROFESSION_COMMAND: (data) => personnages.modifierProfession(data.nom, data.profession),
         MJ_MODIFIER_PORTRAIT_COMMAND: (data) => personnages.modifierPortrait(data.nom, data.portraitUrl),
         MJ_MODIFIER_SECRETS_COMMAND: (data) => personnages.modifierSecrets(data.nom, data.secrets),
         MJ_SUPPRIMER_PERSONNAGE_COMMAND: (data) => {

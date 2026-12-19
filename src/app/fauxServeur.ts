@@ -110,7 +110,7 @@ function ficheDemo(o: any): any {
   const d = calculerDerives(o.c);
   const competences = competencesDemo(o.valeurs, o.c);
   return {
-    occupation: o.occupation, residence: o.residence, lieuNaissance: o.lieuNaissance, sexe: o.sexe,
+    residence: o.residence, lieuNaissance: o.lieuNaissance, sexe: o.sexe,
     caracteristiques: { ...o.c, MVT: d.mvt },
     pv: o.pv ?? d.pvMax, pvMax: d.pvMax, blessureGrave: false,
     pm: o.pm ?? d.pmMax, pmMax: d.pmMax,
@@ -137,7 +137,7 @@ function ficheDemo(o: any): any {
 
 function creerEtat(): any {
   const elise = ficheDemo({
-    occupation: 'Journaliste', residence: 'Ravenmoor', lieuNaissance: 'Rouen', sexe: 'Femme',
+    residence: 'Ravenmoor', lieuNaissance: 'Rouen', sexe: 'Femme',
     c: { FOR: 50, CON: 60, DEX: 65, APP: 70, POU: 65, TAI: 55, INT: 80, EDU: 75 },
     chance: 60,
     valeurs: { 'Baratin': 55, 'Bibliothèque': 60, 'Charme': 45, 'Écouter': 55, 'Histoire': 40, 'Persuasion': 50, 'Psychologie': 55, 'Trouver Objet Caché': 55, 'Discrétion': 40 },
@@ -154,7 +154,7 @@ function creerEtat(): any {
   });
 
   const victor = ficheDemo({
-    occupation: 'Médecin de campagne', residence: 'Ravenmoor', lieuNaissance: 'Lyon', sexe: 'Homme',
+    residence: 'Ravenmoor', lieuNaissance: 'Lyon', sexe: 'Homme',
     c: { FOR: 55, CON: 55, DEX: 50, APP: 45, POU: 60, TAI: 70, INT: 75, EDU: 85 },
     chance: 45, pv: 8, pm: 9, san: 48,
     valeurs: { 'Médecine': 70, 'Premiers soins': 65, 'Psychologie': 50, 'Sciences': 45, 'Bibliothèque': 40, 'Écouter': 40, 'Persuasion': 35, 'Occultisme': 15 },
@@ -421,7 +421,7 @@ function creerFicheJoueur(personnageNom: string, saisie: any): void {
 
   const p = saisie.profil || {};
   personnage.fiche = {
-    occupation: txt(saisie.occupation, 200).trim(), residence: txt(saisie.residence, 200),
+    residence: txt(saisie.residence, 200),
     lieuNaissance: txt(saisie.lieuNaissance, 200), sexe: txt(saisie.sexe, 50),
     caracteristiques: { ...c, MVT: d.mvt },
     pv: d.pvMax, pvMax: d.pvMax, blessureGrave: false,
@@ -443,7 +443,8 @@ function creerFicheJoueur(personnageNom: string, saisie: any): void {
   };
   const age = clamp(saisie.age, 0, 120);
   if (age > 0) personnage.age = age;
-  if (!personnage.profession) personnage.profession = personnage.fiche.occupation;
+  const profession = txt(saisie.profession, 200).trim();
+  if (profession) personnage.profession = profession;
   diffuser('UPDATE_PERSONNAGES', etat.personnages);
 }
 
@@ -499,6 +500,7 @@ const HANDLERS: Record<string, (d: any, ws: FauxWebSocket) => void> = {
     });
     majPersonnages();
   },
+  MJ_MODIFIER_PROFESSION_COMMAND: d => { const p = etat.personnages.find((x: any) => x.nom === d.nom); if (p) { p.profession = txt(d.profession, 200).trim(); majPersonnages(); } },
   MJ_MODIFIER_PORTRAIT_COMMAND: d => { const p = etat.personnages.find((x: any) => x.nom === d.nom); if (p) { p.portraitUrl = d.portraitUrl || ''; majPersonnages(); } },
   MJ_MODIFIER_SECRETS_COMMAND: d => {
     const p = etat.personnages.find((x: any) => x.nom === d.nom);

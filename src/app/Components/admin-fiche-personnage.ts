@@ -13,7 +13,6 @@ import { calculerDerivees } from '../regles';
 /** Construit une fiche vierge avec les caractéristiques à 0 et les ~45 compétences officielles en base. */
 function ficheVierge(): FicheCthulhu {
   return {
-    occupation: '',
     residence: '',
     lieuNaissance: '',
     sexe: '',
@@ -95,6 +94,9 @@ export class AdminFichePersonnageComponent {
 
   readonly messageConfirmation = signal<string | null>(null);
 
+  /** Profession du personnage : portée par le personnage (pas par la fiche), éditée ici dans l'état civil. */
+  readonly professionSaisie = signal('');
+
   constructor() {
     // Dès qu'une fiche existe côté serveur et qu'aucun brouillon n'est en cours,
     // on la charge automatiquement dans le formulaire (plus de bouton « Éditer »).
@@ -112,6 +114,7 @@ export class AdminFichePersonnageComponent {
 
   creerFiche(): void {
     this.brouillon.set(ficheVierge());
+    this.professionSaisie.set(this.personnage()?.profession ?? '');
   }
 
   chargerFichePourEdition(): void {
@@ -121,6 +124,7 @@ export class AdminFichePersonnageComponent {
       const copie: FicheCthulhu = JSON.parse(JSON.stringify(fiche));
       // Les fiches créées avant l'ajout des pouvoirs n'ont pas ce champ.
       copie.pouvoirs ??= [];
+      this.professionSaisie.set(this.personnage()?.profession ?? '');
       this.brouillon.set(copie);
     }
   }
@@ -254,6 +258,11 @@ export class AdminFichePersonnageComponent {
       pouvoirs: (b.pouvoirs ?? []).filter(po => po.nom.trim() !== ''),
       equipement: b.equipement.filter(e => e.trim() !== '')
     };
+
+    const profession = this.professionSaisie().trim();
+    if (profession !== (p.profession ?? '')) {
+      this.personnageService.modifierProfession(p.nom, profession);
+    }
 
     this.personnageService.mettreAJourFiche(p.nom, ficheNettoyee);
     this.messageConfirmation.set('Fiche enregistrée.');

@@ -45,7 +45,7 @@ export class CreationFicheComponent {
 
   // --- Saisie ---
   age = 25;
-  occupation = '';
+  profession = '';
   residence = '';
   lieuNaissance = '';
   sexe = '';
@@ -90,7 +90,7 @@ export class CreationFicheComponent {
       if (!this.initialise) {
         this.initialise = true;
         if (p.age) this.age = p.age;
-        if (p.profession) this.occupation = p.profession;
+        if (p.profession) this.profession = p.profession;
       }
     });
   }
@@ -175,7 +175,7 @@ export class CreationFicheComponent {
 
   get erreurs(): string[] {
     const e: string[] = [];
-    if (!this.occupation.trim()) e.push('Renseigne ton occupation.');
+    if (!this.profession.trim()) e.push('Renseigne ta profession.');
     if (!this.caracsTirees) e.push('Tire (ou saisis) toutes tes caractéristiques (15 minimum chacune).');
     if (this.chance < 15) e.push('Tire ta Chance.');
     if (this.restant < 0) e.push(`Tu as dépensé ${-this.restant} point(s) de compétences de trop.`);
@@ -195,7 +195,7 @@ export class CreationFicheComponent {
 
     this.creationService.creerFiche(p.nom, {
       age: this.age,
-      occupation: this.occupation.trim(),
+      profession: this.profession.trim(),
       residence: this.residence.trim(),
       lieuNaissance: this.lieuNaissance.trim(),
       sexe: this.sexe.trim(),

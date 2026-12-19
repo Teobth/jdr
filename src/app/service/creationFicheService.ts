@@ -6,7 +6,7 @@ import { WS_BASE_URL } from '../constante';
 /** Ce que le joueur saisit lors de la création de son personnage (le serveur recalcule les valeurs dérivées). */
 export interface SaisieFicheJoueur {
   age: number;
-  occupation: string;
+  profession: string;
   residence: string;
   lieuNaissance: string;
   sexe: string;

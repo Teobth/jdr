@@ -81,7 +81,6 @@ export interface Richesse {
 }
 
 export interface FicheCthulhu {
-  occupation: string;
   residence: string;
   lieuNaissance: string;
   sexe: string;
@@ -278,6 +277,19 @@ export class PersonnageService {
       });
     } else {
       console.error("Tentative de modification de portrait sans connexion WebSocket.");
+    }
+  }
+
+  /** Met à jour la profession d'un personnage existant (champ unique, partagé entre listes, board et fiche). */
+  modifierProfession(nom: string, profession: string): void {
+    if (this.socket$) {
+      this.socket$.next({
+        type: 'MJ_MODIFIER_PROFESSION_COMMAND',
+        nom,
+        profession
+      });
+    } else {
+      console.error("Tentative de modification de profession sans connexion WebSocket.");
     }
   }
 

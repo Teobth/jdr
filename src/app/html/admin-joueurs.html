@@ -1,3 +1,17 @@
+<!-- Contrôle rapide d'une jauge : − / saisie directe / max / + (Maj = ±5) -->
+<ng-template #stepper let-p let-jauge="jauge" let-valeur="valeur" let-max="max">
+  <div class="stepper">
+    <button type="button" class="btn-pas" title="−1 (Maj : −5)"
+      (click)="ajuster(p, jauge, -1, $event)">−</button>
+    <input type="number" class="stepper-input" min="0" [max]="max" [value]="valeur"
+      (focus)="$any($event.target).select()"
+      (change)="saisir(p, jauge, $any($event.target))">
+    <span class="stepper-max">/ {{ max }}</span>
+    <button type="button" class="btn-pas" title="+1 (Maj : +5)"
+      (click)="ajuster(p, jauge, 1, $event)">+</button>
+  </div>
+</ng-template>
+
 <!-- Carte de personnage, partagée entre la liste des joueurs et celle des PNJ -->
 <ng-template #carte let-p let-pnj="pnj">
   <div class="joueur-carte" [class.joueur-mort]="p.mort">
@@ -28,7 +42,7 @@
             [style.backgroundColor]="couleurBarre(pvPct(p.fiche!.pv, p.fiche!.pvMax))">
           </div>
         </div>
-        <span class="jauge-chiffres">{{ p.fiche!.pv }} / {{ p.fiche!.pvMax }}</span>
+        <ng-container *ngTemplateOutlet="stepper; context: { $implicit: p, jauge: 'pv', valeur: p.fiche!.pv, max: p.fiche!.pvMax }"></ng-container>
         @if (p.fiche!.blessureGrave) {
           <span class="badge-alerte">Grave</span>
         }
@@ -42,7 +56,7 @@
             [style.backgroundColor]="'#005663'">
           </div>
         </div>
-        <span class="jauge-chiffres">{{ p.fiche!.pm }} / {{ p.fiche!.pmMax }}</span>
+        <ng-container *ngTemplateOutlet="stepper; context: { $implicit: p, jauge: 'pm', valeur: p.fiche!.pm, max: p.fiche!.pmMax }"></ng-container>
       </div>
 
       <div class="jauge-ligne">
@@ -53,7 +67,7 @@
             [style.backgroundColor]="couleurBarre(smPct(p.fiche!.santeMentale, p.fiche!.santeMentaleMax))">
           </div>
         </div>
-        <span class="jauge-chiffres">{{ p.fiche!.santeMentale }} / {{ p.fiche!.santeMentaleMax }}</span>
+        <ng-container *ngTemplateOutlet="stepper; context: { $implicit: p, jauge: 'sm', valeur: p.fiche!.santeMentale, max: p.fiche!.santeMentaleMax }"></ng-container>
         @if (p.fiche!.folieTemporaire) {
           <span class="badge-alerte">Folie temp.</span>
         }

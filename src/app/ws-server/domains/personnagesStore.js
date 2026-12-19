@@ -1,4 +1,4 @@
-const { loadData, saveAndBroadcast } = require('../core/persistence');
+const { loadData, saveData, saveAndBroadcast } = require('../core/persistence');
 const { FILES } = require('../core/config');
 
 const CARACS = ['FOR', 'CON', 'DEX', 'APP', 'POU', 'TAI', 'INT', 'EDU'];
@@ -11,6 +11,27 @@ class PersonnagesStore {
     constructor(wss) {
         this.wss = wss;
         this.data = loadData(FILES.PERSONNAGES, []);
+        this._migrerOccupation();
+    }
+
+    /**
+     * Migration : l'ancien champ fiche.occupation faisait doublon avec personnage.profession.
+     * Au chargement, on recopie l'occupation dans la profession si celle-ci est vide,
+     * puis on supprime le champ de la fiche. Ne réécrit le fichier que si quelque chose a changé.
+     */
+    _migrerOccupation() {
+        let modifie = false;
+        for (const p of this.data) {
+            if (p.fiche && Object.prototype.hasOwnProperty.call(p.fiche, 'occupation')) {
+                if (!p.profession && p.fiche.occupation) p.profession = p.fiche.occupation;
+                delete p.fiche.occupation;
+                modifie = true;
+            }
+        }
+        if (modifie) {
+            saveData(FILES.PERSONNAGES, this.data);
+            console.log('Migration : fiche.occupation fusionnée dans personnage.profession.');
+        }
     }
 
     getAll() {
@@ -56,7 +77,9 @@ class PersonnagesStore {
         }
         if (!fiche) return;
 
-        personnage.fiche = fiche;
+        // L'occupation n'existe plus dans la fiche : la profession est portée par le personnage.
+        const { occupation, ...ficheSansOccupation } = fiche;
+        personnage.fiche = ficheSansOccupation;
         console.log(`Fiche complète mise à jour pour ${personnageNom}.`);
         saveAndBroadcast(this.wss, FILES.PERSONNAGES, 'UPDATE_PERSONNAGES', this.data);
     }
@@ -137,7 +160,6 @@ class PersonnagesStore {
 
         personnage.fiche = {
             ...ancienne,
-            occupation: texte(saisie.occupation, 200).trim(),
             residence: texte(saisie.residence, 200),
             lieuNaissance: texte(saisie.lieuNaissance, 200),
             sexe: texte(saisie.sexe, 50),
@@ -188,7 +210,8 @@ class PersonnagesStore {
         // Infos affichées dans les listes de personnages
         const age = clamp(saisie.age, 0, 120);
         if (age > 0) personnage.age = age;
-        if (!personnage.profession) personnage.profession = personnage.fiche.occupation;
+        const profession = texte(saisie.profession, 200).trim();
+        if (profession) personnage.profession = profession;
 
         console.log(`Fiche créée par le joueur pour ${personnageNom} (PV ${pvMax}, PM ${pmMax}, SAN ${sanInitiale}).`);
         saveAndBroadcast(this.wss, FILES.PERSONNAGES, 'UPDATE_PERSONNAGES', this.data);
@@ -247,6 +270,19 @@ class PersonnagesStore {
         }
 
         console.log(`Personnage "${nom}" supprimé.`);
+        saveAndBroadcast(this.wss, FILES.PERSONNAGES, 'UPDATE_PERSONNAGES', this.data);
+    }
+
+    /** Met à jour la profession d'un personnage (affichée partout : listes, board, fiche). */
+    modifierProfession(nom, profession) {
+        const personnage = this.data.find(p => p.nom === nom);
+        if (!personnage) {
+            console.warn(`Modification de profession refusée : personnage "${nom}" non trouvé.`);
+            return;
+        }
+
+        personnage.profession = texte(profession, 200).trim();
+        console.log(`Profession de "${nom}" mise à jour.`);
         saveAndBroadcast(this.wss, FILES.PERSONNAGES, 'UPDATE_PERSONNAGES', this.data);
     }
 

@@ -85,7 +85,7 @@ export class LoginComponent {
 
   /** Métier affiché sous le nom : profession du personnage, sinon occupation de sa fiche. */
   metier(p: Personnage): string {
-    return p.profession?.trim() || p.fiche?.occupation?.trim() || 'Profession à définir';
+    return p.profession?.trim() || 'Profession à définir';
   }
 
   initiales(nom: string): string {

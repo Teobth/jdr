@@ -25,8 +25,8 @@
                 <details class="fiche-admin-section" open>
                     <summary>État civil</summary>
                     <div class="grille-champs">
-                        <label>Occupation
-                            <input type="text" [(ngModel)]="f.occupation" name="occupation">
+                        <label>Profession
+                            <input type="text" [ngModel]="professionSaisie()" (ngModelChange)="professionSaisie.set($event)" name="profession">
                         </label>
                         <label>Résidence
                             <input type="text" [(ngModel)]="f.residence" name="residence">
@@ -200,34 +200,34 @@
                     <summary>Profil</summary>
                     <div class="grille-champs grille-champs-larges">
                         <label>Description
-                            <textarea [(ngModel)]="f.profil.description" name="description" rows="2"></textarea>
+                            <textarea [(ngModel)]="f.profil.description" name="description" rows="5"></textarea>
                         </label>
                         <label>Idéologie et croyances
-                            <textarea [(ngModel)]="f.profil.ideologieCroyances" name="ideologieCroyances" rows="2"></textarea>
+                            <textarea [(ngModel)]="f.profil.ideologieCroyances" name="ideologieCroyances" rows="5"></textarea>
                         </label>
                         <label>Personnes importantes
-                            <textarea [(ngModel)]="f.profil.personnesImportantes" name="personnesImportantes" rows="2"></textarea>
+                            <textarea [(ngModel)]="f.profil.personnesImportantes" name="personnesImportantes" rows="5"></textarea>
                         </label>
                         <label>Lieux significatifs
-                            <textarea [(ngModel)]="f.profil.lieuxSignificatifs" name="lieuxSignificatifs" rows="2"></textarea>
+                            <textarea [(ngModel)]="f.profil.lieuxSignificatifs" name="lieuxSignificatifs" rows="5"></textarea>
                         </label>
                         <label>Biens précieux
-                            <textarea [(ngModel)]="f.profil.biensPrecieux" name="biensPrecieux" rows="2"></textarea>
+                            <textarea [(ngModel)]="f.profil.biensPrecieux" name="biensPrecieux" rows="5"></textarea>
                         </label>
                         <label>Traits
-                            <textarea [(ngModel)]="f.profil.traits" name="traits" rows="2"></textarea>
+                            <textarea [(ngModel)]="f.profil.traits" name="traits" rows="5"></textarea>
                         </label>
                         <label>Séquelles et cicatrices
-                            <textarea [(ngModel)]="f.profil.sequellesCicatrices" name="sequellesCicatrices" rows="2"></textarea>
+                            <textarea [(ngModel)]="f.profil.sequellesCicatrices" name="sequellesCicatrices" rows="5"></textarea>
                         </label>
                         <label>Phobies et manies
-                            <textarea [(ngModel)]="f.profil.phobiesManies" name="phobiesManies" rows="2"></textarea>
+                            <textarea [(ngModel)]="f.profil.phobiesManies" name="phobiesManies" rows="5"></textarea>
                         </label>
                         <label>Ouvrages occultes, sorts et artefacts
-                            <textarea [(ngModel)]="f.profil.ouvragesOccultes" name="ouvragesOccultes" rows="2"></textarea>
+                            <textarea [(ngModel)]="f.profil.ouvragesOccultes" name="ouvragesOccultes" rows="5"></textarea>
                         </label>
                         <label>Rencontres avec des entités étranges
-                            <textarea [(ngModel)]="f.profil.rencontresEntites" name="rencontresEntites" rows="2"></textarea>
+                            <textarea [(ngModel)]="f.profil.rencontresEntites" name="rencontresEntites" rows="5"></textarea>
                         </label>
                     </div>
                 </details>

@@ -160,6 +160,72 @@
     white-space: nowrap;
 }
 
+/* Contrôle rapide des jauges (− / saisie / +) */
+.jauge-ligne {
+    flex-wrap: wrap;
+}
+
+.barre-fond {
+    min-width: 60px;
+}
+
+.stepper {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.btn-pas {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 1px solid var(--couleur-bordure-forte);
+    border-radius: var(--rayon-petit);
+    background-color: var(--couleur-fond-primaire);
+    color: var(--couleur-accent-or);
+    font-size: 1em;
+    font-weight: bold;
+    line-height: 1;
+    cursor: pointer;
+    user-select: none;
+    transition: border-color 0.15s, background-color 0.15s;
+}
+
+.btn-pas:hover {
+    border-color: var(--couleur-accent-or);
+}
+
+.btn-pas:active {
+    background-color: var(--couleur-accent-sec);
+}
+
+.stepper-input {
+    width: 44px;
+    padding: 3px 2px;
+    text-align: center;
+    font-family: monospace;
+    color: var(--couleur-texte-clair);
+    background-color: var(--couleur-fond-primaire);
+    border: 1px solid var(--couleur-bordure);
+    border-radius: var(--rayon-petit);
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+
+.stepper-input::-webkit-outer-spin-button,
+.stepper-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.stepper-max {
+    min-width: 30px;
+    font-family: monospace;
+    font-size: 0.8em;
+    color: var(--couleur-texte-doux);
+}
+
 /* Grille des caractéristiques */
 .carac-grille-admin {
     display: grid;

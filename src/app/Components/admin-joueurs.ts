@@ -4,6 +4,9 @@ import { RouterLink } from '@angular/router';
 import { PersonnageService, Personnage, Competence, Pouvoir } from '../service/personnageService';
 import { AuthService } from '../service/authService';
 
+/** Jauges modifiables rapidement par le MJ : points de vie, points de magie, santé mentale. */
+type Jauge = 'pv' | 'pm' | 'sm';
+
 @Component({
   standalone: true,
   selector: 'app-admin-joueurs',
@@ -48,6 +51,51 @@ export class AdminJoueursComponent {
   smPct(sm: number, smMax: number): number {
     if (!smMax) return 0;
     return Math.max(0, Math.min(100, Math.round((sm / smMax) * 100)));
+  }
+
+  // --- Modification rapide des jauges (PV / PM / SM) ---
+
+  private valeurDe(p: Personnage, jauge: Jauge): number {
+    const f = p.fiche;
+    if (!f) return 0;
+    return jauge === 'pv' ? f.pv : jauge === 'pm' ? f.pm : f.santeMentale;
+  }
+
+  private maxDe(p: Personnage, jauge: Jauge): number {
+    const f = p.fiche;
+    if (!f) return 0;
+    return jauge === 'pv' ? f.pvMax : jauge === 'pm' ? f.pmMax : f.santeMentaleMax;
+  }
+
+  /** Bouton −/+ : 1 point par clic, 5 points avec Maj enfoncé. */
+  ajuster(p: Personnage, jauge: Jauge, sens: 1 | -1, event: MouseEvent): void {
+    const pas = event.shiftKey ? 5 : 1;
+    this.definir(p, jauge, this.valeurDe(p, jauge) + sens * pas);
+  }
+
+  /** Saisie directe dans le champ numérique (validée par Entrée ou en quittant le champ). */
+  saisir(p: Personnage, jauge: Jauge, champ: HTMLInputElement): void {
+    const brut = champ.value.trim();
+    // On remet l'affichage sur la valeur connue : la diffusion du serveur le mettra à jour.
+    champ.value = String(this.valeurDe(p, jauge));
+    if (brut === '') return;
+    this.definir(p, jauge, Number(brut));
+  }
+
+  /** Fixe une jauge (bornée entre 0 et son maximum) et envoie les trois valeurs au serveur. */
+  definir(p: Personnage, jauge: Jauge, valeur: number): void {
+    const f = p.fiche;
+    if (!f || !Number.isFinite(valeur)) return;
+
+    const borne = Math.max(0, Math.min(this.maxDe(p, jauge), Math.round(valeur)));
+    if (borne === this.valeurDe(p, jauge)) return;
+
+    this.personnageService.mettreAJourStats(
+      p.nom,
+      jauge === 'pv' ? borne : f.pv,
+      jauge === 'pm' ? borne : f.pm,
+      jauge === 'sm' ? borne : f.santeMentale
+    );
   }
 
   /** Couleur de la barre selon le niveau restant. */
