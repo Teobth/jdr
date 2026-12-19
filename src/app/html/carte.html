@@ -2,86 +2,79 @@
   @if (carte()) {
     <h2>{{ carte()!.nom }}</h2>
 
-    <!-- Bandeau de terrain sous les pieds du joueur -->
-    <!-- @if (monTerrain()) {
-      <div class="bandeau-terrain">
-        <span class="terrain-icone">🗺</span>
-        <span class="terrain-nom">Vous êtes sur : <strong>{{ monTerrain() }}</strong></span>
-      </div>
-    } -->
-
     @if (!monPion()) {
       <p class="info-message">Votre pion n'a pas encore été placé sur cette carte par le MJ.</p>
     } @else {
       <p class="info-message">Cliquez sur une case adjacente surlignée pour vous y déplacer.</p>
     }
 
-    <svg
-      [attr.viewBox]="'0 0 ' + dimensionsSvg().largeur + ' ' + dimensionsSvg().hauteur"
-      [attr.width]="dimensionsSvg().largeur"
-      [attr.height]="dimensionsSvg().hauteur"
-      class="grille-hex"
-    >
-    
-    <g [innerHTML]="calques()"></g>
-
-      @for (c of cases(); track c.q + '_' + c.r) {
-        <g
-          (click)="onClickCase(c)"
-          [class.case-cliquable]="c.estAdjacenteAuMonPion"
-        >
-          <polygon
-            [attr.points]="c.points"
-            class="hexagone"
-            [class.hexagone-adjacent]="c.estAdjacenteAuMonPion"
-            [class.hexagone-occupee]="!!c.nomPersonnageSurCase && !c.decorSvg"
-            [class.hexagone-avec-decor]="!!c.decorSvg"
-          />
-
-          @if (c.decorSvg) {
-            <g [innerHTML]="c.decorSvg"></g>
-          }
-
-          <!-- Surbrillance de déplacement par-dessus le décor -->
-          @if (c.estAdjacenteAuMonPion) {
-            <polygon
-              [attr.points]="c.points"
-              class="hexagone-adjacent-overlay"
-            />
-          }
-
-          @if (c.nomPersonnageSurCase) {
-            <circle
-              [attr.cx]="c.x"
-              [attr.cy]="c.y"
-              r="18"
-              class="pion"
-              [class.pion-moi]="c.estMonPion"
-            />
-            <text
-              [attr.x]="c.x"
-              [attr.y]="c.y"
-              class="pion-label"
-            >{{ getNomAffiche(c.nomPersonnageSurCase) }}</text>
-          }
-        </g>
-      }
-
-      <!-- Murs -->
-      @for (c of cases(); track 'murs_' + c.q + '_' + c.r) {
-        @for (seg of c.segmentsMurs; track seg.x1 + '_' + seg.y1) {
-          <line
-            [attr.x1]="seg.x1" [attr.y1]="seg.y1"
-            [attr.x2]="seg.x2" [attr.y2]="seg.y2"
-            class="mur-trait"
-          />
+    <!-- Nom de la case survolée (ou touchée) ; par défaut, celle de mon pion -->
+    <div class="bandeau-case" aria-live="polite">
+      @if (infoCase(); as info) {
+        <span class="case-nom">{{ info.label }}</span>
+        @if (info.pion) {
+          <span class="case-pion">· {{ info.pion }}</span>
         }
       }
-    </svg>
+    </div>
+
+    <div class="carte-plateau">
+      <!-- Couche fixe : fond, grille, décors, murs. Redessinée seulement quand le MJ modifie la carte. -->
+      <svg
+        class="grille-hex"
+        [attr.viewBox]="'0 0 ' + dimensionsSvg().largeur + ' ' + dimensionsSvg().hauteur"
+        [attr.width]="dimensionsSvg().largeur"
+        [attr.height]="dimensionsSvg().hauteur"
+      >
+        <g [innerHTML]="plateau().html"></g>
+      </svg>
+
+      <!-- Couche vive : pions et cases accessibles. Capte aussi les événements de toute la carte. -->
+      <svg
+        class="couche-vive"
+        [class.curseur-main]="curseurMain()"
+        [attr.viewBox]="'0 0 ' + dimensionsSvg().largeur + ' ' + dimensionsSvg().hauteur"
+        (click)="onClickPlateau($event)"
+        (pointermove)="onSurvol($event)"
+        (pointerleave)="onSortie()"
+      >
+        @if (caseMiseEnAvant(); as mise) {
+          <polygon [attr.points]="mise.points" class="case-survol" />
+        }
+
+        @for (c of casesAccessibles(); track c.q + '_' + c.r) {
+          <polygon [attr.points]="c.points" class="hexagone-adjacent-overlay" />
+        }
+
+        @for (p of pions(); track p.nom) {
+          <circle
+            [attr.cx]="p.cx"
+            [attr.cy]="p.cy"
+            [attr.r]="p.r"
+            class="pion"
+            [class.pion-moi]="p.estMoi"
+          />
+          <text
+            [attr.x]="p.cx"
+            [attr.y]="p.cy"
+            [style.font-size.px]="p.police"
+            class="pion-label"
+          >{{ p.initiales }}</text>
+        }
+      </svg>
+    </div>
+
+    <label class="qualite-carte">
+      Affichage
+      <select (change)="changerQualite($any($event.target).value)">
+        <option value="auto" [selected]="qualite.niveau() === 'auto'">Auto</option>
+        <option value="elevee" [selected]="qualite.niveau() === 'elevee'">Élevé (aquarelle)</option>
+        <option value="legere" [selected]="qualite.niveau() === 'legere'">Léger (plus fluide)</option>
+      </select>
+    </label>
 
     @if (legendePions().length > 0) {
       <div class="legende-pions">
-        <!-- <h3 class="legende-titre">Qui est qui ?</h3> -->
         <ul class="legende-liste">
           @for (entree of legendePions(); track entree.nomComplet) {
             <li class="legende-item" [class.legende-item-moi]="entree.estMoi">

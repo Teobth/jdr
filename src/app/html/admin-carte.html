@@ -128,11 +128,25 @@
       } @else if (decorSelectionne()) {
         <p class="info-selection">
           Pinceau actif : <strong>{{ decorSelectionne() === 'GOMME' ? 'Gomme' : decorSelectionne() }}</strong> —
-          @if (peintureSurvol()) { passez la souris sur les cases pour les peindre. } @else { cliquez une case pour l'appliquer. }
+          @if (decorSelectionne() === 'GOMME') {
+            @if (peintureSurvol()) { passez la souris sur les cases pour les vider. } @else { cliquez une case pour la vider (terrain et objets). }
+          } @else {
+            @if (peintureSurvol()) { passez la souris sur les cases pour les peindre. } @else { cliquez une case pour l'appliquer (cliquez à nouveau pour retirer cet objet). }
+            Un terrain par case, jusqu'à 4 objets par-dessus.
+          }
         </p>
       } @else {
         <p class="info-selection">Cliquez sur un pion pour le sélectionner, ou choisissez un décor à peindre.</p>
       }
+
+      <label class="qualite-carte">
+        Affichage
+        <select (change)="changerQualite($any($event.target).value)">
+          <option value="auto" [selected]="qualite.niveau() === 'auto'">Auto</option>
+          <option value="elevee" [selected]="qualite.niveau() === 'elevee'">Élevé (aquarelle)</option>
+          <option value="legere" [selected]="qualite.niveau() === 'legere'">Léger (plus fluide)</option>
+        </select>
+      </label>
 
       <svg
         [attr.viewBox]="'0 0 ' + dimensionsSvg().largeur + ' ' + dimensionsSvg().hauteur"
@@ -145,6 +159,9 @@
 
         @for (c of cases(); track c.q + '_' + c.r) {
           <g (click)="onClickCase(c)" (mouseenter)="onSurvolCase(c)" class="case-cliquable">
+            @if (c.label) {
+              <title>{{ c.label }}</title>
+            }
             <polygon
               [attr.points]="c.points"
               class="hexagone"
@@ -161,13 +178,13 @@
               <polygon [attr.points]="c.points" class="hexagone-selection-overlay" />
             }
 
-            @if (c.nomPersonnageSurCase) {
+            @if (c.nomPersonnageSurCase && c.pion) {
               <circle
-                [attr.cx]="c.x" [attr.cy]="c.y" r="16" class="pion"
+                [attr.cx]="c.pion.cx" [attr.cy]="c.pion.cy" [attr.r]="c.pion.r" class="pion"
                 (click)="onClickPion($event, c.nomPersonnageSurCase)"
               />
               <text
-                [attr.x]="c.x" [attr.y]="c.y" class="pion-label"
+                [attr.x]="c.pion.cx" [attr.y]="c.pion.cy" [style.font-size.px]="c.pion.police" class="pion-label"
                 (click)="onClickPion($event, c.nomPersonnageSurCase)"
               >{{ getNomAffiche(c.nomPersonnageSurCase) }}</text>
             }

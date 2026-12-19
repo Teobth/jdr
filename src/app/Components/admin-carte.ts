@@ -4,7 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { CarteService, Carte } from '../service/carteService';
 import { PersonnageService } from '../service/personnageService';
-import { TYPES_DECOR, getTypeDecor, LABELS_CATEGORIES, CategorieDecor, calquesCarte } from '../service/decorsService';
+import { QualiteCarteService } from '../service/qualiteCarteService';
+import { TYPES_DECOR, LABELS_CATEGORIES, CategorieDecor, MAX_OBJETS_PAR_CASE, calquesCarte, estTerrain, rendreCaseDecor, reglerFiltres } from '../service/decorsService';
 
 const TAILLE_HEX = 36;
 
@@ -23,7 +24,13 @@ interface CaseAffichee {
   y: number;
   points: string;
   nomPersonnageSurCase: string | null;
+  /** Position et taille du pion (petit et en bas de la case s'il y a des objets). */
+  pion: { cx: number; cy: number; r: number; police: number } | null;
   decorSvg: SafeHtml | null;
+  /** Types de décor posés sur la case (au plus un terrain + les objets). */
+  types: string[];
+  /** Ex. « Prairie (Coffre, Tonneau) », affiché au survol. */
+  label: string | null;
   cotesMurs: CoteAffiche[];
 }
 
@@ -39,6 +46,7 @@ export class AdminCarteComponent {
   protected carteService = inject(CarteService);
   private personnageService = inject(PersonnageService);
   private sanitizer = inject(DomSanitizer);
+  readonly qualite = inject(QualiteCarteService);
 
   readonly cartes = computed(() => this.carteService.cartesSignal());
 
@@ -101,11 +109,22 @@ export class AdminCarteComponent {
     return this.carteService.getDimensionsViewBox(rayon, TAILLE_HEX);
   });
 
+  /** Filtres SVG actifs ? Selon le réglage de qualité (et la taille de la carte en mode Auto). */
+  private readonly filtres = computed(() => {
+    const rayon = this.rayonEdite() ?? 0;
+    return this.qualite.filtresActifs(3 * rayon * rayon + 3 * rayon + 1);
+  });
+
   /** Filtres, dégradés et fond de parchemin (style aquarelle), insérés une fois dans le <svg>. */
   readonly calques = computed<SafeHtml>(() => {
+    reglerFiltres(this.filtres());
     const { largeur, hauteur } = this.dimensionsSvg();
     return this.sanitizer.bypassSecurityTrustHtml(calquesCarte(largeur, hauteur));
   });
+
+  changerQualite(valeur: string): void {
+    this.qualite.definir(valeur);
+  }
 
   /** Géométrie de la grille (positions, contours, côtés) : ne dépend que du rayon, calculée une seule fois. */
   private readonly geometrie = computed(() => {
@@ -139,28 +158,37 @@ export class AdminCarteComponent {
       this.geometrieEnCache = geo;
     }
 
+    const filtres = this.filtres();
+    reglerFiltres(filtres); // avant de générer le moindre dessin
+
     const pions = new Map(carte.pions.map(p => [`${p.q},${p.r}`, p.nomPersonnage]));
-    const decors = new Map((carte.decors ?? []).map(d => [`${d.q},${d.r}`, d.type]));
+    const decors = new Map<string, string[]>();
+    for (const d of carte.decors ?? []) {
+      const k = `${d.q},${d.r}`;
+      const liste = decors.get(k);
+      if (liste) liste.push(d.type); else decors.set(k, [d.type]);
+    }
     const murs = new Set((carte.murs ?? []).map(m => `${m.q},${m.r},${m.cote}`));
 
     return geo.map(g => {
       const cle = `${g.q},${g.r}`;
       const pion = pions.get(cle) ?? null;
-      const typeId = decors.get(cle) ?? null;
+      const types = decors.get(cle) ?? [];
       const mursActifs = g.cotes.map(c => murs.has(`${g.q},${g.r},${c.cote}`));
-      const signature = `${pion}|${typeId}|${mursActifs.map(m => (m ? 1 : 0)).join('')}`;
+      const signature = `${filtres ? 1 : 0}|${pion}|${types.join('+')}|${mursActifs.map(m => (m ? 1 : 0)).join('')}`;
 
       const enCache = this.cacheCases.get(cle);
       if (enCache && enCache.signature === signature) return enCache.valeur;
 
-      const typeDecor = typeId ? getTypeDecor(typeId) : undefined;
+      const dessin = types.length > 0 ? rendreCaseDecor(types, g.x, g.y, TAILLE_HEX * 0.6, g.q, g.r) : null;
       const valeur: CaseAffichee = {
         q: g.q, r: g.r, x: g.x, y: g.y,
         points: g.points,
         nomPersonnageSurCase: pion,
-        decorSvg: typeDecor
-          ? this.sanitizer.bypassSecurityTrustHtml(typeDecor.rendu(g.x, g.y, TAILLE_HEX * 0.6, g.q, g.r))
-          : null,
+        pion: pion ? this.carteService.placerPion(g.x, g.y, TAILLE_HEX, types.some(t => !estTerrain(t))) : null,
+        decorSvg: dessin ? this.sanitizer.bypassSecurityTrustHtml(dessin.svg) : null,
+        types,
+        label: dessin?.label ?? null,
         cotesMurs: g.cotes.map((c, i) => ({ ...c, actif: mursActifs[i] }))
       };
       this.cacheCases.set(cle, { signature, valeur });
@@ -192,8 +220,13 @@ export class AdminCarteComponent {
     // Si un pinceau de décor est actif, on peint/efface en priorité sur cette case.
     const pinceau = this.decorSelectionne();
     if (pinceau) {
-      const typeAPosed = pinceau === 'GOMME' ? null : pinceau;
-      this.carteService.mjPeindreDecor(carte.id, c.q, c.r, typeAPosed);
+      if (pinceau === 'GOMME') {
+        if (c.types.length > 0) this.carteService.mjPeindreDecor(carte.id, c.q, c.r, null); // vide toute la case
+      } else if (c.types.includes(pinceau)) {
+        this.carteService.mjRetirerDecor(carte.id, c.q, c.r, pinceau); // cliquer à nouveau retire cet objet
+      } else {
+        this.carteService.mjPeindreDecor(carte.id, c.q, c.r, pinceau);
+      }
       return;
     }
 
@@ -221,11 +254,16 @@ export class AdminCarteComponent {
     const carte = this.carteEditee();
     if (!pinceau || !carte) return;
 
-    const typeVoulu = pinceau === 'GOMME' ? null : pinceau;
-    const typeActuel = (carte.decors ?? []).find(d => d.q === c.q && d.r === c.r)?.type ?? null;
-    if (typeActuel === typeVoulu) return; // déjà dans l'état voulu : inutile de renvoyer une commande
+    // Au survol on ne fait qu'AJOUTER (jamais retirer, sinon repasser sur une case l'effacerait) :
+    // déjà dans l'état voulu = aucune commande envoyée.
+    if (pinceau === 'GOMME') {
+      if (c.types.length > 0) this.carteService.mjPeindreDecor(carte.id, c.q, c.r, null);
+      return;
+    }
+    if (c.types.includes(pinceau)) return;
+    if (!estTerrain(pinceau) && c.types.filter(t => !estTerrain(t)).length >= MAX_OBJETS_PAR_CASE) return;
 
-    this.carteService.mjPeindreDecor(carte.id, c.q, c.r, typeVoulu);
+    this.carteService.mjPeindreDecor(carte.id, c.q, c.r, pinceau);
   }
 
   togglePeintureSurvol(): void {

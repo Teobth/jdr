@@ -129,6 +129,7 @@ function buildCommandHandlers(stores, ws) {
         MJ_ACTIVER_CARTE_COMMAND: (data) => cartes.mjActiverCarte(data.carteId),
         MJ_SUPPRIMER_CARTE_COMMAND: (data) => cartes.mjSupprimerCarte(data.carteId),
         MJ_PEINDRE_DECOR_COMMAND: (data) => cartes.mjPeindreDecor(data.carteId, data.q, data.r, data.decorType),
+        MJ_RETIRER_DECOR_COMMAND: (data) => cartes.mjRetirerDecor(data.carteId, data.q, data.r, data.decorType),
         MJ_TOGGLE_MUR_COMMAND: (data) => cartes.mjToggleMur(data.carteId, data.q, data.r, data.cote),
 
         // --- Sons ---

@@ -53,6 +53,9 @@
         [class.carte-en-attente]="carteEnAttenteCle() === (carte.type + ':' + carte.id)"
         [style.left.px]="carte.x"
         [style.top.px]="carte.y"
+        (mouseenter)="survolerCarte(carte, $event)"
+        (mouseleave)="masquerApercu()"
+        (cdkDragStarted)="masquerApercu()"
         (cdkDragMoved)="onDragMoved(carte, $event)"
         (cdkDragEnded)="onDragEnded(carte, $event)"
         (click)="cliquerCarte(carte)">
@@ -75,6 +78,24 @@
       </div>
     }
   </div>
+
+  <!-- Profil du personnage survolé pendant 1 s (ne capte pas la souris : il disparaît dès qu'on quitte la carte) -->
+  @if (apercuProfil(); as ap) {
+    <div class="apercu-profil" [style.left.px]="ap.x" [style.top.px]="ap.y">
+      <div class="apercu-titre">{{ ap.nom }}</div>
+      @if (ap.sousTitre) {
+        <div class="apercu-sous-titre">{{ ap.sousTitre }}</div>
+      }
+      @for (champ of ap.champs; track champ.libelle) {
+        <div class="apercu-champ">
+          <span class="apercu-libelle">{{ champ.libelle }}</span>
+          <span class="apercu-texte">{{ champ.texte }}</span>
+        </div>
+      } @empty {
+        <p class="apercu-vide">Aucun profil renseigné pour ce personnage.</p>
+      }
+    </div>
+  }
 
   <div class="board-panneau">
 

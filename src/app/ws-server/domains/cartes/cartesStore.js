@@ -2,11 +2,28 @@ const { loadData, saveData, broadcast } = require('../../core/persistence');
 const { FILES } = require('../../core/config');
 const geo = require('./hexGeometry');
 
+/**
+ * Terrains = couche du dessous d'une case (un seul par case, il remplace l'ancien).
+ * Les structures et objets s'empilent par-dessus : une fois chacun, MAX_OBJETS_PAR_CASE au plus.
+ * À garder synchronisé avec les décors de catégorie 'terrain' de decorsService.ts (Angular).
+ */
+const TERRAINS = new Set([
+    'herbe', 'foret', 'eau', 'marais', 'montagne', 'route', 'sable', 'roche', 'neige', 'lave', 'village'
+]);
+const MAX_OBJETS_PAR_CASE = 4;
+
+/** Fenêtre de regroupement des diffusions : le 1er changement part tout de suite, les suivants sont groupés. */
+const DELAI_DIFFUSION_MS = 30;
+/** Délai avant écriture sur le disque (les modifications rapprochées ne réécrivent le fichier qu'une fois). */
+const DELAI_SAUVEGARDE_MS = 500;
+
 class CartesStore {
     constructor(wss) {
         this.wss = wss;
         this.data = loadData(FILES.CARTES, []);
         this._timerSauvegarde = null;
+        this._timerDiffusion = null;
+        this._cartesModifiees = new Set();
 
         // Si le serveur s'arrête pendant l'attente, on écrit quand même les dernières modifications.
         const vider = () => this.sauvegarderMaintenant();
@@ -66,7 +83,7 @@ class CartesStore {
 
         pion.q = qCible;
         pion.r = rCible;
-        this._sauvegarder();
+        this._modifier(carte);
     }
 
     /**
@@ -93,7 +110,7 @@ class CartesStore {
 
         pion.q = qCible;
         pion.r = rCible;
-        this._sauvegarder();
+        this._modifier(carte);
     }
 
     /** Ajoute un pion sur une carte donnée, à une position donnée (par défaut le centre). */
@@ -112,7 +129,7 @@ class CartesStore {
         }
 
         carte.pions.push({ nomPersonnage, q, r });
-        this._sauvegarder();
+        this._modifier(carte);
     }
 
     /** Retire le pion d'un personnage sur une carte donnée. */
@@ -121,7 +138,7 @@ class CartesStore {
         if (!carte) return;
 
         carte.pions = carte.pions.filter(p => p.nomPersonnage !== nomPersonnage);
-        this._sauvegarder();
+        this._modifier(carte);
     }
 
     /** Crée une nouvelle carte nommée avec un rayon donné. */
@@ -155,8 +172,11 @@ class CartesStore {
     }
 
     /**
-     * Pose ou retire un décor sur une case d'une carte donnée.
-     * Si type est null/undefined, le décor de la case est supprimé.
+     * Pose ou retire des décors sur une case. Une case porte au plus UN terrain (couche du dessous)
+     * et jusqu'à MAX_OBJETS_PAR_CASE structures/objets (couche du dessus, un de chaque type).
+     *  - type null/undefined : vide toute la case (terrain et objets) ;
+     *  - un terrain : remplace le terrain existant, sans toucher aux objets ;
+     *  - un objet ou une structure : s'ajoute par-dessus (ignoré s'il y est déjà ou si la case est pleine).
      */
     mjPeindreDecor(carteId, q, r, type) {
         const carte = this.data.find(c => c.id === carteId);
@@ -169,17 +189,43 @@ class CartesStore {
             return;
         }
 
-        const index = carte.decors.findIndex(d => d.q === q && d.r === r);
+        const surCase = d => d.q === q && d.r === r;
 
         if (!type) {
-            if (index !== -1) carte.decors.splice(index, 1);
-        } else if (index !== -1) {
-            carte.decors[index].type = type;
+            const tailleAvant = carte.decors.length;
+            carte.decors = carte.decors.filter(d => !surCase(d));
+            if (carte.decors.length === tailleAvant) return;
+        } else if (TERRAINS.has(type)) {
+            const ancien = carte.decors.find(d => surCase(d) && TERRAINS.has(d.type));
+            if (ancien) {
+                if (ancien.type === type) return;
+                ancien.type = type;
+            } else {
+                carte.decors.push({ q, r, type });
+            }
         } else {
+            const objets = carte.decors.filter(d => surCase(d) && !TERRAINS.has(d.type));
+            if (objets.some(d => d.type === type)) return;
+            if (objets.length >= MAX_OBJETS_PAR_CASE) {
+                console.warn(`Case (${q}, ${r}) pleine : ${MAX_OBJETS_PAR_CASE} objets au maximum.`);
+                return;
+            }
             carte.decors.push({ q, r, type });
         }
 
-        this._sauvegarder();
+        this._modifier(carte);
+    }
+
+    /** Retire UN décor précis (terrain ou objet) d'une case, sans toucher aux autres. */
+    mjRetirerDecor(carteId, q, r, type) {
+        const carte = this.data.find(c => c.id === carteId);
+        if (!carte || !carte.decors || !type) return;
+
+        const index = carte.decors.findIndex(d => d.q === q && d.r === r && d.type === type);
+        if (index === -1) return;
+
+        carte.decors.splice(index, 1);
+        this._modifier(carte);
     }
 
     /**
@@ -204,17 +250,46 @@ class CartesStore {
             carte.murs.push({ q, r, cote });
         }
 
-        this._sauvegarder();
+        this._modifier(carte);
     }
 
     /**
-     * Diffuse tout de suite (le MJ et les joueurs voient le changement sans attendre), mais regroupe
-     * l'écriture disque : peindre plusieurs cases d'affilée ne réécrit plus tout le fichier à chaque case.
+     * Changement de structure (création, activation, suppression de carte) :
+     * diffuse tout le tableau (UPDATE_CARTES) et planifie l'écriture disque.
      */
     _sauvegarder() {
         broadcast(this.wss, 'UPDATE_CARTES', this.data);
+        this._planifierSauvegarde();
+    }
+
+    /**
+     * Changement DANS une carte (pion, décor, mur) : on ne diffuse que cette carte (UPDATE_CARTE) au lieu
+     * de tout le tableau. Le premier changement part immédiatement ; ceux qui suivent dans les
+     * DELAI_DIFFUSION_MS (ex. peinture au survol) sont regroupés en un seul envoi.
+     */
+    _modifier(carte) {
+        this._cartesModifiees.add(carte.id);
+        if (this._timerDiffusion === null) {
+            this._diffuserCartesModifiees();
+            this._timerDiffusion = setTimeout(() => {
+                this._timerDiffusion = null;
+                this._diffuserCartesModifiees();
+            }, DELAI_DIFFUSION_MS);
+        }
+        this._planifierSauvegarde();
+    }
+
+    _diffuserCartesModifiees() {
+        for (const id of this._cartesModifiees) {
+            const carte = this.data.find(c => c.id === id);
+            if (carte) broadcast(this.wss, 'UPDATE_CARTE', carte);
+        }
+        this._cartesModifiees.clear();
+    }
+
+    _planifierSauvegarde() {
         clearTimeout(this._timerSauvegarde);
-        this._timerSauvegarde = setTimeout(() => this.sauvegarderMaintenant(), 500);
+        this._timerSauvegarde = setTimeout(() => this.sauvegarderMaintenant(), DELAI_SAUVEGARDE_MS);
     }
 
     sauvegarderMaintenant() {

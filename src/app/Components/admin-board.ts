@@ -1,4 +1,4 @@
-import { Component, computed, ElementRef, inject, signal, ViewChild } from '@angular/core';
+import { Component, computed, ElementRef, inject, OnDestroy, signal, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -33,6 +33,24 @@ const LARGEUR_CARTE = 140;
 const HAUTEUR_CARTE = 170;
 const MARGE = 24;
 
+/** Durée de survol d'un personnage avant l'affichage de son profil. */
+const DELAI_APERCU_MS = 1000;
+const LARGEUR_APERCU = 340;
+
+/** Champs de la partie « profil » de la fiche, dans l'ordre d'affichage. */
+const LIBELLES_PROFIL: [string, string][] = [
+  ['description', 'Description'],
+  ['traits', 'Traits de caractère'],
+  ['ideologieCroyances', 'Idéologie / Croyances'],
+  ['personnesImportantes', 'Personnes importantes'],
+  ['lieuxSignificatifs', 'Lieux significatifs'],
+  ['biensPrecieux', 'Biens précieux'],
+  ['sequellesCicatrices', 'Séquelles et cicatrices'],
+  ['phobiesManies', 'Phobies et manies'],
+  ['ouvragesOccultes', 'Ouvrages occultes'],
+  ['rencontresEntites', 'Rencontres avec des entités']
+];
+
 @Component({
   standalone: true,
   selector: 'app-admin-board',
@@ -40,7 +58,7 @@ const MARGE = 24;
   templateUrl: '../html/admin-board.html',
   styleUrls: ['../css/admin.css', '../css/admin-board.css']
 })
-export class AdminBoardComponent {
+export class AdminBoardComponent implements OnDestroy {
   private personnageService = inject(PersonnageService);
   private documentService = inject(DocumentService);
   private liensService = inject(LiensService);
@@ -106,6 +124,51 @@ export class AdminBoardComponent {
 
   /** Position en cours de glissement, utilisée uniquement pour redessiner les fils en direct. */
   readonly positionTemporaire = signal<{ cle: string; x: number; y: number } | null>(null);
+
+  // --- Aperçu du profil : rester 1 s sur un personnage l'affiche près de la carte ---
+
+  private minuteurApercu: ReturnType<typeof setTimeout> | null = null;
+  private readonly apercu = signal<{ nom: string; x: number; y: number } | null>(null);
+
+  readonly apercuProfil = computed(() => {
+    const a = this.apercu();
+    if (!a) return null;
+    const p = this.personnageService.personnagesSignal().find(pp => pp.nom === a.nom);
+    if (!p) return null;
+    const profil = (p as any).fiche?.profil as Record<string, string> | undefined;
+    const champs = LIBELLES_PROFIL
+      .map(([cle, libelle]) => ({ libelle, texte: String(profil?.[cle] ?? '').trim() }))
+      .filter(c => c.texte !== '');
+    return { nom: p.nom, sousTitre: p.profession, champs, x: a.x, y: a.y };
+  });
+
+  survolerCarte(carte: CarteBoard, event: MouseEvent): void {
+    this.masquerApercu();
+    if (carte.type !== 'personnage') return;
+
+    const element = event.currentTarget as HTMLElement;
+    this.minuteurApercu = setTimeout(() => {
+      this.minuteurApercu = null;
+      const r = element.getBoundingClientRect();
+      // À droite de la carte si la place le permet, sinon à gauche ; toujours entièrement visible.
+      const aDroite = r.right + 12 + LARGEUR_APERCU <= window.innerWidth;
+      const x = aDroite ? r.right + 12 : Math.max(8, r.left - 12 - LARGEUR_APERCU);
+      const y = Math.max(8, Math.min(r.top, window.innerHeight * 0.3 - 8));
+      this.apercu.set({ nom: String(carte.id), x, y });
+    }, DELAI_APERCU_MS);
+  }
+
+  masquerApercu(): void {
+    if (this.minuteurApercu !== null) {
+      clearTimeout(this.minuteurApercu);
+      this.minuteurApercu = null;
+    }
+    if (this.apercu() !== null) this.apercu.set(null);
+  }
+
+  ngOnDestroy(): void {
+    this.masquerApercu();
+  }
 
   onDragMoved(carte: CarteBoard, event: { distance: { x: number; y: number } }): void {
     this.positionTemporaire.set({

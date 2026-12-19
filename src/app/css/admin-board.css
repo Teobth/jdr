@@ -300,6 +300,62 @@
     transform: scale(1.1);
 }
 
+/* --- Aperçu du profil (survol d'une carte de personnage) --- */
+
+.apercu-profil {
+    position: fixed;
+    z-index: 1000;
+    width: 340px;
+    max-height: 70vh;
+    overflow: hidden;
+    padding: 14px 16px;
+    background-color: var(--couleur-surface);
+    border: 1px solid var(--couleur-accent-or);
+    border-radius: var(--rayon-moyen);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+    pointer-events: none; /* ne gêne jamais le glisser-déposer ni le survol des cartes */
+}
+
+.apercu-titre {
+    font-family: var(--font-titre);
+    color: var(--couleur-accent-or);
+    font-size: 1.1em;
+    font-weight: bold;
+}
+
+.apercu-sous-titre {
+    color: var(--couleur-texte-secondaire);
+    font-size: 0.85em;
+    margin-bottom: 10px;
+}
+
+.apercu-champ {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 8px;
+}
+
+.apercu-libelle {
+    color: var(--couleur-texte-faible);
+    font-size: 0.72em;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.apercu-texte {
+    color: var(--couleur-texte-clair);
+    font-size: 0.88em;
+    white-space: pre-line;
+}
+
+.apercu-vide {
+    color: var(--couleur-texte-secondaire);
+    font-style: italic;
+    font-size: 0.88em;
+    margin: 8px 0 0;
+}
+
 /* --- Panneau contextuel --- */
 
 .board-panneau {

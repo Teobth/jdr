@@ -33,9 +33,19 @@ export const LABELS_CATEGORIES: Record<CategorieDecor, string> = {
 
 const ENCRE = '#4a3622';
 
-/** Mettre à false pour désactiver les filtres SVG (cartes très grandes / appareil lent). */
-const FILTRES_ACTIFS = true;
-const flt = (id: string): string => (FILTRES_ACTIFS ? ` filter="url(#${id})"` : '');
+/**
+ * Filtres SVG (bords irréguliers, grain, trait tremblé) : très beaux mais coûteux sur une grande carte.
+ * Réglé à l'exécution par QualiteCarteService (qualité « légère » = sans filtres).
+ * Les composants appellent reglerFiltres(...) avant de générer le SVG, et vident leurs caches quand la qualité change.
+ */
+let filtresActifs = true;
+export function reglerFiltres(actifs: boolean): void {
+  filtresActifs = actifs;
+}
+const flt = (id: string): string => (filtresActifs ? ` filter="url(#${id})"` : '');
+
+/** Nombre maximum de structures/objets par case (le serveur applique la même limite : cartesStore.js). */
+export const MAX_OBJETS_PAR_CASE = 4;
 
 type Alea = () => number;
 
@@ -122,6 +132,18 @@ export function calquesCarte(largeur: number, hauteur: number): string {
         <stop offset="62%" stop-color="#3b2a16" stop-opacity="0"/>
         <stop offset="100%" stop-color="#3b2a16" stop-opacity="0.34"/>
       </radialGradient>
+      <!-- Ombre douce sous un objet et pastille claire sous un objet posé sur un terrain :
+           de simples dégradés, bien moins coûteux qu'un flou gaussien répété sur chaque case. -->
+      <radialGradient id="aq-ombre">
+        <stop offset="0%" stop-color="#4a3622" stop-opacity="0.42"/>
+        <stop offset="60%" stop-color="#4a3622" stop-opacity="0.22"/>
+        <stop offset="100%" stop-color="#4a3622" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="aq-pastille">
+        <stop offset="0%" stop-color="#f3e8c8" stop-opacity="0.9"/>
+        <stop offset="65%" stop-color="#f3e8c8" stop-opacity="0.78"/>
+        <stop offset="100%" stop-color="#f3e8c8" stop-opacity="0"/>
+      </radialGradient>
       <radialGradient id="aq-coins" cx="50%" cy="50%" r="75%">
         <stop offset="60%" stop-color="#5a3f1c" stop-opacity="0"/>
         <stop offset="100%" stop-color="#5a3f1c" stop-opacity="0.32"/>
@@ -182,14 +204,18 @@ const papier = (cx: number, cy: number, e: number, rnd: Alea): string =>
 
 /** Ombre portée douce sous un objet. */
 const ombre = (cx: number, cy: number, rx: number, ry: number): string =>
-  `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(rx)}" ry="${f(ry)}" fill="${ENCRE}" opacity="0.28"${flt('aq-flou')}/>`;
+  `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(rx * 1.25)}" ry="${f(ry * 1.5)}" fill="url(#aq-ombre)"/>`;
+
+/** Disque clair et doux sous un objet posé sur un terrain (lisibilité, sans filtre). */
+const pastille = (cx: number, cy: number, e: number): string =>
+  `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(e * 0.9)}" fill="url(#aq-pastille)"/>`;
 
 /** Enveloppe commune des structures et objets : parchemin + ombre + dessin. */
 function surPapier(cx: number, cy: number, e: number, q: number, r: number, dessin: string, sur = false): string {
   // Les dessins sont agrandis de 25 % autour du centre pour mieux remplir la case.
   const agrandi = `<g transform="translate(${f(cx)} ${f(cy)}) scale(1.25) translate(${f(-cx)} ${f(-cy)})">${dessin}</g>`;
-  // Posé sur un terrain : pas de parchemin, le terrain fait office de fond.
-  return (sur ? '' : papier(cx, cy, e, alea(q, r, 99))) + details(agrandi);
+  // Posé sur un terrain : pas de parchemin, une pastille claire détache l'objet du terrain.
+  return (sur ? pastille(cx, cy, e) : papier(cx, cy, e, alea(q, r, 99))) + details(agrandi);
 }
 
 /* ─────────────── Éléments de dessin réutilisables ─────────────── */
@@ -207,7 +233,7 @@ function arbre(x: number, y: number, t: number, rnd: Alea): string {
   const cercle = (dx: number, dy: number, rr: number, col: string): string =>
     `<circle cx="${f(x + dx)}" cy="${f(hautCouronne + dy)}" r="${f(rr)}" fill="${col}" stroke="${ENCRE}" stroke-opacity="0.55" stroke-width="0.9"/>`;
   return `
-    <ellipse cx="${f(x)}" cy="${f(y + 1)}" rx="${f(t * 0.7)}" ry="${f(t * 0.2)}" fill="${ENCRE}" opacity="0.22"${flt('aq-flou')}/>
+    <ellipse cx="${f(x)}" cy="${f(y + 1)}" rx="${f(t * 0.85)}" ry="${f(t * 0.3)}" fill="url(#aq-ombre)"/>
     <path d="M${f(x - t * 0.09)} ${f(y)} L${f(x - t * 0.05)} ${f(y - t * 0.8)} L${f(x + t * 0.05)} ${f(y - t * 0.8)} L${f(x + t * 0.09)} ${f(y)}Z" fill="#7d5a36" stroke="${ENCRE}" stroke-opacity="0.7" stroke-width="0.8"/>
     ${cercle(-t * 0.42, t * 0.3, t * 0.52, c1)}
     ${cercle(t * 0.42, t * 0.3, t * 0.52, c1)}
@@ -866,22 +892,53 @@ export const TYPES_DECOR: TypeDecor[] = [
   },
 ];
 
+/** Place d'un objet dans une case : décalage du centre (en unités de e) et échelle, selon le nombre d'objets. */
+const DISPOSITIONS: Record<number, { dx: number; dy: number; s: number }[]> = {
+  1: [{ dx: 0, dy: -0.1, s: 1 }],
+  2: [{ dx: -0.62, dy: -0.1, s: 0.66 }, { dx: 0.62, dy: -0.1, s: 0.66 }],
+  3: [{ dx: 0, dy: -0.68, s: 0.55 }, { dx: -0.7, dy: 0.2, s: 0.55 }, { dx: 0.7, dy: 0.2, s: 0.55 }],
+  4: [{ dx: -0.62, dy: -0.68, s: 0.5 }, { dx: 0.62, dy: -0.68, s: 0.5 }, { dx: -0.62, dy: 0.2, s: 0.5 }, { dx: 0.62, dy: 0.2, s: 0.5 }]
+};
+
+/** Un terrain (et non une structure ou un objet) ? Même liste que le serveur (cartesStore.js, TERRAINS). */
+export function estTerrain(id: string | null | undefined): boolean {
+  return getTypeDecor(id)?.categorie === 'terrain';
+}
+
 /**
- * Dessine une case qui peut porter deux couches : un terrain (en dessous) et une structure
- * ou un objet (par-dessus). `types` = les types de décor posés sur la case (1 ou 2).
- * Renvoie le SVG à afficher et le libellé (ex. « Prairie (Coffre) »).
+ * Dessine une case : un terrain (en dessous) et jusqu'à MAX_OBJETS_PAR_CASE structures/objets (par-dessus),
+ * rangés côte à côte selon leur nombre (1 centré, 2 côte à côte, 3 en triangle, 4 en carré).
+ * Les objets sont décalés vers le haut pour laisser la place au pion, en bas de la case.
+ * Dès 2 objets, le trait « tremblé » est retiré (rendu allégé) : à cette taille il ne se voit plus.
+ * Renvoie le SVG à afficher et le libellé (ex. « Prairie (Coffre, Tonneau) »).
  */
 export function rendreCaseDecor(types: string[], cx: number, cy: number, e: number, q: number, r: number): { svg: string; label: string | null } {
   const decors = types.map(t => getTypeDecor(t)).filter((t): t is TypeDecor => !!t);
   const terrain = decors.find(t => t.categorie === 'terrain');
-  const dessus = decors.find(t => t.categorie !== 'terrain');
-  if (!terrain && !dessus) return { svg: '', label: null };
+  const objets = decors.filter(t => t.categorie !== 'terrain').slice(0, MAX_OBJETS_PAR_CASE);
+  if (!terrain && objets.length === 0) return { svg: '', label: null };
 
-  const svg = (terrain ? terrain.rendu(cx, cy, e, q, r) : '') + (dessus ? dessus.rendu(cx, cy, e, q, r, !!terrain) : '');
+  let svg = terrain ? terrain.rendu(cx, cy, e, q, r) : '';
+  const dispo = DISPOSITIONS[objets.length] ?? [];
+
+  if (objets.length === 1) {
+    // Un seul objet : rendu complet, avec son propre parchemin s'il n'y a pas de terrain.
+    const d = dispo[0];
+    svg += objets[0].rendu(cx + d.dx * e, cy + d.dy * e, e, q, r, !!terrain);
+  } else if (objets.length > 1) {
+    // Plusieurs objets : un seul parchemin pour la case, puis chaque objet en petit.
+    if (!terrain) svg += papier(cx, cy, e, alea(q, r, 99));
+    objets.forEach((o, i) => {
+      const d = dispo[i];
+      svg += o.rendu(cx + d.dx * e, cy + d.dy * e, e * d.s, q, r, true).replace(/ filter="url\(#aq-trait\)"/g, '');
+    });
+  }
+
   const nomTerrain = terrain ? (terrain.labelTerrain ?? terrain.label) : null;
+  const nomsObjets = objets.map(o => o.label).join(', ');
   const label = nomTerrain
-    ? (dessus ? `${nomTerrain} (${dessus.label})` : nomTerrain)
-    : (dessus?.label ?? null);
+    ? (nomsObjets ? `${nomTerrain} (${nomsObjets})` : nomTerrain)
+    : (nomsObjets || null);
   return { svg, label };
 }
 

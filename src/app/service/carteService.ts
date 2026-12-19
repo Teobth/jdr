@@ -70,6 +70,16 @@ export class CarteService {
             nouvellesCartes = message.payload?.cartes;
           } else if (message.type === 'UPDATE_CARTES') {
             nouvellesCartes = message.payload;
+          } else if (message.type === 'UPDATE_CARTE') {
+            // Une seule carte a changé (pion, décor, mur) : on la remplace, les autres gardent
+            // la même référence, donc rien n'est recalculé pour elles.
+            const maj: Carte | undefined = message.payload;
+            if (maj) {
+              const actuelles = this.cartesSubject.value;
+              nouvellesCartes = actuelles.some(c => c.id === maj.id)
+                ? actuelles.map(c => (c.id === maj.id ? maj : c))
+                : [...actuelles, maj];
+            }
           }
 
           if (nouvellesCartes) {
@@ -226,6 +236,18 @@ export class CarteService {
     });
   }
 
+  /**
+   * Position et taille d'un pion dans sa case (x, y = centre de la case en pixels).
+   * Sans objet sur la case : gros pion centré. Avec des objets : petit pion posé en bas de la case,
+   * pour ne pas les cacher.
+   */
+  placerPion(x: number, y: number, tailleHex: number, caseAvecObjets: boolean): { cx: number; cy: number; r: number; police: number } {
+    if (!caseAvecObjets) {
+      return { cx: x, cy: y, r: tailleHex * 0.45, police: Math.max(9, Math.round(tailleHex * 0.3)) };
+    }
+    return { cx: x, cy: y + tailleHex * 0.55, r: tailleHex * 0.27, police: Math.max(7, Math.round(tailleHex * 0.2)) };
+  }
+
   /** Génère toutes les cases (q, r) d'une grille hexagonale de rayon donné. */
   genererCasesGrille(rayon: number): { q: number; r: number }[] {
     const cases: { q: number; r: number }[] = [];
@@ -272,9 +294,17 @@ export class CarteService {
     this.envoyer({ type: 'MJ_SUPPRIMER_CARTE_COMMAND', carteId });
   }
 
-  /** Pose un décor sur une case (ou le retire si type est null). */
+  /**
+   * Ajoute un décor sur une case. Un terrain remplace l'ancien terrain, un objet s'ajoute aux autres
+   * (4 au maximum). Avec decorType null, la case est entièrement vidée.
+   */
   mjPeindreDecor(carteId: number, q: number, r: number, decorType: string | null): void {
     this.envoyer({ type: 'MJ_PEINDRE_DECOR_COMMAND', carteId, q, r, decorType });
+  }
+
+  /** Retire un seul décor (terrain ou objet) d'une case, sans toucher aux autres. */
+  mjRetirerDecor(carteId: number, q: number, r: number, decorType: string): void {
+    this.envoyer({ type: 'MJ_RETIRER_DECOR_COMMAND', carteId, q, r, decorType });
   }
 
   /** Bascule la présence d'un mur sur un côté donné (0-5) d'une case. */

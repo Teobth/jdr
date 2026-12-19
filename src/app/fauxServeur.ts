@@ -256,7 +256,9 @@ function creerEtat(): any {
     { q: 0, r: -1, type: 'foret' }, { q: 1, r: -1, type: 'foret' }, { q: -2, r: 2, type: 'foret' },
     { q: -1, r: 1, type: 'herbe' }, { q: 0, r: 1, type: 'herbe' },
     { q: 2, r: -1, type: 'eau' }, { q: 2, r: -2, type: 'eau' },
-    { q: -2, r: 1, type: 'roche' }, { q: 0, r: 2, type: 'coffre' }, { q: -1, r: -1, type: 'loupe' }
+    { q: -2, r: 1, type: 'roche' }, { q: 0, r: 2, type: 'coffre' }, { q: -1, r: -1, type: 'loupe' },
+    // Une case avec plusieurs objets (démonstration)
+    { q: -1, r: 1, type: 'coffre' }, { q: -1, r: 1, type: 'tonneau' }, { q: -1, r: 1, type: 'feu' }
   ];
 
   const cartes: any[] = [
@@ -456,6 +458,9 @@ const majSons = () => diffuser('UPDATE_SONS', etat.sons);
 
 const carte = (id: number): any => etat.cartes.find((c: any) => c.id === id);
 
+/** Terrains (couche du dessous d'une case) — même liste que cartesStore.js. */
+const TERRAINS_DEMO = new Set(['herbe', 'foret', 'eau', 'marais', 'montagne', 'route', 'sable', 'roche', 'neige', 'lave', 'village']);
+
 /** Table de routage — équivalent de commandRouter.js. */
 const HANDLERS: Record<string, (d: any, ws: FauxWebSocket) => void> = {
   // --- Scénario ---
@@ -619,14 +624,30 @@ const HANDLERS: Record<string, (d: any, ws: FauxWebSocket) => void> = {
   MJ_CREER_CARTE_COMMAND: d => { etat.cartes.push({ id: nextId(etat.cartes), nom: d.nom, rayon: d.rayon, active: false, pions: [], decors: [], murs: [] }); majCartes(); },
   MJ_ACTIVER_CARTE_COMMAND: d => { etat.cartes.forEach((c: any) => { c.active = c.id === d.carteId; }); majCartes(); },
   MJ_SUPPRIMER_CARTE_COMMAND: d => { etat.cartes = etat.cartes.filter((c: any) => c.id !== d.carteId); majCartes(); },
+  // Même logique que cartesStore.js : un terrain par case (remplacé) + jusqu'à 4 objets (un de chaque type).
   MJ_PEINDRE_DECOR_COMMAND: d => {
     const c = carte(d.carteId);
     if (!c || !dansLaGrille(d.q, d.r, c.rayon)) return;
     c.decors = c.decors || [];
-    const i = c.decors.findIndex((x: any) => x.q === d.q && x.r === d.r);
-    if (!d.decorType) { if (i !== -1) c.decors.splice(i, 1); }
-    else if (i !== -1) c.decors[i].type = d.decorType;
-    else c.decors.push({ q: d.q, r: d.r, type: d.decorType });
+    const surCase = (x: any) => x.q === d.q && x.r === d.r;
+    if (!d.decorType) {
+      c.decors = c.decors.filter((x: any) => !surCase(x));
+    } else if (TERRAINS_DEMO.has(d.decorType)) {
+      const ancien = c.decors.find((x: any) => surCase(x) && TERRAINS_DEMO.has(x.type));
+      if (ancien) ancien.type = d.decorType; else c.decors.push({ q: d.q, r: d.r, type: d.decorType });
+    } else {
+      const objets = c.decors.filter((x: any) => surCase(x) && !TERRAINS_DEMO.has(x.type));
+      if (objets.some((x: any) => x.type === d.decorType) || objets.length >= 4) return;
+      c.decors.push({ q: d.q, r: d.r, type: d.decorType });
+    }
+    majCartes();
+  },
+  MJ_RETIRER_DECOR_COMMAND: d => {
+    const c = carte(d.carteId);
+    if (!c || !c.decors || !d.decorType) return;
+    const i = c.decors.findIndex((x: any) => x.q === d.q && x.r === d.r && x.type === d.decorType);
+    if (i === -1) return;
+    c.decors.splice(i, 1);
     majCartes();
   },
   MJ_TOGGLE_MUR_COMMAND: d => {
