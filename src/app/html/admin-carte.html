@@ -123,7 +123,8 @@
         </p>
       } @else if (modeMur()) {
         <p class="info-selection">
-          Mode Murs actif — cliquez un bord d'hexagone pour poser ou retirer un mur.
+          Mode Murs actif — cliquez un bord d'hexagone, ou <strong>glissez le long des bords</strong> pour tracer
+          plusieurs murs d'un coup. Si le premier bord touché est vide, le glissé pose ; s'il porte un mur, il retire.
         </p>
       } @else if (decorSelectionne()) {
         <p class="info-selection">
@@ -139,20 +140,18 @@
         <p class="info-selection">Cliquez sur un pion pour le sélectionner, ou choisissez un décor à peindre.</p>
       }
 
-      <label class="qualite-carte">
-        Affichage
-        <select (change)="changerQualite($any($event.target).value)">
-          <option value="auto" [selected]="qualite.niveau() === 'auto'">Auto</option>
-          <option value="elevee" [selected]="qualite.niveau() === 'elevee'">Élevé (aquarelle)</option>
-          <option value="legere" [selected]="qualite.niveau() === 'legere'">Léger (plus fluide)</option>
-        </select>
-      </label>
-
+      <div class="zone-carte">
       <svg
         [attr.viewBox]="'0 0 ' + dimensionsSvg().largeur + ' ' + dimensionsSvg().hauteur"
         [attr.width]="dimensionsSvg().largeur"
         [attr.height]="dimensionsSvg().hauteur"
         class="grille-hex"
+        [class.mode-mur]="modeMur()"
+        (pointerdown)="onPointerDownCarte($event)"
+        (pointermove)="onPointerMoveCarte($event)"
+        (pointerup)="onPointerFinCarte()"
+        (pointercancel)="onPointerFinCarte()"
+        (pointerleave)="onPointerSortieCarte()"
       >
         <!-- Filtres, dégradés et parchemin (style aquarelle) -->
         <g [innerHTML]="calques()"></g>
@@ -191,33 +190,19 @@
           </g>
         }
 
-        <!-- Murs déjà posés (toujours visibles) -->
-        @for (c of cases(); track 'murs_' + c.q + '_' + c.r) {
-          @for (cote of c.cotesMurs; track cote.cote) {
-            @if (cote.actif) {
-              <line
-                [attr.x1]="cote.x1" [attr.y1]="cote.y1"
-                [attr.x2]="cote.x2" [attr.y2]="cote.y2"
-                class="mur-trait"
-              />
-            }
-          }
-        }
+        <!-- Murs déjà posés (toujours visibles) : un seul tracé -->
+        <path [attr.d]="cheminMurs()" class="mur-trait" fill="none" />
 
-        <!-- Poignées de bord cliquables, affichées seulement en mode Murs -->
-        @if (modeMur()) {
-          @for (c of cases(); track 'poignees_' + c.q + '_' + c.r) {
-            @for (cote of c.cotesMurs; track cote.cote) {
-              <circle
-                [attr.cx]="cote.xMid" [attr.cy]="cote.yMid" r="5"
-                class="poignee-mur"
-                [class.poignee-active]="cote.actif"
-                (click)="onClickCote($event, c, cote.cote)"
-              />
-            }
-          }
+        <!-- Aperçu du bord sous le pointeur (mode Murs) : vert = sera posé, rouge = sera retiré -->
+        @if (modeMur() && areteSurvol(); as a) {
+          <line
+            [attr.x1]="a.x1" [attr.y1]="a.y1" [attr.x2]="a.x2" [attr.y2]="a.y2"
+            class="arete-survol"
+            [class.arete-survol-retrait]="a.actif"
+          />
         }
       </svg>
+      </div>
 
       <h4>Pions sur cette carte</h4>
       @if (carteEditee()!.pions.length === 0) {

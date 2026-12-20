@@ -459,7 +459,7 @@ const majSons = () => diffuser('UPDATE_SONS', etat.sons);
 const carte = (id: number): any => etat.cartes.find((c: any) => c.id === id);
 
 /** Terrains (couche du dessous d'une case) — même liste que cartesStore.js. */
-const TERRAINS_DEMO = new Set(['herbe', 'foret', 'eau', 'marais', 'montagne', 'route', 'sable', 'roche', 'neige', 'lave', 'village']);
+const TERRAINS_DEMO = new Set(['herbe', 'foret', 'eau', 'marais', 'montagne', 'route', 'sable', 'roche', 'neige', 'lave', 'village', 'parquet', 'carrelage']);
 
 /** Table de routage — équivalent de commandRouter.js. */
 const HANDLERS: Record<string, (d: any, ws: FauxWebSocket) => void> = {

@@ -307,13 +307,13 @@
     z-index: 1000;
     width: 340px;
     max-height: 70vh;
-    overflow: hidden;
+    overflow-y: auto; /* défilement à la molette quand le profil est long */
+    overscroll-behavior: contain;
     padding: 14px 16px;
     background-color: var(--couleur-surface);
     border: 1px solid var(--couleur-accent-or);
     border-radius: var(--rayon-moyen);
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
-    pointer-events: none; /* ne gêne jamais le glisser-déposer ni le survol des cartes */
 }
 
 .apercu-titre {

@@ -158,12 +158,46 @@ export class AdminBoardComponent implements OnDestroy {
     }, DELAI_APERCU_MS);
   }
 
+  private minuteurMasquage: ReturnType<typeof setTimeout> | null = null;
+
+  /** Masque la bulle tout de suite (début de glisser, passage sur une autre carte). */
   masquerApercu(): void {
+    this.annulerMasquagePrevu();
     if (this.minuteurApercu !== null) {
       clearTimeout(this.minuteurApercu);
       this.minuteurApercu = null;
     }
     if (this.apercu() !== null) this.apercu.set(null);
+  }
+
+  /**
+   * Quand la souris quitte la carte (ou la bulle), on laisse 300 ms pour rejoindre la bulle :
+   * elle reste ainsi ouverte et défilable tant que la souris est dessus.
+   */
+  programmerMasquage(): void {
+    if (this.minuteurApercu !== null) {
+      // la bulle n'est pas encore apparue : on annule simplement l'attente
+      clearTimeout(this.minuteurApercu);
+      this.minuteurApercu = null;
+    }
+    this.annulerMasquagePrevu();
+    if (this.apercu() === null) return;
+    this.minuteurMasquage = setTimeout(() => {
+      this.minuteurMasquage = null;
+      this.apercu.set(null);
+    }, 300);
+  }
+
+  /** La souris est entrée dans la bulle : on la garde ouverte. */
+  garderApercu(): void {
+    this.annulerMasquagePrevu();
+  }
+
+  private annulerMasquagePrevu(): void {
+    if (this.minuteurMasquage !== null) {
+      clearTimeout(this.minuteurMasquage);
+      this.minuteurMasquage = null;
+    }
   }
 
   ngOnDestroy(): void {

@@ -3,8 +3,7 @@ import { CommonModule } from '@angular/common';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { CarteService } from '../service/carteService';
 import { AuthService } from '../service/authService';
-import { QualiteCarteService } from '../service/qualiteCarteService';
-import { calquesCarte, estTerrain, rendreCaseDecor, reglerFiltres } from '../service/decorsService';
+import { calquesCarte, estTerrain, rendreCaseDecor } from '../service/decorsService';
 
 const TAILLE_HEX = 40;
 const RACINE_3 = Math.sqrt(3);
@@ -55,7 +54,6 @@ export class CarteComponent {
   private carteService = inject(CarteService);
   private authService = inject(AuthService);
   private sanitizer = inject(DomSanitizer);
-  readonly qualite = inject(QualiteCarteService);
 
   readonly carte = computed(() => this.carteService.carteActive());
 
@@ -101,10 +99,6 @@ export class CarteComponent {
     const { largeur, hauteur, offsetX, offsetY } = this.dimensionsSvg();
     const cases = this.carteService.genererCasesGrille(carte.rayon);
 
-    // Qualité : on règle les filtres AVANT de générer le moindre dessin.
-    const filtres = this.qualite.filtresActifs(cases.length);
-    reglerFiltres(filtres);
-
     // Décors regroupés par case.
     const parCase = new Map<string, string[]>();
     for (const d of carte.decors ?? []) {
@@ -135,7 +129,7 @@ export class CarteComponent {
       }
       dDecor += contour;
 
-      const cleCache = `${filtres ? 1 : 0}|${carte.rayon}|${k}|${types.join('+')}`;
+      const cleCache = `${carte.rayon}|${k}|${types.join('+')}`;
       let dessin = this.cacheCases.get(cleCache);
       if (!dessin) {
         dessin = rendreCaseDecor(types, cx, cy, TAILLE_HEX * 0.6, q, r);
@@ -323,9 +317,5 @@ export class CarteComponent {
       return;
     }
     this.selection.set(c);
-  }
-
-  changerQualite(valeur: string): void {
-    this.qualite.definir(valeur);
   }
 }

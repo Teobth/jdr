@@ -8,7 +8,8 @@ const geo = require('./hexGeometry');
  * À garder synchronisé avec les décors de catégorie 'terrain' de decorsService.ts (Angular).
  */
 const TERRAINS = new Set([
-    'herbe', 'foret', 'eau', 'marais', 'montagne', 'route', 'sable', 'roche', 'neige', 'lave', 'village'
+    'herbe', 'foret', 'eau', 'marais', 'montagne', 'route', 'sable', 'roche', 'neige', 'lave', 'village',
+    'parquet', 'carrelage'
 ]);
 const MAX_OBJETS_PAR_CASE = 4;
 

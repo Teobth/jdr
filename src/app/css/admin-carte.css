@@ -215,23 +215,6 @@
     margin-bottom: 15px;
 }
 
-.qualite-carte {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 12px;
-    font-size: 0.85em;
-    color: var(--couleur-texte-secondaire);
-}
-
-.qualite-carte select {
-    font: inherit;
-    padding: 3px 6px;
-    background-color: var(--couleur-fond-primaire);
-    color: var(--couleur-texte-clair);
-    border: 1px solid var(--couleur-bordure-forte);
-    border-radius: var(--rayon-petit);
-}
 
 .btn-annuler {
     margin-left: 10px;
@@ -248,7 +231,31 @@
     background-color: #e3d3a9; /* même teinte que le parchemin dessiné dans le SVG */
     border: 2px solid var(--couleur-accent-or);
     max-width: 100%;
+    height: auto; /* garde les proportions : le calcul pointeur -> case en dépend */
+    display: block;
+}
+
+.zone-carte {
     margin-bottom: 20px;
+}
+
+
+/* Mode Murs : le glissé ne doit pas faire défiler la page sur écran tactile */
+.grille-hex.mode-mur {
+    touch-action: none;
+    cursor: crosshair;
+}
+
+.arete-survol {
+    stroke: #4caf50;
+    stroke-width: 6;
+    stroke-linecap: round;
+    opacity: 0.85;
+    pointer-events: none;
+}
+
+.arete-survol-retrait {
+    stroke: #e04646;
 }
 
 /* Case vide : on laisse voir le parchemin, avec un trait d'encre léger pour garder la grille lisible */

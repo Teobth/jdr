@@ -54,7 +54,7 @@
         [style.left.px]="carte.x"
         [style.top.px]="carte.y"
         (mouseenter)="survolerCarte(carte, $event)"
-        (mouseleave)="masquerApercu()"
+        (mouseleave)="programmerMasquage()"
         (cdkDragStarted)="masquerApercu()"
         (cdkDragMoved)="onDragMoved(carte, $event)"
         (cdkDragEnded)="onDragEnded(carte, $event)"
@@ -79,9 +79,10 @@
     }
   </div>
 
-  <!-- Profil du personnage survolé pendant 1 s (ne capte pas la souris : il disparaît dès qu'on quitte la carte) -->
+  <!-- Profil du personnage survolé pendant 1 s : reste ouvert (et défilable) tant que la souris est sur la carte ou sur la bulle -->
   @if (apercuProfil(); as ap) {
-    <div class="apercu-profil" [style.left.px]="ap.x" [style.top.px]="ap.y">
+    <div class="apercu-profil" [style.left.px]="ap.x" [style.top.px]="ap.y"
+         (mouseenter)="garderApercu()" (mouseleave)="programmerMasquage()">
       <div class="apercu-titre">{{ ap.nom }}</div>
       @if (ap.sousTitre) {
         <div class="apercu-sous-titre">{{ ap.sousTitre }}</div>

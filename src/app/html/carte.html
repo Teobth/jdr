@@ -64,15 +64,6 @@
       </svg>
     </div>
 
-    <label class="qualite-carte">
-      Affichage
-      <select (change)="changerQualite($any($event.target).value)">
-        <option value="auto" [selected]="qualite.niveau() === 'auto'">Auto</option>
-        <option value="elevee" [selected]="qualite.niveau() === 'elevee'">Élevé (aquarelle)</option>
-        <option value="legere" [selected]="qualite.niveau() === 'legere'">Léger (plus fluide)</option>
-      </select>
-    </label>
-
     @if (legendePions().length > 0) {
       <div class="legende-pions">
         <ul class="legende-liste">

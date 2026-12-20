@@ -100,24 +100,6 @@
     margin-left: 4px;
 }
 
-.qualite-carte {
-    margin-top: 12px;
-    font-family: var(--font-corps);
-    font-size: 0.8em;
-    color: var(--couleur-texte-secondaire);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.qualite-carte select {
-    font: inherit;
-    background: var(--couleur-boite-info);
-    color: var(--couleur-texte-primaire);
-    border: 1px solid var(--couleur-bordure);
-    border-radius: var(--rayon-petit);
-    padding: 2px 6px;
-}
 
 /* Case vide : on laisse voir le parchemin, avec un trait d'encre léger pour garder la grille lisible */
 

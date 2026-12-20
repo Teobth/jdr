@@ -4,17 +4,31 @@ import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { CarteService, Carte } from '../service/carteService';
 import { PersonnageService } from '../service/personnageService';
-import { QualiteCarteService } from '../service/qualiteCarteService';
-import { TYPES_DECOR, LABELS_CATEGORIES, CategorieDecor, MAX_OBJETS_PAR_CASE, calquesCarte, estTerrain, rendreCaseDecor, reglerFiltres } from '../service/decorsService';
+import { TYPES_DECOR, LABELS_CATEGORIES, CategorieDecor, MAX_OBJETS_PAR_CASE, calquesCarte, estTerrain, rendreCaseDecor } from '../service/decorsService';
 
 const TAILLE_HEX = 36;
 
-interface CoteAffiche {
+/** Un bord d'hexagone désigné par le pointeur (pour poser ou retirer un mur). */
+interface AretePointee {
+  q: number;
+  r: number;
   cote: number;
+  /** Identité unique du bord : le même pour les deux cases voisines qui le partagent. */
+  cle: string;
   x1: number; y1: number;
   x2: number; y2: number;
-  xMid: number; yMid: number;
-  actif: boolean;
+}
+
+const DIRECTIONS = [{ q: 1, r: 0 }, { q: -1, r: 0 }, { q: 0, r: 1 }, { q: 0, r: -1 }, { q: 1, r: -1 }, { q: -1, r: 1 }];
+const OPPOSES = [1, 0, 3, 2, 5, 4];
+const RACINE_3 = Math.sqrt(3);
+
+/** Distance d'un point (px, py) au segment (x1,y1)-(x2,y2). */
+function distanceSegment(px: number, py: number, x1: number, y1: number, x2: number, y2: number): number {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
 }
 
 interface CaseAffichee {
@@ -31,7 +45,6 @@ interface CaseAffichee {
   types: string[];
   /** Ex. « Prairie (Coffre, Tonneau) », affiché au survol. */
   label: string | null;
-  cotesMurs: CoteAffiche[];
 }
 
 @Component({
@@ -46,7 +59,6 @@ export class AdminCarteComponent {
   protected carteService = inject(CarteService);
   private personnageService = inject(PersonnageService);
   private sanitizer = inject(DomSanitizer);
-  readonly qualite = inject(QualiteCarteService);
 
   readonly cartes = computed(() => this.carteService.cartesSignal());
 
@@ -109,22 +121,11 @@ export class AdminCarteComponent {
     return this.carteService.getDimensionsViewBox(rayon, TAILLE_HEX);
   });
 
-  /** Filtres SVG actifs ? Selon le réglage de qualité (et la taille de la carte en mode Auto). */
-  private readonly filtres = computed(() => {
-    const rayon = this.rayonEdite() ?? 0;
-    return this.qualite.filtresActifs(3 * rayon * rayon + 3 * rayon + 1);
-  });
-
   /** Filtres, dégradés et fond de parchemin (style aquarelle), insérés une fois dans le <svg>. */
   readonly calques = computed<SafeHtml>(() => {
-    reglerFiltres(this.filtres());
     const { largeur, hauteur } = this.dimensionsSvg();
     return this.sanitizer.bypassSecurityTrustHtml(calquesCarte(largeur, hauteur));
   });
-
-  changerQualite(valeur: string): void {
-    this.qualite.definir(valeur);
-  }
 
   /** Géométrie de la grille (positions, contours, côtés) : ne dépend que du rayon, calculée une seule fois. */
   private readonly geometrie = computed(() => {
@@ -137,8 +138,7 @@ export class AdminCarteComponent {
       const cy = y + offsetY;
       return {
         q, r, x: cx, y: cy,
-        points: this.carteService.pointsHexagone(cx, cy, TAILLE_HEX - 2),
-        cotes: this.carteService.tousLesCotes(cx, cy, TAILLE_HEX)
+        points: this.carteService.pointsHexagone(cx, cy, TAILLE_HEX - 2)
       };
     });
   });
@@ -158,8 +158,6 @@ export class AdminCarteComponent {
       this.geometrieEnCache = geo;
     }
 
-    const filtres = this.filtres();
-    reglerFiltres(filtres); // avant de générer le moindre dessin
 
     const pions = new Map(carte.pions.map(p => [`${p.q},${p.r}`, p.nomPersonnage]));
     const decors = new Map<string, string[]>();
@@ -168,14 +166,11 @@ export class AdminCarteComponent {
       const liste = decors.get(k);
       if (liste) liste.push(d.type); else decors.set(k, [d.type]);
     }
-    const murs = new Set((carte.murs ?? []).map(m => `${m.q},${m.r},${m.cote}`));
-
     return geo.map(g => {
       const cle = `${g.q},${g.r}`;
       const pion = pions.get(cle) ?? null;
       const types = decors.get(cle) ?? [];
-      const mursActifs = g.cotes.map(c => murs.has(`${g.q},${g.r},${c.cote}`));
-      const signature = `${filtres ? 1 : 0}|${pion}|${types.join('+')}|${mursActifs.map(m => (m ? 1 : 0)).join('')}`;
+      const signature = `${pion}|${types.join('+')}`;
 
       const enCache = this.cacheCases.get(cle);
       if (enCache && enCache.signature === signature) return enCache.valeur;
@@ -188,13 +183,148 @@ export class AdminCarteComponent {
         pion: pion ? this.carteService.placerPion(g.x, g.y, TAILLE_HEX, types.some(t => !estTerrain(t))) : null,
         decorSvg: dessin ? this.sanitizer.bypassSecurityTrustHtml(dessin.svg) : null,
         types,
-        label: dessin?.label ?? null,
-        cotesMurs: g.cotes.map((c, i) => ({ ...c, actif: mursActifs[i] }))
+        label: dessin?.label ?? null
       };
       this.cacheCases.set(cle, { signature, valeur });
       return valeur;
     });
   });
+
+  // ───────────── Murs : sélection d'un bord au pointeur, tracé en glissant ─────────────
+
+  /** Identité unique d'un bord : un mur noté depuis la case A ou depuis sa voisine B est le même mur. */
+  private cleArete(q: number, r: number, cote: number): string {
+    const d = DIRECTIONS[cote];
+    const q2 = q + d.q;
+    const r2 = r + d.r;
+    return q < q2 || (q === q2 && r <= r2) ? `${q},${r},${cote}` : `${q2},${r2},${OPPOSES[cote]}`;
+  }
+
+  /** Bords portant un mur (clés uniques). */
+  private readonly mursActifs = computed(() =>
+    new Set((this.carteEditee()?.murs ?? []).map(m => this.cleArete(m.q, m.r, m.cote)))
+  );
+
+  /** Tous les murs en UN seul tracé SVG (au lieu d'un élément par mur). */
+  readonly cheminMurs = computed(() => {
+    const carte = this.carteEditee();
+    if (!carte) return '';
+    const { offsetX, offsetY } = this.dimensionsSvg();
+    const vus = new Set<string>();
+    let d = '';
+    for (const m of carte.murs ?? []) {
+      const cle = this.cleArete(m.q, m.r, m.cote);
+      if (vus.has(cle)) continue;
+      vus.add(cle);
+      const { x, y } = this.carteService.axialVersPixel(m.q, m.r, TAILLE_HEX);
+      const s = this.carteService.segmentCote(x + offsetX, y + offsetY, TAILLE_HEX, m.cote);
+      d += `M${s.x1.toFixed(1)} ${s.y1.toFixed(1)}L${s.x2.toFixed(1)} ${s.y2.toFixed(1)}`;
+    }
+    return d;
+  });
+
+  /** Bord sous le pointeur (aperçu avant de cliquer). */
+  readonly areteSurvol = signal<{ x1: number; y1: number; x2: number; y2: number; actif: boolean } | null>(null);
+
+  /** Tracé en cours (bouton enfoncé) : pose ou retire, selon l'état du premier bord touché. */
+  private traceMur: { mode: 'poser' | 'retirer'; vus: Set<string> } | null = null;
+
+  /**
+   * Trouve le bord le plus proche du pointeur, par le calcul (aucun élément par bord : une carte de
+   * rayon 15 en aurait 4 000). Pointeur -> viewBox -> case (arrondi cubique) -> bord le plus proche.
+   */
+  private areteSousPointeur(ev: PointerEvent): AretePointee | null {
+    const carte = this.carteEditee();
+    const svg = ev.currentTarget as SVGSVGElement | null;
+    if (!carte || !svg) return null;
+    const rect = svg.getBoundingClientRect();
+    if (rect.width === 0) return null;
+
+    const { largeur, offsetX, offsetY } = this.dimensionsSvg();
+    const echelle = largeur / rect.width;
+    const px = (ev.clientX - rect.left) * echelle;
+    const py = (ev.clientY - rect.top) * echelle;
+
+    const x = px - offsetX;
+    const y = py - offsetY;
+    const qf = (2 / 3) * x / TAILLE_HEX;
+    const rf = y / (TAILLE_HEX * RACINE_3) - qf / 2;
+    const sf = -qf - rf;
+    let q = Math.round(qf);
+    let r = Math.round(rf);
+    const s = Math.round(sf);
+    const dq = Math.abs(q - qf);
+    const dr = Math.abs(r - rf);
+    const ds = Math.abs(s - sf);
+    if (dq > dr && dq > ds) q = -r - s;
+    else if (dr > ds) r = -q - s;
+
+    if (!this.carteService.estDansLaGrille(q, r, carte.rayon)) return null;
+
+    const c = this.carteService.axialVersPixel(q, r, TAILLE_HEX);
+    let meilleure: AretePointee | null = null;
+    let distanceMin = TAILLE_HEX * 0.45; // zone morte au centre de la case : pas de mur posé par accident
+    for (const cote of this.carteService.tousLesCotes(c.x + offsetX, c.y + offsetY, TAILLE_HEX)) {
+      const dist = distanceSegment(px, py, cote.x1, cote.y1, cote.x2, cote.y2);
+      if (dist < distanceMin) {
+        distanceMin = dist;
+        meilleure = { q, r, cote: cote.cote, cle: this.cleArete(q, r, cote.cote), x1: cote.x1, y1: cote.y1, x2: cote.x2, y2: cote.y2 };
+      }
+    }
+    return meilleure;
+  }
+
+  onPointerDownCarte(ev: PointerEvent): void {
+    if (!this.modeMur() || ev.button !== 0) return;
+    const arete = this.areteSousPointeur(ev);
+    if (!arete) return;
+
+    (ev.currentTarget as Element).setPointerCapture(ev.pointerId); // le tracé continue même hors de la carte
+    ev.preventDefault();
+    this.traceMur = { mode: this.mursActifs().has(arete.cle) ? 'retirer' : 'poser', vus: new Set() };
+    this.appliquerMur(arete);
+  }
+
+  onPointerMoveCarte(ev: PointerEvent): void {
+    if (!this.modeMur()) return;
+    const arete = this.areteSousPointeur(ev);
+    const survol = this.areteSurvol();
+    if (!arete) {
+      if (survol) this.areteSurvol.set(null);
+    } else {
+      const actif = this.mursActifs().has(arete.cle);
+      if (!survol || survol.x1 !== arete.x1 || survol.y1 !== arete.y1 || survol.x2 !== arete.x2 || survol.y2 !== arete.y2 || survol.actif !== actif) {
+        this.areteSurvol.set({ x1: arete.x1, y1: arete.y1, x2: arete.x2, y2: arete.y2, actif });
+      }
+      if (this.traceMur) this.appliquerMur(arete);
+    }
+  }
+
+  onPointerFinCarte(): void {
+    this.traceMur = null;
+  }
+
+  onPointerSortieCarte(): void {
+    if (!this.traceMur) this.areteSurvol.set(null);
+  }
+
+  /** Pose ou retire le mur sur ce bord, une seule fois par bord pendant un même tracé. */
+  private appliquerMur(arete: AretePointee): void {
+    const trace = this.traceMur;
+    const carte = this.carteEditee();
+    if (!trace || !carte || trace.vus.has(arete.cle)) return;
+    trace.vus.add(arete.cle);
+
+    const actif = this.mursActifs().has(arete.cle);
+    if (trace.mode === 'poser' && !actif) {
+      this.carteService.mjToggleMur(carte.id, arete.q, arete.r, arete.cote);
+    } else if (trace.mode === 'retirer' && actif) {
+      // Le mur peut être noté des deux côtés : on retire chaque notation.
+      for (const m of carte.murs ?? []) {
+        if (this.cleArete(m.q, m.r, m.cote) === arete.cle) this.carteService.mjToggleMur(carte.id, m.q, m.r, m.cote);
+      }
+    }
+  }
 
   getNomAffiche(nomPersonnage: string | null): string {
     if (!nomPersonnage) return '';
@@ -291,14 +421,8 @@ export class AdminCarteComponent {
   toggleModeMur(): void {
     this.modeMur.set(!this.modeMur());
     this.pionSelectionne.set(null);
-  }
-
-  /** Clic sur une poignée de bord : pose ou retire un mur sur ce côté. */
-  onClickCote(event: Event, c: CaseAffichee, cote: number): void {
-    event.stopPropagation();
-    const carte = this.carteEditee();
-    if (!carte || !this.modeMur()) return;
-    this.carteService.mjToggleMur(carte.id, c.q, c.r, cote);
+    this.areteSurvol.set(null);
+    this.traceMur = null;
   }
 
   annulerSelection(): void {

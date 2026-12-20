@@ -604,6 +604,55 @@ export const TYPES_DECOR: TypeDecor[] = [
   },
 
   // ═══════════════════════════════════════════
+  // SOLS D'INTÉRIEUR
+  // ═══════════════════════════════════════════
+
+  {
+    id: 'parquet',
+    label: 'Parquet',
+    labelTerrain: 'Parquet',
+    categorie: 'terrain',
+    couleur: '#b98a58',
+    rendu: (cx, cy, e, q = 0, r = 0) => {
+      const rnd = alea(q, r, 11);
+      let d = '';
+      // lames horizontales + joints décalés
+      for (let k = -3; k <= 3; k++) {
+        const y = cy + k * e * 0.34;
+        const demi = Math.min(e * 1.45, e * 0.95 + (3 - Math.abs(k)) * e * 0.25);
+        d += `<line x1="${f(cx - demi)}" y1="${f(y)}" x2="${f(cx + demi)}" y2="${f(y)}" stroke="#7a5230" stroke-opacity="0.55" stroke-width="0.9"/>`;
+        const joint = cx + (rnd() - 0.5) * e * 1.2;
+        d += `<line x1="${f(joint)}" y1="${f(y)}" x2="${f(joint)}" y2="${f(y + e * 0.34)}" stroke="#7a5230" stroke-opacity="0.4" stroke-width="0.8"/>`;
+      }
+      return lavis(cx, cy, e, rnd, '#c79c68', '#dcb888') + details(d);
+    }
+  },
+
+  {
+    id: 'carrelage',
+    label: 'Carrelage',
+    labelTerrain: 'Carrelage',
+    categorie: 'terrain',
+    couleur: '#cfc9bb',
+    rendu: (cx, cy, e, q = 0, r = 0) => {
+      const rnd = alea(q, r, 12);
+      let d = '';
+      const pas = e * 0.55;
+      for (let k = -2; k <= 2; k++) {
+        d += `<line x1="${f(cx - e * 1.0)}" y1="${f(cy + k * pas)}" x2="${f(cx + e * 1.0)}" y2="${f(cy + k * pas)}" stroke="#8d877a" stroke-opacity="0.6" stroke-width="0.9"/>`;
+        d += `<line x1="${f(cx + k * pas)}" y1="${f(cy - e * 0.85)}" x2="${f(cx + k * pas)}" y2="${f(cy + e * 0.85)}" stroke="#8d877a" stroke-opacity="0.6" stroke-width="0.9"/>`;
+      }
+      // quelques dalles plus sombres, un damier irrégulier
+      for (let i = 0; i < 4; i++) {
+        const kx = Math.floor(rnd() * 4) - 2;
+        const ky = Math.floor(rnd() * 4) - 2;
+        d += `<rect x="${f(cx + kx * pas)}" y="${f(cy + ky * pas)}" width="${f(pas)}" height="${f(pas)}" fill="#8d877a" opacity="0.22"/>`;
+      }
+      return lavis(cx, cy, e, rnd, '#dcd7ca', '#efebe0') + details(d);
+    }
+  },
+
+  // ═══════════════════════════════════════════
   // STRUCTURES — éléments construits
   // ═══════════════════════════════════════════
 
@@ -888,6 +937,163 @@ export const TYPES_DECOR: TypeDecor[] = [
       <line x1="${cx - e * 0.1}" y1="${cy - e * 0.3}" x2="${cx + e * 0.4}" y2="${cy + e * 0.1}" stroke="#a67246" stroke-width="${e * 0.09}" stroke-linecap="round" />
       <polygon points="${cx - e * 0.3},${cy - e * 0.05} ${cx - e * 0.1},${cy - e * 0.1} ${cx - e * 0.2},${cy + e * 0.1}" fill="#704323" />
       <line x1="${cx - e * 0.05}" y1="${cy + e * 0.35}" x2="${cx + e * 0.35}" y2="${cy - e * 0.05}" stroke="#7a4a28" stroke-width="${e * 0.07}" stroke-linecap="round"/>
+    `, sur)
+  },
+
+  // ═══════════════════════════════════════════
+  // MOBILIER D'INTÉRIEUR (manoir, maison…)
+  // ═══════════════════════════════════════════
+
+  {
+    id: 'lit',
+    label: 'Lit',
+    categorie: 'structure',
+    couleur: '#6f8fa8',
+    rendu: (cx, cy, e, q = 0, r = 0, sur = false) => surPapier(cx, cy, e, q, r, `
+      ${ombre(cx, cy + e * 0.52, e * 0.5, e * 0.09)}
+      <rect x="${f(cx - e * 0.4)}" y="${f(cy - e * 0.5)}" width="${f(e * 0.8)}" height="${f(e * 1.0)}" rx="${f(e * 0.06)}" fill="#7a5a32" stroke="${ENCRE}" stroke-width="1.2"/>
+      <rect x="${f(cx - e * 0.33)}" y="${f(cy - e * 0.42)}" width="${f(e * 0.66)}" height="${f(e * 0.86)}" rx="${f(e * 0.04)}" fill="#ece5d2"/>
+      <rect x="${f(cx - e * 0.28)}" y="${f(cy - e * 0.38)}" width="${f(e * 0.24)}" height="${f(e * 0.2)}" rx="${f(e * 0.05)}" fill="#fbf7ea" stroke="${ENCRE}" stroke-opacity="0.5" stroke-width="0.7"/>
+      <rect x="${f(cx + e * 0.04)}" y="${f(cy - e * 0.38)}" width="${f(e * 0.24)}" height="${f(e * 0.2)}" rx="${f(e * 0.05)}" fill="#fbf7ea" stroke="${ENCRE}" stroke-opacity="0.5" stroke-width="0.7"/>
+      <rect x="${f(cx - e * 0.33)}" y="${f(cy - e * 0.08)}" width="${f(e * 0.66)}" height="${f(e * 0.52)}" fill="#6f8fa8" stroke="${ENCRE}" stroke-opacity="0.6" stroke-width="0.8"/>
+      <line x1="${f(cx - e * 0.33)}" y1="${f(cy + e * 0.06)}" x2="${f(cx + e * 0.33)}" y2="${f(cy + e * 0.06)}" stroke="#f1ead6" stroke-width="1.2"/>
+    `, sur)
+  },
+
+  {
+    id: 'escalier',
+    label: 'Escalier',
+    categorie: 'structure',
+    couleur: '#b09a74',
+    rendu: (cx, cy, e, q = 0, r = 0, sur = false) => {
+      let marches = '';
+      for (let i = 0; i < 6; i++) {
+        marches += `<rect x="${f(cx - e * 0.36)}" y="${f(cy - e * 0.5 + i * e * 0.17)}" width="${f(e * 0.72)}" height="${f(e * 0.17)}" fill="${i % 2 ? '#c4b08a' : '#d6c5a2'}" stroke="${ENCRE}" stroke-opacity="0.75" stroke-width="0.9"/>`;
+      }
+      return surPapier(cx, cy, e, q, r, `
+      ${ombre(cx, cy + e * 0.55, e * 0.5, e * 0.08)}
+      <rect x="${f(cx - e * 0.44)}" y="${f(cy - e * 0.54)}" width="${f(e * 0.08)}" height="${f(e * 1.08)}" fill="#7a5a32" stroke="${ENCRE}" stroke-width="0.8"/>
+      <rect x="${f(cx + e * 0.36)}" y="${f(cy - e * 0.54)}" width="${f(e * 0.08)}" height="${f(e * 1.08)}" fill="#7a5a32" stroke="${ENCRE}" stroke-width="0.8"/>
+      ${marches}
+      <path d="M${f(cx)} ${f(cy + e * 0.3)} V${f(cy - e * 0.3)} M${f(cx - e * 0.13)} ${f(cy - e * 0.16)} L${f(cx)} ${f(cy - e * 0.32)} L${f(cx + e * 0.13)} ${f(cy - e * 0.16)}" stroke="${ENCRE}" stroke-opacity="0.7" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    `, sur);
+    }
+  },
+
+  {
+    id: 'cheminee',
+    label: 'Cheminée',
+    categorie: 'structure',
+    couleur: '#8c8478',
+    rendu: (cx, cy, e, q = 0, r = 0, sur = false) => surPapier(cx, cy, e, q, r, `
+      ${ombre(cx, cy + e * 0.52, e * 0.58, e * 0.09)}
+      <rect x="${f(cx - e * 0.52)}" y="${f(cy - e * 0.46)}" width="${f(e * 1.04)}" height="${f(e * 0.98)}" fill="#a39b8d" stroke="${ENCRE}" stroke-width="1.3"/>
+      <rect x="${f(cx - e * 0.58)}" y="${f(cy - e * 0.54)}" width="${f(e * 1.16)}" height="${f(e * 0.12)}" fill="#7b7366" stroke="${ENCRE}" stroke-width="1"/>
+      <rect x="${f(cx - e * 0.32)}" y="${f(cy - e * 0.28)}" width="${f(e * 0.64)}" height="${f(e * 0.66)}" fill="#2b1d14" stroke="${ENCRE}" stroke-width="1"/>
+      <path d="M${f(cx)} ${f(cy + e * 0.36)} C${f(cx - e * 0.2)} ${f(cy + e * 0.3)} ${f(cx - e * 0.18)} ${f(cy + e * 0.08)} ${f(cx - e * 0.06)} ${f(cy - e * 0.02)} C${f(cx - e * 0.04)} ${f(cy + e * 0.1)} ${f(cx + e * 0.04)} ${f(cy + e * 0.04)} ${f(cx + e * 0.02)} ${f(cy - e * 0.12)} C${f(cx + e * 0.2)} ${f(cy)} ${f(cx + e * 0.24)} ${f(cy + e * 0.3)} ${f(cx)} ${f(cy + e * 0.36)}Z" fill="#e8872f" stroke="#8a3010" stroke-width="0.8"/>
+      <path d="M${f(cx)} ${f(cy + e * 0.34)} C${f(cx - e * 0.08)} ${f(cy + e * 0.28)} ${f(cx - e * 0.06)} ${f(cy + e * 0.16)} ${f(cx)} ${f(cy + e * 0.1)} C${f(cx + e * 0.08)} ${f(cy + e * 0.18)} ${f(cx + e * 0.08)} ${f(cy + e * 0.28)} ${f(cx)} ${f(cy + e * 0.34)}Z" fill="#f6c24a"/>
+    `, sur)
+  },
+
+  {
+    id: 'bibliotheque',
+    label: 'Bibliothèque',
+    categorie: 'structure',
+    couleur: '#7a5230',
+    rendu: (cx, cy, e, q = 0, r = 0, sur = false) => {
+      const couleurs = ['#8c3b3b', '#3f5f7a', '#4c7a4f', '#a8843a', '#5b4a6b', '#7a3f2e'];
+      const rnd = alea(q, r, 13);
+      let livres = '';
+      for (let rangee = 0; rangee < 3; rangee++) {
+        let x = cx - e * 0.42;
+        const y = cy - e * 0.42 + rangee * e * 0.3;
+        while (x < cx + e * 0.36) {
+          const w = e * entre(rnd, 0.07, 0.13);
+          const h = e * entre(rnd, 0.17, 0.25);
+          livres += `<rect x="${f(x)}" y="${f(y + e * 0.25 - h)}" width="${f(w)}" height="${f(h)}" fill="${choisir(rnd, couleurs)}" stroke="${ENCRE}" stroke-opacity="0.6" stroke-width="0.5"/>`;
+          x += w + e * 0.01;
+        }
+      }
+      return surPapier(cx, cy, e, q, r, `
+      ${ombre(cx, cy + e * 0.5, e * 0.58, e * 0.09)}
+      <rect x="${f(cx - e * 0.5)}" y="${f(cy - e * 0.48)}" width="${f(e * 1.0)}" height="${f(e * 0.98)}" fill="#7a5230" stroke="${ENCRE}" stroke-width="1.3"/>
+      <rect x="${f(cx - e * 0.44)}" y="${f(cy - e * 0.42)}" width="${f(e * 0.88)}" height="${f(e * 0.86)}" fill="#4b3320"/>
+      ${livres}
+      <line x1="${f(cx - e * 0.44)}" y1="${f(cy - e * 0.17)}" x2="${f(cx + e * 0.44)}" y2="${f(cy - e * 0.17)}" stroke="#7a5230" stroke-width="2"/>
+      <line x1="${f(cx - e * 0.44)}" y1="${f(cy + e * 0.13)}" x2="${f(cx + e * 0.44)}" y2="${f(cy + e * 0.13)}" stroke="#7a5230" stroke-width="2"/>
+    `, sur);
+    }
+  },
+
+  {
+    id: 'armoire',
+    label: 'Armoire',
+    categorie: 'structure',
+    couleur: '#8a6238',
+    rendu: (cx, cy, e, q = 0, r = 0, sur = false) => surPapier(cx, cy, e, q, r, `
+      ${ombre(cx, cy + e * 0.55, e * 0.45, e * 0.08)}
+      <rect x="${f(cx - e * 0.36)}" y="${f(cy - e * 0.52)}" width="${f(e * 0.72)}" height="${f(e * 1.06)}" fill="#8a6238" stroke="${ENCRE}" stroke-width="1.3"/>
+      <rect x="${f(cx - e * 0.42)}" y="${f(cy - e * 0.58)}" width="${f(e * 0.84)}" height="${f(e * 0.1)}" fill="#6d4a28" stroke="${ENCRE}" stroke-width="1"/>
+      <rect x="${f(cx - e * 0.3)}" y="${f(cy - e * 0.42)}" width="${f(e * 0.27)}" height="${f(e * 0.86)}" fill="#a07444" stroke="${ENCRE}" stroke-opacity="0.7" stroke-width="0.8"/>
+      <rect x="${f(cx + e * 0.03)}" y="${f(cy - e * 0.42)}" width="${f(e * 0.27)}" height="${f(e * 0.86)}" fill="#a07444" stroke="${ENCRE}" stroke-opacity="0.7" stroke-width="0.8"/>
+      <circle cx="${f(cx - e * 0.07)}" cy="${f(cy + e * 0.02)}" r="${f(e * 0.04)}" fill="#d4af37"/>
+      <circle cx="${f(cx + e * 0.07)}" cy="${f(cy + e * 0.02)}" r="${f(e * 0.04)}" fill="#d4af37"/>
+    `, sur)
+  },
+
+  {
+    id: 'fauteuil',
+    label: 'Fauteuil / Canapé',
+    categorie: 'structure',
+    couleur: '#8c3b3b',
+    rendu: (cx, cy, e, q = 0, r = 0, sur = false) => surPapier(cx, cy, e, q, r, `
+      ${ombre(cx, cy + e * 0.5, e * 0.5, e * 0.09)}
+      <rect x="${f(cx - e * 0.42)}" y="${f(cy - e * 0.42)}" width="${f(e * 0.84)}" height="${f(e * 0.3)}" rx="${f(e * 0.1)}" fill="#7a2f2f" stroke="${ENCRE}" stroke-width="1.2"/>
+      <rect x="${f(cx - e * 0.42)}" y="${f(cy - e * 0.2)}" width="${f(e * 0.16)}" height="${f(e * 0.6)}" rx="${f(e * 0.06)}" fill="#8c3b3b" stroke="${ENCRE}" stroke-width="1.2"/>
+      <rect x="${f(cx + e * 0.26)}" y="${f(cy - e * 0.2)}" width="${f(e * 0.16)}" height="${f(e * 0.6)}" rx="${f(e * 0.06)}" fill="#8c3b3b" stroke="${ENCRE}" stroke-width="1.2"/>
+      <rect x="${f(cx - e * 0.26)}" y="${f(cy - e * 0.12)}" width="${f(e * 0.52)}" height="${f(e * 0.5)}" rx="${f(e * 0.06)}" fill="#a04848" stroke="${ENCRE}" stroke-width="1"/>
+    `, sur)
+  },
+
+  {
+    id: 'tapis',
+    label: 'Tapis',
+    categorie: 'objet',
+    couleur: '#8c3b3b',
+    rendu: (cx, cy, e, q = 0, r = 0, sur = false) => surPapier(cx, cy, e, q, r, `
+      <rect x="${f(cx - e * 0.55)}" y="${f(cy - e * 0.38)}" width="${f(e * 1.1)}" height="${f(e * 0.76)}" rx="${f(e * 0.05)}" fill="#8c3b3b" stroke="${ENCRE}" stroke-opacity="0.8" stroke-width="1"/>
+      <rect x="${f(cx - e * 0.46)}" y="${f(cy - e * 0.29)}" width="${f(e * 0.92)}" height="${f(e * 0.58)}" fill="none" stroke="#d9b45a" stroke-width="1.4"/>
+      <polygon points="${f(cx)},${f(cy - e * 0.2)} ${f(cx + e * 0.26)},${f(cy)} ${f(cx)},${f(cy + e * 0.2)} ${f(cx - e * 0.26)},${f(cy)}" fill="#d9b45a" opacity="0.85" stroke="${ENCRE}" stroke-opacity="0.6" stroke-width="0.7"/>
+      <circle cx="${f(cx)}" cy="${f(cy)}" r="${f(e * 0.07)}" fill="#8c3b3b"/>
+    `, sur)
+  },
+
+  {
+    id: 'tableau',
+    label: 'Tableau',
+    categorie: 'objet',
+    couleur: '#b8923a',
+    rendu: (cx, cy, e, q = 0, r = 0, sur = false) => surPapier(cx, cy, e, q, r, `
+      ${ombre(cx + e * 0.05, cy + e * 0.5, e * 0.45, e * 0.07)}
+      <rect x="${f(cx - e * 0.42)}" y="${f(cy - e * 0.46)}" width="${f(e * 0.84)}" height="${f(e * 0.92)}" fill="#b8923a" stroke="${ENCRE}" stroke-width="1.3"/>
+      <rect x="${f(cx - e * 0.33)}" y="${f(cy - e * 0.37)}" width="${f(e * 0.66)}" height="${f(e * 0.74)}" fill="#7f9c94" stroke="${ENCRE}" stroke-opacity="0.7" stroke-width="0.8"/>
+      <polygon points="${f(cx - e * 0.33)},${f(cy + e * 0.37)} ${f(cx - e * 0.08)},${f(cy - e * 0.05)} ${f(cx + e * 0.1)},${f(cy + e * 0.2)} ${f(cx + e * 0.2)},${f(cy + e * 0.05)} ${f(cx + e * 0.33)},${f(cy + e * 0.37)}" fill="#4f6b58"/>
+      <circle cx="${f(cx + e * 0.14)}" cy="${f(cy - e * 0.17)}" r="${f(e * 0.07)}" fill="#f1d98a"/>
+    `, sur)
+  },
+
+  {
+    id: 'fenetre',
+    label: 'Fenêtre',
+    categorie: 'objet',
+    couleur: '#9ec4d4',
+    rendu: (cx, cy, e, q = 0, r = 0, sur = false) => surPapier(cx, cy, e, q, r, `
+      ${ombre(cx, cy + e * 0.54, e * 0.45, e * 0.07)}
+      <rect x="${f(cx - e * 0.38)}" y="${f(cy - e * 0.5)}" width="${f(e * 0.76)}" height="${f(e * 1.0)}" fill="#cfe3ea" stroke="${ENCRE}" stroke-width="1.4"/>
+      <line x1="${f(cx)}" y1="${f(cy - e * 0.5)}" x2="${f(cx)}" y2="${f(cy + e * 0.5)}" stroke="${ENCRE}" stroke-width="1.2"/>
+      <line x1="${f(cx - e * 0.38)}" y1="${f(cy)}" x2="${f(cx + e * 0.38)}" y2="${f(cy)}" stroke="${ENCRE}" stroke-width="1.2"/>
+      <path d="M${f(cx - e * 0.4)} ${f(cy - e * 0.5)} Q${f(cx - e * 0.2)} ${f(cy)} ${f(cx - e * 0.4)} ${f(cy + e * 0.5)}Z" fill="#9b4a4a" stroke="${ENCRE}" stroke-opacity="0.7" stroke-width="0.8"/>
+      <path d="M${f(cx + e * 0.4)} ${f(cy - e * 0.5)} Q${f(cx + e * 0.2)} ${f(cy)} ${f(cx + e * 0.4)} ${f(cy + e * 0.5)}Z" fill="#9b4a4a" stroke="${ENCRE}" stroke-opacity="0.7" stroke-width="0.8"/>
     `, sur)
   },
 ];
