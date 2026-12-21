@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { CarteService, Carte } from '../service/carteService';
 import { PersonnageService } from '../service/personnageService';
-import { TYPES_DECOR, LABELS_CATEGORIES, CategorieDecor, MAX_OBJETS_PAR_CASE, calquesCarte, estTerrain, rendreCaseDecor } from '../service/decorsService';
+import { TYPES_DECOR, LABELS_CATEGORIES, CategorieDecor, MAX_OBJETS_PAR_CASE, calquesCarte, estTerrain, rendreCaseDecor, rendreMurs, SegmentMur, TYPES_MUR } from '../service/decorsService';
 
 const TAILLE_HEX = 36;
 
@@ -78,6 +78,15 @@ export class AdminCarteComponent {
 
   // Mode "pose de murs" activé indépendamment (les deux peuvent être actifs, le mur a priorité sur clic de bord)
   readonly modeMur = signal<boolean>(false);
+
+  /** Types de bord proposés en mode Murs (mur, porte, fenêtre, tableau…) et pinceau choisi. */
+  readonly typesMur = TYPES_MUR;
+  readonly murSelectionne = signal<string>('mur');
+
+  choisirTypeMur(id: string): void {
+    this.murSelectionne.set(id);
+    this.areteSurvol.set(null);
+  }
 
   // Peinture au survol : quand elle est activée, passer la souris sur une case applique le pinceau
   // (ou la gomme) sans cliquer. Désactivée, la peinture reste au clic.
@@ -200,30 +209,31 @@ export class AdminCarteComponent {
     return q < q2 || (q === q2 && r <= r2) ? `${q},${r},${cote}` : `${q2},${r2},${OPPOSES[cote]}`;
   }
 
-  /** Bords portant un mur (clés uniques). */
-  private readonly mursActifs = computed(() =>
-    new Set((this.carteEditee()?.murs ?? []).map(m => this.cleArete(m.q, m.r, m.cote)))
-  );
+  /** Bords posés : clé unique du bord -> type ('mur' par défaut). */
+  private readonly mursActifs = computed(() => {
+    const m = new Map<string, string>();
+    for (const mur of this.carteEditee()?.murs ?? []) m.set(this.cleArete(mur.q, mur.r, mur.cote), mur.type ?? 'mur');
+    return m;
+  });
 
-  /** Tous les murs en UN seul tracé SVG (au lieu d'un élément par mur). */
-  readonly cheminMurs = computed(() => {
+  /** Tous les bords typés (murs, portes, fenêtres, tableaux) en un seul bloc SVG. */
+  readonly mursSvg = computed<SafeHtml>(() => {
     const carte = this.carteEditee();
     if (!carte) return '';
     const { offsetX, offsetY } = this.dimensionsSvg();
     const vus = new Set<string>();
-    let d = '';
+    const segments: SegmentMur[] = [];
     for (const m of carte.murs ?? []) {
-      const cle = this.cleArete(m.q, m.r, m.cote);
-      if (vus.has(cle)) continue;
-      vus.add(cle);
+      const k = this.cleArete(m.q, m.r, m.cote);
+      if (vus.has(k)) continue;
+      vus.add(k);
       const { x, y } = this.carteService.axialVersPixel(m.q, m.r, TAILLE_HEX);
-      const s = this.carteService.segmentCote(x + offsetX, y + offsetY, TAILLE_HEX, m.cote);
-      d += `M${s.x1.toFixed(1)} ${s.y1.toFixed(1)}L${s.x2.toFixed(1)} ${s.y2.toFixed(1)}`;
+      segments.push({ ...this.carteService.segmentCote(x + offsetX, y + offsetY, TAILLE_HEX, m.cote), type: m.type });
     }
-    return d;
+    return this.sanitizer.bypassSecurityTrustHtml(rendreMurs(segments));
   });
 
-  /** Bord sous le pointeur (aperçu avant de cliquer). */
+  /** Bord sous le pointeur (aperçu avant de cliquer). actif = ce bord porte déjà le type choisi (il sera retiré). */
   readonly areteSurvol = signal<{ x1: number; y1: number; x2: number; y2: number; actif: boolean } | null>(null);
 
   /** Tracé en cours (bouton enfoncé) : pose ou retire, selon l'état du premier bord touché. */
@@ -281,7 +291,8 @@ export class AdminCarteComponent {
 
     (ev.currentTarget as Element).setPointerCapture(ev.pointerId); // le tracé continue même hors de la carte
     ev.preventDefault();
-    this.traceMur = { mode: this.mursActifs().has(arete.cle) ? 'retirer' : 'poser', vus: new Set() };
+    // Même type déjà posé : le glissé retire. Sinon (vide ou autre type) : il pose / remplace.
+    this.traceMur = { mode: this.mursActifs().get(arete.cle) === this.murSelectionne() ? 'retirer' : 'poser', vus: new Set() };
     this.appliquerMur(arete);
   }
 
@@ -292,7 +303,7 @@ export class AdminCarteComponent {
     if (!arete) {
       if (survol) this.areteSurvol.set(null);
     } else {
-      const actif = this.mursActifs().has(arete.cle);
+      const actif = this.mursActifs().get(arete.cle) === this.murSelectionne();
       if (!survol || survol.x1 !== arete.x1 || survol.y1 !== arete.y1 || survol.x2 !== arete.x2 || survol.y2 !== arete.y2 || survol.actif !== actif) {
         this.areteSurvol.set({ x1: arete.x1, y1: arete.y1, x2: arete.x2, y2: arete.y2, actif });
       }
@@ -315,14 +326,13 @@ export class AdminCarteComponent {
     if (!trace || !carte || trace.vus.has(arete.cle)) return;
     trace.vus.add(arete.cle);
 
-    const actif = this.mursActifs().has(arete.cle);
-    if (trace.mode === 'poser' && !actif) {
-      this.carteService.mjToggleMur(carte.id, arete.q, arete.r, arete.cote);
-    } else if (trace.mode === 'retirer' && actif) {
-      // Le mur peut être noté des deux côtés : on retire chaque notation.
-      for (const m of carte.murs ?? []) {
-        if (this.cleArete(m.q, m.r, m.cote) === arete.cle) this.carteService.mjToggleMur(carte.id, m.q, m.r, m.cote);
-      }
+    const existant = this.mursActifs().get(arete.cle);
+    const pinceau = this.murSelectionne();
+    if (trace.mode === 'poser') {
+      if (existant !== pinceau) this.carteService.mjPoserMur(carte.id, arete.q, arete.r, arete.cote, pinceau);
+    } else if (existant !== undefined) {
+      // Le serveur retire le bord quelle que soit la case voisine qui le porte.
+      this.carteService.mjRetirerMur(carte.id, arete.q, arete.r, arete.cote);
     }
   }
 

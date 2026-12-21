@@ -36,9 +36,13 @@ function getDirectionVers(q1, r1, q2, r2) {
     return getVoisins(q1, r1).findIndex(v => v.q === q2 && v.r === r2);
 }
 
+/** Types de bord qui laissent passer les pions (une porte ouverte). Les autres (mur, fenêtre, porte fermée, tableau) bloquent. */
+const BORDS_FRANCHISSABLES = new Set(['porte']);
+
 /**
  * Vérifie si un mur bloque le passage entre deux cases adjacentes,
  * qu'il ait été posé du côté de l'une ou de l'autre case (mur "miroir").
+ * Un bord sans type est un mur ; une porte ouverte ne bloque pas.
  */
 function existeMurEntre(carte, q1, r1, q2, r2) {
     const murs = carte.murs || [];
@@ -46,8 +50,9 @@ function existeMurEntre(carte, q1, r1, q2, r2) {
     if (direction === -1) return false; // pas adjacentes
 
     const directionOpposee = OPPOSES[direction];
-    const murCoteA = murs.some(m => m.q === q1 && m.r === r1 && m.cote === direction);
-    const murCoteB = murs.some(m => m.q === q2 && m.r === r2 && m.cote === directionOpposee);
+    const bloque = m => !BORDS_FRANCHISSABLES.has(m.type || 'mur');
+    const murCoteA = murs.some(m => m.q === q1 && m.r === r1 && m.cote === direction && bloque(m));
+    const murCoteB = murs.some(m => m.q === q2 && m.r === r2 && m.cote === directionOpposee && bloque(m));
 
     return murCoteA || murCoteB;
 }

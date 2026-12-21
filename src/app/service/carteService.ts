@@ -22,6 +22,8 @@ export interface Mur {
   r: number;
   /** Côté de l'hexagone (0 à 5), dans le même ordre que DIRECTIONS. */
   cote: number;
+  /** Type de bord : 'mur' (défaut), 'porte', 'porte_fermee', 'fenetre', 'tableau'. */
+  type?: string;
 }
 
 export interface Carte {
@@ -115,7 +117,8 @@ export class CarteService {
    * identique à celle du serveur, pour anticiper visuellement le blocage.
    */
   existeMurEntre(carte: Carte, q1: number, r1: number, q2: number, r2: number): boolean {
-    const murs = carte.murs ?? [];
+    // Une porte ouverte ne bloque pas le passage.
+    const murs = (carte.murs ?? []).filter(m => (m.type ?? 'mur') !== 'porte');
     const direction = this.getDirectionVers(q1, r1, q2, r2);
     if (direction === -1) return false;
 
@@ -310,6 +313,16 @@ export class CarteService {
   /** Bascule la présence d'un mur sur un côté donné (0-5) d'une case. */
   mjToggleMur(carteId: number, q: number, r: number, cote: number): void {
     this.envoyer({ type: 'MJ_TOGGLE_MUR_COMMAND', carteId, q, r, cote });
+  }
+
+  /** Pose (ou remplace) un bord typé sur un côté : mur, porte, porte_fermee, fenetre, tableau. */
+  mjPoserMur(carteId: number, q: number, r: number, cote: number, murType: string): void {
+    this.envoyer({ type: 'MJ_POSER_MUR_COMMAND', carteId, q, r, cote, murType });
+  }
+
+  /** Retire le bord posé sur un côté (quelle que soit la case voisine qui le porte). */
+  mjRetirerMur(carteId: number, q: number, r: number, cote: number): void {
+    this.envoyer({ type: 'MJ_RETIRER_MUR_COMMAND', carteId, q, r, cote });
   }
 
   private envoyer(payload: any): void {

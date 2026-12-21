@@ -13,6 +13,13 @@ const TERRAINS = new Set([
 ]);
 const MAX_OBJETS_PAR_CASE = 4;
 
+/**
+ * Types de bord (côté d'hexagone) : un mur simple, ou un mur percé/orné. Les bords « franchissables »
+ * (porte ouverte) laissent passer les pions : voir hexGeometry.js. Sans type = mur (anciennes cartes).
+ * À garder synchronisé avec TYPES_MUR de decorsService.ts (Angular).
+ */
+const TYPES_MUR = new Set(['mur', 'porte', 'porte_fermee', 'fenetre', 'tableau']);
+
 /** Fenêtre de regroupement des diffusions : le 1er changement part tout de suite, les suivants sont groupés. */
 const DELAI_DIFFUSION_MS = 30;
 /** Délai avant écriture sur le disque (les modifications rapprochées ne réécrivent le fichier qu'une fois). */
@@ -27,10 +34,25 @@ class CartesStore {
         this._cartesModifiees = new Set();
 
         // Si le serveur s'arrête pendant l'attente, on écrit quand même les dernières modifications.
-        const vider = () => this.sauvegarderMaintenant();
-        process.once('exit', vider);
-        process.once('SIGINT', () => { vider(); process.exit(0); });
-        process.once('SIGTERM', () => { vider(); process.exit(0); });
+        this._vider = () => this.sauvegarderMaintenant();
+        this._surSignal = () => { this._vider(); process.exit(0); };
+        process.once('exit', this._vider);
+        process.once('SIGINT', this._surSignal);
+        process.once('SIGTERM', this._surSignal);
+    }
+
+    /**
+     * Appelé quand l'histoire change : écrit tout de suite ce qui attend encore (dans l'ANCIEN dossier,
+     * car FILES n'a pas encore été modifié), arrête les temporisateurs et détache les écouteurs du processus.
+     */
+    fermer() {
+        clearTimeout(this._timerDiffusion);
+        this._timerDiffusion = null;
+        this._cartesModifiees.clear();
+        this.sauvegarderMaintenant();
+        process.removeListener('exit', this._vider);
+        process.removeListener('SIGINT', this._surSignal);
+        process.removeListener('SIGTERM', this._surSignal);
     }
 
     getAll() {
@@ -227,6 +249,47 @@ class CartesStore {
 
         carte.decors.splice(index, 1);
         this._modifier(carte);
+    }
+
+    /**
+     * Pose un bord de type `murType` sur le côté `cote` (0-5) de la case (q, r). Idempotent : si le bord a déjà ce
+     * type, rien ne change ; s'il porte un autre type (même noté depuis la case voisine), il est remplacé.
+     */
+    mjPoserMur(carteId, q, r, cote, murType = 'mur') {
+        const carte = this.data.find(c => c.id === carteId);
+        if (!carte || !TYPES_MUR.has(murType)) return;
+        if (!Number.isInteger(cote) || cote < 0 || cote > 5) return;
+        if (!geo.estDansLaGrille(q, r, carte.rayon)) {
+            console.warn('Case hors de la grille, mur non posé.');
+            return;
+        }
+        if (!carte.murs) carte.murs = [];
+
+        const existants = carte.murs.filter(m => this._memeBord(m, q, r, cote));
+        if (existants.length === 1 && (existants[0].type || 'mur') === murType) return;
+
+        // On garde UNE notation du bord (la première), les doublons éventuels disparaissent.
+        carte.murs = carte.murs.filter(m => !this._memeBord(m, q, r, cote));
+        carte.murs.push({ q, r, cote, type: murType });
+        this._modifier(carte);
+    }
+
+    /** Retire le bord posé sur le côté `cote` de la case (q, r), qu'il soit noté de ce côté ou de la case voisine. */
+    mjRetirerMur(carteId, q, r, cote) {
+        const carte = this.data.find(c => c.id === carteId);
+        if (!carte || !carte.murs) return;
+
+        const avant = carte.murs.length;
+        carte.murs = carte.murs.filter(m => !this._memeBord(m, q, r, cote));
+        if (carte.murs.length !== avant) this._modifier(carte);
+    }
+
+    /** Le mur `m` est-il le bord (q, r, cote) ? Un bord est partagé par deux cases : on teste les deux notations. */
+    _memeBord(m, q, r, cote) {
+        if (m.q === q && m.r === r && m.cote === cote) return true;
+        const d = geo.DIRECTIONS[cote];
+        if (!d) return false;
+        return m.q === q + d.q && m.r === r + d.r && m.cote === geo.OPPOSES[cote];
     }
 
     /**

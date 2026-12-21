@@ -122,9 +122,22 @@
           <button (click)="annulerSelection()" class="btn-annuler">Annuler</button>
         </p>
       } @else if (modeMur()) {
+        <div class="palette-murs">
+          <span class="palette-label">Bord :</span>
+          @for (t of typesMur; track t.id) {
+            <button
+              type="button"
+              class="pinceau-btn"
+              [class.pinceau-actif]="murSelectionne() === t.id"
+              [style.borderColor]="t.couleur"
+              (click)="choisirTypeMur(t.id)"
+            >{{ t.label }}</button>
+          }
+        </div>
         <p class="info-selection">
-          Mode Murs actif — cliquez un bord d'hexagone, ou <strong>glissez le long des bords</strong> pour tracer
-          plusieurs murs d'un coup. Si le premier bord touché est vide, le glissé pose ; s'il porte un mur, il retire.
+          Mode Murs actif — cliquez un bord d'hexagone, ou <strong>glissez le long des bords</strong> pour en poser
+          plusieurs d'un coup. Si le premier bord touché ne porte pas ce type, le glissé pose (ou remplace) ;
+          s'il le porte déjà, il retire. Une porte ouverte laisse passer les pions, les autres bords les bloquent.
         </p>
       } @else if (decorSelectionne()) {
         <p class="info-selection">
@@ -191,7 +204,7 @@
         }
 
         <!-- Murs déjà posés (toujours visibles) : un seul tracé -->
-        <path [attr.d]="cheminMurs()" class="mur-trait" fill="none" />
+        <g [innerHTML]="mursSvg()"></g>
 
         <!-- Aperçu du bord sous le pointeur (mode Murs) : vert = sera posé, rouge = sera retiré -->
         @if (modeMur() && areteSurvol(); as a) {

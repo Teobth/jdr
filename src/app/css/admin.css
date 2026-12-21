@@ -11,6 +11,27 @@
     margin: 0 auto;
 }
 
+.selecteur-histoire {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 14px;
+    color: var(--couleur-texte-secondaire);
+}
+
+.selecteur-histoire select {
+    padding: 6px 12px;
+    background-color: var(--couleur-fond-primaire);
+    color: var(--couleur-texte-clair);
+    border: 1px solid var(--couleur-bordure-forte);
+    border-radius: var(--rayon-petit);
+    font-family: var(--font-corps);
+    min-width: 240px;
+}
+
+.histoire-chargement { color: var(--couleur-accent-or); font-style: italic; }
+
 .admin-tabs {
     display: flex;
     justify-content: center;

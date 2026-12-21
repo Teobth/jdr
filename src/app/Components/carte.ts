@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { CarteService } from '../service/carteService';
 import { AuthService } from '../service/authService';
-import { calquesCarte, estTerrain, rendreCaseDecor } from '../service/decorsService';
+import { calquesCarte, estTerrain, rendreCaseDecor, rendreMurs, SegmentMur } from '../service/decorsService';
 
 const TAILLE_HEX = 40;
 const RACINE_3 = Math.sqrt(3);
@@ -83,7 +83,7 @@ export class CarteComponent {
     const c = this.carte();
     if (!c) return '';
     const decors = (c.decors ?? []).map(d => `${d.q},${d.r},${d.type}`).join(';');
-    const murs = (c.murs ?? []).map(m => `${m.q},${m.r},${m.cote}`).join(';');
+    const murs = (c.murs ?? []).map(m => `${m.q},${m.r},${m.cote},${m.type ?? ''}`).join(';');
     return `${c.id}|${c.rayon}|${decors}|${murs}`;
   });
 
@@ -140,19 +140,18 @@ export class CarteComponent {
       if (types.some(t => !estTerrain(t))) avecObjets.add(k);
     }
 
-    let dMurs = '';
-    for (const m of carte.murs ?? []) {
+    // Murs, portes, fenêtres, tableaux : bords typés, dessinés par rendreMurs.
+    const segments: SegmentMur[] = (carte.murs ?? []).map(m => {
       const { x, y } = this.carteService.axialVersPixel(m.q, m.r, TAILLE_HEX);
-      const s = this.carteService.segmentCote(x + offsetX, y + offsetY, TAILLE_HEX, m.cote);
-      dMurs += `M${s.x1.toFixed(1)} ${s.y1.toFixed(1)}L${s.x2.toFixed(1)} ${s.y2.toFixed(1)}`;
-    }
+      return { ...this.carteService.segmentCote(x + offsetX, y + offsetY, TAILLE_HEX, m.cote), type: m.type };
+    });
 
     const html =
       calquesCarte(largeur, hauteur) +
       `<path class="hexagone" d="${dVides}"/>` +
       `<path class="hexagone hexagone-avec-decor" d="${dDecor}"/>` +
       decors +
-      (dMurs ? `<path class="mur-trait" fill="none" d="${dMurs}"/>` : '');
+      rendreMurs(segments);
 
     return { html: this.sanitizer.bypassSecurityTrustHtml(html), labels, avecObjets };
   });

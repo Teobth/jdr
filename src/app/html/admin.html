@@ -32,4 +32,26 @@
     <div class="admin-content-area">
         <router-outlet></router-outlet>
     </div>
+
+    <footer>
+    @if (histoireService.histoires().length > 0) {
+        <div class="selecteur-histoire">
+            <label for="histoire-en-cours">Histoire en cours :</label>
+            <select id="histoire-en-cours"
+                    [disabled]="histoireService.changementEnCours()"
+                    (change)="onChoisirHistoire($event)">
+                @for (h of histoireService.histoires(); track h.id) {
+                    <option [value]="h.id"
+                            [selected]="h.id === histoireService.histoireId()"
+                            [disabled]="!h.existe">
+                        {{ h.nom }}{{ h.existe ? '' : ' (dossier introuvable)' }}
+                    </option>
+                }
+            </select>
+            @if (histoireService.changementEnCours()) {
+                <span class="histoire-chargement">Chargement…</span>
+            }
+        </div>
+    }
+    </footer>
 </div>

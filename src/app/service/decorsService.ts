@@ -1068,34 +1068,6 @@ export const TYPES_DECOR: TypeDecor[] = [
     `, sur)
   },
 
-  {
-    id: 'tableau',
-    label: 'Tableau',
-    categorie: 'objet',
-    couleur: '#b8923a',
-    rendu: (cx, cy, e, q = 0, r = 0, sur = false) => surPapier(cx, cy, e, q, r, `
-      ${ombre(cx + e * 0.05, cy + e * 0.5, e * 0.45, e * 0.07)}
-      <rect x="${f(cx - e * 0.42)}" y="${f(cy - e * 0.46)}" width="${f(e * 0.84)}" height="${f(e * 0.92)}" fill="#b8923a" stroke="${ENCRE}" stroke-width="1.3"/>
-      <rect x="${f(cx - e * 0.33)}" y="${f(cy - e * 0.37)}" width="${f(e * 0.66)}" height="${f(e * 0.74)}" fill="#7f9c94" stroke="${ENCRE}" stroke-opacity="0.7" stroke-width="0.8"/>
-      <polygon points="${f(cx - e * 0.33)},${f(cy + e * 0.37)} ${f(cx - e * 0.08)},${f(cy - e * 0.05)} ${f(cx + e * 0.1)},${f(cy + e * 0.2)} ${f(cx + e * 0.2)},${f(cy + e * 0.05)} ${f(cx + e * 0.33)},${f(cy + e * 0.37)}" fill="#4f6b58"/>
-      <circle cx="${f(cx + e * 0.14)}" cy="${f(cy - e * 0.17)}" r="${f(e * 0.07)}" fill="#f1d98a"/>
-    `, sur)
-  },
-
-  {
-    id: 'fenetre',
-    label: 'Fenêtre',
-    categorie: 'objet',
-    couleur: '#9ec4d4',
-    rendu: (cx, cy, e, q = 0, r = 0, sur = false) => surPapier(cx, cy, e, q, r, `
-      ${ombre(cx, cy + e * 0.54, e * 0.45, e * 0.07)}
-      <rect x="${f(cx - e * 0.38)}" y="${f(cy - e * 0.5)}" width="${f(e * 0.76)}" height="${f(e * 1.0)}" fill="#cfe3ea" stroke="${ENCRE}" stroke-width="1.4"/>
-      <line x1="${f(cx)}" y1="${f(cy - e * 0.5)}" x2="${f(cx)}" y2="${f(cy + e * 0.5)}" stroke="${ENCRE}" stroke-width="1.2"/>
-      <line x1="${f(cx - e * 0.38)}" y1="${f(cy)}" x2="${f(cx + e * 0.38)}" y2="${f(cy)}" stroke="${ENCRE}" stroke-width="1.2"/>
-      <path d="M${f(cx - e * 0.4)} ${f(cy - e * 0.5)} Q${f(cx - e * 0.2)} ${f(cy)} ${f(cx - e * 0.4)} ${f(cy + e * 0.5)}Z" fill="#9b4a4a" stroke="${ENCRE}" stroke-opacity="0.7" stroke-width="0.8"/>
-      <path d="M${f(cx + e * 0.4)} ${f(cy - e * 0.5)} Q${f(cx + e * 0.2)} ${f(cy)} ${f(cx + e * 0.4)} ${f(cy + e * 0.5)}Z" fill="#9b4a4a" stroke="${ENCRE}" stroke-opacity="0.7" stroke-width="0.8"/>
-    `, sur)
-  },
 ];
 
 /** Place d'un objet dans une case : décalage du centre (en unités de e) et échelle, selon le nombre d'objets. */
@@ -1151,6 +1123,88 @@ export function rendreCaseDecor(types: string[], cx: number, cy: number, e: numb
 export function getTypeDecor(id: string | null | undefined): TypeDecor | undefined {
   if (!id) return undefined;
   return TYPES_DECOR.find(t => t.id === id);
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+ *  BORDS DE CASE : murs, portes, fenêtres, murs ornés
+ *  Posés sur le côté d'un hexagone (pas sur la case) : le tableau ou la fenêtre sont dessinés
+ *  SUR le mur. À garder synchronisé avec TYPES_MUR de cartesStore.js (serveur).
+ * ══════════════════════════════════════════════════════════════════════ */
+
+export type TypeMur = 'mur' | 'porte' | 'porte_fermee' | 'fenetre' | 'tableau';
+
+export interface DefinitionMur {
+  id: TypeMur;
+  label: string;
+  couleur: string;
+}
+
+export const TYPES_MUR: DefinitionMur[] = [
+  { id: 'mur', label: 'Mur', couleur: '#2e1f12' },
+  { id: 'porte', label: 'Porte ouverte', couleur: '#8a6238' },
+  { id: 'porte_fermee', label: 'Porte fermée', couleur: '#6a4a28' },
+  { id: 'fenetre', label: 'Fenêtre', couleur: '#9ec4d4' },
+  { id: 'tableau', label: 'Mur avec tableau', couleur: '#b8923a' }
+];
+
+/** Un bord de ce type laisse-t-il passer les pions ? (comme hexGeometry.js côté serveur) */
+export function estBordFranchissable(type: string | null | undefined): boolean {
+  return type === 'porte';
+}
+
+export interface SegmentMur {
+  x1: number; y1: number;
+  x2: number; y2: number;
+  /** Sans type = mur simple (anciennes cartes). */
+  type?: string | null;
+}
+
+/** Dessine tous les bords d'une carte : les murs en un seul tracé, puis les portes, fenêtres et tableaux par-dessus. */
+export function rendreMurs(segments: SegmentMur[]): string {
+  const TRAIT = '#2e1f12';
+  let mur = '';
+  let dessus = '';
+
+  for (const s of segments) {
+    const type = s.type || 'mur';
+    const dx = s.x2 - s.x1;
+    const dy = s.y2 - s.y1;
+    const L = Math.hypot(dx, dy) || 1;
+    const ux = dx / L;
+    const uy = dy / L;
+    // point à la distance t le long du bord, décalé de n perpendiculairement
+    const P = (t: number, n = 0): string => `${f(s.x1 + ux * t - uy * n)} ${f(s.y1 + uy * t + ux * n)}`;
+    const segment = (t1: number, t2: number): string => `M${P(t1)}L${P(t2)}`;
+
+    if (type === 'porte') {
+      // Ouverture dans le mur : deux bouts de mur, un battant ouvert à angle droit
+      mur += segment(0, L * 0.16) + segment(L * 0.84, L);
+      dessus += `<path d="M${P(L * 0.16)}L${P(L * 0.16, L * 0.42)}" stroke="#8a6238" stroke-width="3.2" stroke-linecap="round" fill="none"/>` +
+        `<path d="M${P(L * 0.16)}Q${P(L * 0.55, L * 0.34)} ${P(L * 0.84)}" stroke="#8a6238" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="3 3" fill="none"/>`;
+    } else if (type === 'porte_fermee') {
+      mur += segment(0, L * 0.12) + segment(L * 0.88, L);
+      dessus += `<path d="${segment(L * 0.12, L * 0.88)}" stroke="${TRAIT}" stroke-width="8" stroke-linecap="butt" fill="none"/>` +
+        `<path d="${segment(L * 0.12, L * 0.88)}" stroke="#8a6238" stroke-width="5" stroke-linecap="butt" fill="none"/>` +
+        `<circle cx="${f(s.x1 + ux * L * 0.68)}" cy="${f(s.y1 + uy * L * 0.68)}" r="2.3" fill="#d4af37" stroke="${TRAIT}" stroke-width="0.7"/>`;
+    } else if (type === 'fenetre') {
+      mur += segment(0, L);
+      dessus += `<path d="${segment(L * 0.18, L * 0.82)}" stroke="${TRAIT}" stroke-width="7" stroke-linecap="butt" fill="none"/>` +
+        `<path d="${segment(L * 0.18, L * 0.82)}" stroke="#bfe0ea" stroke-width="4" stroke-linecap="butt" fill="none"/>` +
+        `<path d="M${P(L * 0.5, -4)}L${P(L * 0.5, 4)}" stroke="${TRAIT}" stroke-width="1.4" fill="none"/>`;
+    } else if (type === 'tableau') {
+      mur += segment(0, L);
+      const a = L * 0.25;
+      const b = L * 0.75;
+      const cadre = `${P(a, -6)} ${P(b, -6)} ${P(b, 6)} ${P(a, 6)}`;
+      const toile = `${P(a + 3, -3.4)} ${P(b - 3, -3.4)} ${P(b - 3, 3.4)} ${P(a + 3, 3.4)}`;
+      dessus += `<polygon points="${cadre}" fill="#b8923a" stroke="${TRAIT}" stroke-width="1"/>` +
+        `<polygon points="${toile}" fill="#6f8b86" stroke="${TRAIT}" stroke-opacity="0.6" stroke-width="0.6"/>`;
+    } else {
+      mur += segment(0, L);
+    }
+  }
+
+  return (mur ? `<path class="mur-trait" fill="none" d="${mur}"/>` : '') + dessus;
 }
 
 /** Retourne le label terrain d'un décor, ou son label par défaut */

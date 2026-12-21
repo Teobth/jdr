@@ -9,7 +9,7 @@
  * @param {import('ws').WebSocket} ws - La connexion du client à l'origine du message (utile pour répondre directement, ex: login).
  */
 function buildCommandHandlers(stores, ws) {
-    const { scenario, personnages, documents, actes, auth, lieu, cartes, liens, positions, liensJoueurs, positionsJoueurs, sons } = stores;
+    const { scenario, personnages, documents, actes, auth, lieu, cartes, liens, positions, liensJoueurs, positionsJoueurs, sons, histoire } = stores;
     return {
         // --- Scénario ---
         UPDATE_STATUS_COMMAND: (data) => scenario.updateStatus(data.stepId, data.newStatus),
@@ -131,6 +131,11 @@ function buildCommandHandlers(stores, ws) {
         MJ_PEINDRE_DECOR_COMMAND: (data) => cartes.mjPeindreDecor(data.carteId, data.q, data.r, data.decorType),
         MJ_RETIRER_DECOR_COMMAND: (data) => cartes.mjRetirerDecor(data.carteId, data.q, data.r, data.decorType),
         MJ_TOGGLE_MUR_COMMAND: (data) => cartes.mjToggleMur(data.carteId, data.q, data.r, data.cote),
+        MJ_POSER_MUR_COMMAND: (data) => cartes.mjPoserMur(data.carteId, data.q, data.r, data.cote, data.murType),
+        MJ_RETIRER_MUR_COMMAND: (data) => cartes.mjRetirerMur(data.carteId, data.q, data.r, data.cote),
+
+        // --- Histoire en cours (choisie par le MJ) ---
+        MJ_CHOISIR_HISTOIRE_COMMAND: (data) => histoire.choisir(data.histoireId),
 
         // --- Sons ---
         MJ_JOUER_SON_COMMAND:    (data) => sons.jouerSon(data.id),

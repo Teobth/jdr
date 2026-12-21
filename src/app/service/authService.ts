@@ -46,6 +46,10 @@ export class AuthService {
       const noms = msg.payload?.nomsJoueurs;
       this.nomsJoueurs.set(Array.isArray(noms) ? noms : []);
     }
+    // Le MJ a changé d'histoire : les personnages des joueurs n'existent plus, ils doivent se reconnecter.
+    if (msg.type === 'HISTOIRE_CHANGEE' && this.role() === 'joueur') {
+      this.seDeconnecter();
+    }
     if (msg.type === 'LOGIN_SUCCESS') {
       const nomPersonnage = msg.payload?.nomPersonnage ?? null;
       const role: Role = msg.payload?.role === 'mj' ? 'mj' : 'joueur';

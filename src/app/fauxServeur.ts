@@ -270,7 +270,7 @@ function creerEtat(): any {
         { nomPersonnage: 'Margaux Rivière', q: 1, r: 0 }
       ],
       decors,
-      murs: [{ q: 1, r: 0, cote: 0 }, { q: 1, r: -1, cote: 4 }]
+      murs: [{ q: 1, r: 0, cote: 0 }, { q: 1, r: -1, cote: 4, type: 'porte' }, { q: -1, r: 0, cote: 3, type: 'fenetre' }, { q: 0, r: 1, cote: 5, type: 'tableau' }]
     },
     { id: 2, nom: 'La crypte', rayon: 2, active: false, pions: [], decors: [], murs: [] }
   ];
@@ -317,7 +317,7 @@ const dansLaGrille = (q: number, r: number, rayon: number) => {
   return Math.abs(q) <= rayon && Math.abs(r) <= rayon && Math.abs(s) <= rayon;
 };
 function murEntre(carte: any, q1: number, r1: number, q2: number, r2: number): boolean {
-  const murs: any[] = carte.murs || [];
+  const murs: any[] = (carte.murs || []).filter((m: any) => (m.type || 'mur') !== 'porte');
   const dir = voisins(q1, r1).findIndex(v => v.q === q2 && v.r === r2);
   if (dir === -1) return false;
   return murs.some(m => m.q === q1 && m.r === r1 && m.cote === dir) ||
@@ -338,7 +338,9 @@ function etatInitial(): any {
     affiches: etat.affiches, cartes: etat.cartes, actesActifs: etat.actes, displayId: etat.displayId,
     liens: etat.liens, positions: etat.positions, liensJoueurs: etat.liensJoueurs,
     positionsJoueurs: etat.positionsJoueurs, sons: etat.sons, sonActifId: etat.sonActifId,
-    nomsJoueurs: nomsJoueurs()
+    nomsJoueurs: nomsJoueurs(),
+    // Démo : une seule histoire disponible (le sélecteur de l'écran admin est donc figé).
+    histoire: { id: 1, nom: 'Ravenmoor (démo)', histoires: [{ id: 1, nom: 'Ravenmoor (démo)', existe: true }] }
   };
 }
 
@@ -460,6 +462,8 @@ const carte = (id: number): any => etat.cartes.find((c: any) => c.id === id);
 
 /** Terrains (couche du dessous d'une case) — même liste que cartesStore.js. */
 const TERRAINS_DEMO = new Set(['herbe', 'foret', 'eau', 'marais', 'montagne', 'route', 'sable', 'roche', 'neige', 'lave', 'village', 'parquet', 'carrelage']);
+
+const TYPES_MUR_DEMO = new Set(['mur', 'porte', 'porte_fermee', 'fenetre', 'tableau']);
 
 /** Table de routage — équivalent de commandRouter.js. */
 const HANDLERS: Record<string, (d: any, ws: FauxWebSocket) => void> = {
@@ -657,6 +661,30 @@ const HANDLERS: Record<string, (d: any, ws: FauxWebSocket) => void> = {
     const i = c.murs.findIndex((m: any) => m.q === d.q && m.r === d.r && m.cote === d.cote);
     if (i !== -1) c.murs.splice(i, 1); else c.murs.push({ q: d.q, r: d.r, cote: d.cote });
     majCartes();
+  },
+
+  // Bords typés (mur, porte, porte_fermee, fenetre, tableau) : même logique que cartesStore.js.
+  MJ_POSER_MUR_COMMAND: d => {
+    const c = carte(d.carteId);
+    const type = d.murType || 'mur';
+    if (!c || !TYPES_MUR_DEMO.has(type) || !(d.cote >= 0 && d.cote <= 5) || !dansLaGrille(d.q, d.r, c.rayon)) return;
+    c.murs = c.murs || [];
+    const memeBord = (m: any) =>
+      (m.q === d.q && m.r === d.r && m.cote === d.cote) ||
+      (m.q === d.q + DIRECTIONS[d.cote].q && m.r === d.r + DIRECTIONS[d.cote].r && m.cote === OPPOSES[d.cote]);
+    if (c.murs.some((m: any) => memeBord(m) && (m.type || 'mur') === type)) return;
+    c.murs = c.murs.filter((m: any) => !memeBord(m));
+    c.murs.push({ q: d.q, r: d.r, cote: d.cote, type });
+    majCartes();
+  },
+  MJ_RETIRER_MUR_COMMAND: d => {
+    const c = carte(d.carteId);
+    if (!c || !c.murs || !(d.cote >= 0 && d.cote <= 5)) return;
+    const avant = c.murs.length;
+    c.murs = c.murs.filter((m: any) => !(
+      (m.q === d.q && m.r === d.r && m.cote === d.cote) ||
+      (m.q === d.q + DIRECTIONS[d.cote].q && m.r === d.r + DIRECTIONS[d.cote].r && m.cote === OPPOSES[d.cote])));
+    if (c.murs.length !== avant) majCartes();
   },
 
   // --- Sons (pas de fichiers audio dans la démo) ---

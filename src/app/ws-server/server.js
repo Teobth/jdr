@@ -2,7 +2,8 @@ const WebSocket = require('ws');
 const express = require('express');
 const path = require('path');
 
-const { WS_PORT, IMAGES_PORT, RACINE_DONNEES, dossier } = require('./core/config');
+const config = require('./core/config');
+const { broadcast } = require('./core/persistence');
 const { handleMessage } = require('./core/commandRouter');
 
 const { ScenarioStore } = require('./domains/scenarioStore');
@@ -19,35 +20,85 @@ const { LiensJoueursStore } = require('./domains/liensJoueursStore');
 const { SonsStore } = require('./domains/sonsStore');
 
 // --- SERVEUR HTTP D'IMAGES ---
+// Il suit l'histoire en cours : au changement d'histoire, on le relance sur le nouveau dossier et le nouveau port.
 
-const app = express();
-app.use('/images', express.static(RACINE_DONNEES));
-app.use('/sons', express.static(path.join(RACINE_DONNEES, 'sons')));
-app.listen(IMAGES_PORT, () => {
-    console.log(`Serveur d'images sur le port ${IMAGES_PORT}. Le dossier utilisé est : ${dossier}`);
-});
+let serveurImages = null;
+
+function demarrerServeurImages() {
+    if (serveurImages) {
+        serveurImages.close();
+        if (serveurImages.closeAllConnections) serveurImages.closeAllConnections();
+    }
+    const app = express();
+    app.use('/images', express.static(config.RACINE_DONNEES));
+    app.use('/sons', express.static(path.join(config.RACINE_DONNEES, 'sons')));
+    serveurImages = app.listen(config.IMAGES_PORT, () => {
+        console.log(`Serveur d'images sur le port ${config.IMAGES_PORT}. Le dossier utilisé est : ${config.dossier}`);
+    });
+    serveurImages.on('error', (e) => console.error(`Serveur d'images (port ${config.IMAGES_PORT}) :`, e.message));
+}
+
+demarrerServeurImages();
 
 // --- SERVEUR WEBSOCKET ---
 
-const wss = new WebSocket.Server({ port: WS_PORT }, () => {
-    console.log(`Serveur WebSocket démarré sur le port ${WS_PORT}`);
-    console.log(`Utilisez l'adresse : ws://localhost:${WS_PORT}`);
+const wss = new WebSocket.Server({ port: config.WS_PORT }, () => {
+    console.log(`Serveur WebSocket démarré sur le port ${config.WS_PORT}`);
+    console.log(`Utilisez l'adresse : ws://localhost:${config.WS_PORT}`);
 });
 
 // Une store par domaine métier, toutes branchées sur le même wss pour la diffusion.
-const stores = {
-    scenario: new ScenarioStore(wss),
-    personnages: new PersonnagesStore(wss),
-    documents: new DocumentsStore(wss),
-    actes: new ActesStore(wss),
-    auth: new AuthStore(),
-    lieu: new LieuStore(wss),
-    cartes: new CartesStore(wss),
-    liens: new LiensStore(wss),
-    positions: new PositionsStore(wss),
-    liensJoueurs: new LiensJoueursStore(wss),
-    positionsJoueurs: new PositionsJoueursStore(wss),
-    sons: new SonsStore(wss),
+function creerStores() {
+    return {
+        scenario: new ScenarioStore(wss),
+        personnages: new PersonnagesStore(wss),
+        documents: new DocumentsStore(wss),
+        actes: new ActesStore(wss),
+        auth: new AuthStore(),
+        lieu: new LieuStore(wss),
+        cartes: new CartesStore(wss),
+        liens: new LiensStore(wss),
+        positions: new PositionsStore(wss),
+        liensJoueurs: new LiensJoueursStore(wss),
+        positionsJoueurs: new PositionsJoueursStore(wss),
+        sons: new SonsStore(wss),
+    };
+}
+
+const stores = creerStores();
+
+/** Histoire en cours + liste des histoires, pour le sélecteur de l'écran admin. */
+function infosHistoire() {
+    return { id: config.histoire, nom: config.dossier, histoires: config.listerHistoires() };
+}
+
+/**
+ * Gestion du choix de l'histoire (commande MJ). Les stores sont recréées sur place (même objet `stores`,
+ * donc le routeur de commandes voit tout de suite les nouvelles), puis tous les clients reçoivent l'état complet.
+ */
+stores.histoire = {
+    choisir(id) {
+        id = Number(id);
+        if (id === config.histoire) return;
+
+        // Écrit ce qui attend encore, dans l'ancien dossier, avant de changer de chemins.
+        stores.cartes.fermer();
+
+        if (!config.choisirHistoire(id)) {
+            console.warn(`Changement d'histoire refusé : id ${id} inconnu ou dossier introuvable.`);
+            return;
+        }
+        console.log(`Histoire choisie : ${config.dossier}`);
+
+        Object.assign(stores, creerStores());
+        demarrerServeurImages();
+
+        // Les clients rechargent tout (INITIAL_STATE) ; HISTOIRE_CHANGEE sert à déconnecter les joueurs
+        // dont le personnage n'existe plus dans la nouvelle histoire.
+        broadcast(wss, 'INITIAL_STATE', getInitialState());
+        broadcast(wss, 'HISTOIRE_CHANGEE', infosHistoire());
+    },
+    infos: infosHistoire
 };
 
 /** Construit le payload INITIAL_STATE envoyé à chaque nouveau client. */
@@ -68,6 +119,7 @@ function getInitialState() {
         sonActifId: stores.sons.getSonActifId(),
         // Personnages sélectionnables sur l'écran de connexion (noms uniquement, jamais les codes).
         nomsJoueurs: stores.auth.getNomsJoueurs(),
+        histoire: infosHistoire(),
     };
 }
 
