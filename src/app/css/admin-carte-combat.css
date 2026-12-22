@@ -1,0 +1,5 @@
+/* PNJ, pion dont c'est le tour, brouillard vu du MJ */
+.pion-pnj { fill: #7a2a2a; stroke: #d9a0a0; stroke-dasharray: 4 2; }
+.pion-pnj-cache { opacity: 0.45; }
+.brume-mj { fill: rgba(10, 8, 6, 0.55); pointer-events: none; }
+.info-revelation { color: var(--couleur-accent-or); }

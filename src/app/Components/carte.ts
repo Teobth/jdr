@@ -21,6 +21,8 @@ interface PionAffiche {
   nom: string;
   initiales: string;
   estMoi: boolean;
+  pnj: boolean;
+  courant: boolean;
   cx: number;
   cy: number;
   r: number;
@@ -38,6 +40,7 @@ interface EntreeLegende {
   initiales: string;
   nomComplet: string;
   estMoi: boolean;
+  pnj: boolean;
 }
 
 const cle = (q: number, r: number): string => `${q},${r}`;
@@ -48,7 +51,7 @@ const cle = (q: number, r: number): string => `${q},${r}`;
   imports: [CommonModule],
   templateUrl: '../html/carte.html',
   changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrls: ['../css/carte.css']
+  styleUrls: ['../css/carte.css', '../css/carte-combat.css']
 })
 export class CarteComponent {
   private carteService = inject(CarteService);
@@ -66,6 +69,34 @@ export class CarteComponent {
     return carte.pions.find(p => p.nomPersonnage.toLowerCase() === nom.toLowerCase()) ?? null;
   });
 
+  // --- Combat ---
+
+  readonly combatActif = computed(() => !!this.carte()?.combat?.actif);
+
+  /** Nom de celui dont c'est le tour (null hors combat). */
+  readonly combattantCourant = computed(() => this.carteService.combattantCourant(this.carte()));
+
+  readonly monTour = computed(() => this.carteService.estMonTour(this.carte(), this.monNom()));
+
+  readonly ordreCombat = computed(() => {
+    const c = this.carte()?.combat;
+    if (!c?.actif) return [];
+    const courant = this.combattantCourant();
+    const moi = this.monNom()?.toLowerCase();
+    return (c.ordre ?? []).map(o => ({
+      nom: o.nom,
+      pnj: o.pnj,
+      courant: o.nom === courant,
+      moi: o.nom.toLowerCase() === moi
+    }));
+  });
+
+  readonly round = computed(() => this.carte()?.combat?.round ?? 0);
+
+  // --- Brouillard de guerre ---
+
+  readonly brouillardActif = computed(() => !!this.carte()?.brouillard?.actif);
+
   /** Le rayon seul : ne notifie que s'il change réellement, pas à chaque mise à jour de la carte. */
   private readonly rayonCarte = computed(() => this.carte()?.rayon ?? null);
 
@@ -73,6 +104,34 @@ export class CarteComponent {
     const rayon = this.rayonCarte();
     if (rayon === null) return { largeur: 200, hauteur: 200, offsetX: 100, offsetY: 100 };
     return this.carteService.getDimensionsViewBox(rayon, TAILLE_HEX);
+  });
+
+  /**
+   * Brume : cases jamais vues (opaques) et cases connues mais hors de vue (voilées).
+   * Le serveur n'envoie déjà au joueur ni les décors ni les pions qu'il n'a pas découverts ;
+   * la brume en est la représentation visuelle.
+   */
+  readonly brume = computed<{ inconnu: string; memoire: string } | null>(() => {
+    const carte = this.carte();
+    const b = carte?.brouillard;
+    if (!carte || !b?.actif) return null;
+
+    // Le serveur envoie des clés « q,r ».
+    const visibles = new Set(b.visibles ?? []);
+    const revelees = new Set(b.revelees ?? []);
+    const { offsetX, offsetY } = this.dimensionsSvg();
+
+    let inconnu = '';
+    let memoire = '';
+    for (const { q, r } of this.carteService.genererCasesGrille(carte.rayon)) {
+      const k = cle(q, r);
+      if (visibles.has(k)) continue;
+      const { x, y } = this.carteService.axialVersPixel(q, r, TAILLE_HEX);
+      // Rayon légèrement plus grand que la case : pas de fine ligne claire entre deux cases voilées.
+      const contour = 'M' + this.carteService.pointsHexagone(x + offsetX, y + offsetY, TAILLE_HEX + 0.6).split(' ').join('L') + 'Z';
+      if (revelees.has(k)) memoire += contour; else inconnu += contour;
+    }
+    return { inconnu, memoire };
   });
 
   /**
@@ -140,7 +199,7 @@ export class CarteComponent {
       if (types.some(t => !estTerrain(t))) avecObjets.add(k);
     }
 
-    // Murs, portes, fenêtres, tableaux : bords typés, dessinés par rendreMurs.
+    // Murs, portes, fenêtres : bords typés, dessinés par rendreMurs.
     const segments: SegmentMur[] = (carte.murs ?? []).map(m => {
       const { x, y } = this.carteService.axialVersPixel(m.q, m.r, TAILLE_HEX);
       return { ...this.carteService.segmentCote(x + offsetX, y + offsetY, TAILLE_HEX, m.cote), type: m.type };
@@ -151,7 +210,7 @@ export class CarteComponent {
       `<path class="hexagone" d="${dVides}"/>` +
       `<path class="hexagone hexagone-avec-decor" d="${dDecor}"/>` +
       decors +
-      rendreMurs(segments);
+      rendreMurs(segments, { brouillard: !!carte.brouillard?.actif });
 
     return { html: this.sanitizer.bypassSecurityTrustHtml(html), labels, avecObjets };
   });
@@ -169,6 +228,7 @@ export class CarteComponent {
     if (!carte) return [];
     const { avecObjets } = this.plateau();
     const monNom = this.monNom()?.toLowerCase();
+    const courant = this.combattantCourant();
 
     return carte.pions.map(p => {
       const { x, y } = this.centre(p.q, p.r);
@@ -177,16 +237,18 @@ export class CarteComponent {
         nom: p.nomPersonnage,
         initiales: this.getNomAffiche(p.nomPersonnage),
         estMoi: p.nomPersonnage.toLowerCase() === monNom,
+        pnj: !!p.pnj,
+        courant: courant !== null && p.nomPersonnage === courant,
         ...place
       };
     });
   });
 
-  /** Les (au plus 6) cases où je peux aller : libres, voisines de mon pion et sans mur entre nous. */
+  /** Les (au plus 6) cases où je peux aller : libres, voisines de mon pion et sans mur entre nous. Aucune si ce n'est pas mon tour. */
   readonly casesAccessibles = computed<CaseSurbrillance[]>(() => {
     const carte = this.carte();
     const moi = this.monPion();
-    if (!carte || !moi) return [];
+    if (!carte || !moi || !this.monTour()) return [];
 
     return this.carteService.getVoisins(moi.q, moi.r)
       .filter(v => this.carteService.estDansLaGrille(v.q, v.r, carte.rayon)
@@ -248,7 +310,8 @@ export class CarteComponent {
       entrees.push({
         initiales: this.getNomAffiche(pion.nomPersonnage),
         nomComplet: pion.nomPersonnage,
-        estMoi: pion.nomPersonnage.toLowerCase() === monNom
+        estMoi: pion.nomPersonnage.toLowerCase() === monNom,
+        pnj: !!pion.pnj
       });
     }
 

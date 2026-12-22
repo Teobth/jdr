@@ -1,0 +1,127 @@
+@if (visible()) {
+
+  <!-- Dernier jet, en toast -->
+  @if (des.dernierJet(); as jet) {
+    <div class="toast-jet" [class]="'toast-jet ' + classeNiveau(jet)" role="status" (click)="des.fermerToast()">
+      <span class="toast-auteur">{{ jet.auteur }}@if (jet.visibilite === 'mj') { <em> · secret</em> }</span>
+      @if (jet.jet; as j) {
+        @if (j.genre === 'expression') {
+          <span class="toast-gros">{{ j.total }}</span>
+          <span class="toast-detail">{{ j.label ? j.label + ' — ' : '' }}{{ j.expression }}</span>
+        } @else if (j.genre === 'san') {
+          <span class="toast-gros">{{ j.valeur }}</span>
+          <span class="toast-detail">SAN {{ j.cible }} — {{ libelleNiveau(j.niveau) }} · perte {{ j.perte }} ({{ j.avant }} → {{ j.apres }})</span>
+        } @else {
+          <span class="toast-gros">{{ j.valeur }}</span>
+          <span class="toast-detail">{{ j.label || 'd100' }}@if (j.cible !== null && j.cible !== undefined) { ({{ j.cible }}) }
+            @if (j.niveau) { — {{ libelleNiveau(j.niveau) }} }</span>
+        }
+      }
+    </div>
+  }
+
+  <button type="button" class="table-bouton" (click)="basculer()" [attr.aria-expanded]="ouvert()" aria-label="Dés et journal de séance">
+    🎲
+    @if (nonLus() > 0) { <span class="pastille">{{ nonLus() }}</span> }
+  </button>
+
+  @if (ouvert()) {
+    <section class="table-panneau" aria-label="Table de jeu">
+      <header class="table-entete">
+        <div class="table-onglets" role="tablist">
+          <button type="button" role="tab" [class.actif]="onglet() === 'des'" (click)="choisirOnglet('des')">Dés</button>
+          <button type="button" role="tab" [class.actif]="onglet() === 'journal'" (click)="choisirOnglet('journal')">Journal</button>
+        </div>
+        <button type="button" class="table-fermer" (click)="basculer()" aria-label="Fermer">&times;</button>
+      </header>
+
+      @if (onglet() === 'des') {
+        <div class="table-corps">
+
+          <div class="bloc">
+            <div class="ligne">
+              <button type="button" class="gros" (click)="lancerD100()">d100</button>
+              <div class="bonus" role="group" aria-label="Dés bonus ou malus">
+                <button type="button" (click)="bonus(-1)" [disabled]="des.bonusCourant() <= -2" aria-label="Ajouter un dé malus">−</button>
+                <span>{{ libelleBonus() }}</span>
+                <button type="button" (click)="bonus(1)" [disabled]="des.bonusCourant() >= 2" aria-label="Ajouter un dé bonus">+</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="bloc">
+            <label for="td-comp">Jet de compétence ou de caractéristique</label>
+            <div class="ligne">
+              <input id="td-comp" type="text" [(ngModel)]="competence" placeholder="ex. Discrétion, FOR, Bibliothèque" (keydown.enter)="lancerCompetence()">
+              <button type="button" (click)="lancerCompetence()" [disabled]="!competence.trim()">Lancer</button>
+            </div>
+            @if (!estMJ()) { <p class="aide">Pour une compétence de votre fiche, touchez-la dans « Mon Perso ».</p> }
+          </div>
+
+          <div class="bloc">
+            <label for="td-expr">Dés à jeter</label>
+            <div class="ligne">
+              <input id="td-expr" type="text" [(ngModel)]="expression" placeholder="ex. 1D6+2, 2D10" (keydown.enter)="lancerExpression()">
+              <button type="button" (click)="lancerExpression()" [disabled]="!expression.trim()">Lancer</button>
+            </div>
+          </div>
+
+          <div class="bloc">
+            <label>Jet de Santé mentale</label>
+            <div class="ligne">
+              <input type="text" [(ngModel)]="perteReussite" aria-label="Perte en cas de réussite" placeholder="Réussite : 0">
+              <span class="barre">/</span>
+              <input type="text" [(ngModel)]="perteEchec" aria-label="Perte en cas d'échec" placeholder="Échec : 1D6">
+              <button type="button" (click)="lancerSan()">SAN</button>
+            </div>
+          </div>
+
+          @if (estMJ()) {
+            <div class="bloc bloc-mj">
+              <label>Options du MJ</label>
+              <div class="ligne">
+                <input type="text" [(ngModel)]="nomCible" placeholder="Personnage visé (compétence / SAN)">
+                <input type="number" min="1" max="100" [(ngModel)]="valeurABattre" placeholder="Valeur à battre" class="court">
+              </div>
+              <label class="case"><input type="checkbox" [(ngModel)]="secret"> Jet secret (visible du MJ seulement)</label>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="table-corps table-journal">
+          <ol class="journal-liste" #liste>
+            @for (e of entrees(); track e.id) {
+              <li [class]="'entree entree-' + e.type + ' ' + classeNiveau(e)" [class.entree-secrete]="e.visibilite === 'mj'">
+                <span class="entree-heure">{{ heure(e) }}</span>
+                <span class="entree-texte">{{ e.texte }}</span>
+                @if (e.visibilite === 'mj') { <span class="etiquette-mj">MJ</span> }
+                @if (estMJ()) {
+                  <button type="button" class="entree-suppr" (click)="supprimer(e)" aria-label="Supprimer cette entrée">&times;</button>
+                }
+              </li>
+            } @empty {
+              <li class="vide">Rien dans le journal pour l'instant.</li>
+            }
+          </ol>
+
+          @if (estMJ()) {
+            <div class="note-mj">
+              <textarea rows="2" [(ngModel)]="texteNote" maxlength="1000" placeholder="Ajouter une note au journal…"></textarea>
+              <div class="ligne">
+                <select [(ngModel)]="noteVisibilite" aria-label="Visibilité de la note">
+                  <option value="tous">Visible de tous</option>
+                  <option value="mj">MJ seulement</option>
+                </select>
+                <button type="button" (click)="ajouterNote()" [disabled]="!texteNote.trim()">Ajouter</button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  @if (des.notification(); as n) {
+    <div class="toast-notif" [class.erreur]="n.niveau === 'erreur'" role="alert">{{ n.message }}</div>
+  }
+}

@@ -1,0 +1,50 @@
+<section class="histoires">
+  <h3>Mes histoires</h3>
+
+  @if (service.retour(); as r) {
+    <p class="retour" [class.retour-erreur]="r.niveau === 'erreur'" role="status">{{ r.message }}</p>
+  }
+
+  <ul class="liste-histoires">
+    @for (h of service.histoires(); track h.id) {
+      <li [class.en-cours]="h.id === enCours()">
+        <div class="ligne">
+          <span class="nom">{{ h.nom }}</span>
+          @if (h.id === enCours()) { <span class="badge">en cours</span> }
+          @if (!h.existe) { <span class="badge badge-alerte">dossier introuvable</span> }
+          <span class="actions">
+            <button type="button" (click)="ouvrir(h.id, 'renommer', h.nom)" [disabled]="h.id === enCours()" [title]="h.id === enCours() ? 'Impossible de renommer l\'histoire en cours' : ''">Renommer</button>
+            <button type="button" (click)="ouvrir(h.id, 'dupliquer', h.nom)" [disabled]="!h.existe">Dupliquer</button>
+            <button type="button" class="btn-danger" (click)="supprimer(h.id, h.nom)" [disabled]="h.id === enCours()" [title]="h.id === enCours() ? 'Impossible de supprimer l\'histoire en cours' : ''">Supprimer</button>
+          </span>
+        </div>
+
+        @if (action(); as a) {
+          @if (a.id === h.id) {
+            <form class="formulaire" (ngSubmit)="valider()">
+              <label>
+                {{ a.genre === 'renommer' ? 'Nouveau nom' : 'Nom de la copie' }}
+                <input type="text" name="nomSaisi" [(ngModel)]="nomSaisi" maxlength="80" required>
+              </label>
+              @if (a.genre === 'dupliquer') {
+                <label class="case"><input type="checkbox" name="copierMedias" [(ngModel)]="copierMedias"> Copier les images et les sons</label>
+                <label class="case"><input type="checkbox" name="remiseAZero" [(ngModel)]="remiseAZero"> Remettre à zéro (personnages inconnus, documents verrouillés, scénario non avancé, journal vide)</label>
+              }
+              <div class="boutons">
+                <button type="submit" [disabled]="!nomSaisi.trim()">{{ a.genre === 'renommer' ? 'Renommer' : 'Dupliquer' }}</button>
+                <button type="button" (click)="annuler()">Annuler</button>
+              </div>
+            </form>
+          }
+        }
+      </li>
+    }
+  </ul>
+
+  <h4>Nouvelle histoire</h4>
+  <form class="formulaire ligne-creation" (ngSubmit)="creer()">
+    <input type="text" name="nouveauNom" [(ngModel)]="nouveauNom" maxlength="80" placeholder="Nom de l'histoire" aria-label="Nom de la nouvelle histoire">
+    <button type="submit" [disabled]="!nouveauNom.trim()">Créer</button>
+  </form>
+  <p class="aide">Pour jouer une autre histoire, utilisez le sélecteur « Histoire en cours » en bas de l'écran.</p>
+</section>

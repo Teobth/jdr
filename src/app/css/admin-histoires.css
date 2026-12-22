@@ -1,0 +1,24 @@
+.histoires { margin-top: 20px; padding: 14px 18px; border: 1px solid var(--couleur-bordure-forte, rgba(255,255,255,0.2)); border-radius: 8px; background: var(--couleur-surface, rgba(255,255,255,0.04)); }
+h3, h4 { color: var(--couleur-accent-or); font-family: var(--font-titre); margin: 0 0 10px; }
+h4 { margin-top: 18px; }
+.liste-histoires { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.liste-histoires li { padding: 8px 10px; border: 1px solid transparent; border-radius: 6px; }
+.liste-histoires li.en-cours { border-color: var(--couleur-accent-or); background: rgba(201,162,74,0.1); }
+.ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.nom { flex: 1 1 12rem; font-weight: 700; }
+.badge { font-size: 0.75em; padding: 2px 8px; border-radius: 999px; background: var(--couleur-accent-or); color: var(--couleur-fond-primaire, #111); }
+.badge-alerte { background: #a33; color: #fff; }
+.actions { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+button { font: inherit; padding: 6px 12px; min-height: 2.2rem; border-radius: 4px; cursor: pointer; }
+button:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-danger { border-color: #a33; }
+.formulaire { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; padding: 10px; border-radius: 6px; background: rgba(0,0,0,0.2); }
+.formulaire label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9em; }
+.formulaire .case { flex-direction: row; align-items: flex-start; gap: 6px; cursor: pointer; }
+.boutons { display: flex; gap: 8px; }
+input[type='text'] { padding: 6px 8px; font: inherit; border-radius: 4px; border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.06); color: inherit; min-height: 2.2rem; }
+.ligne-creation { flex-direction: row; background: none; padding: 0; margin: 0; }
+.ligne-creation input { flex: 1; }
+.retour { padding: 8px 12px; border-radius: 6px; background: rgba(46,93,52,0.5); margin: 0 0 12px; }
+.retour-erreur { background: rgba(127,29,29,0.6); }
+.aide { font-size: 0.85em; opacity: 0.7; }

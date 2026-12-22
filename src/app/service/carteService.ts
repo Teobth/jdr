@@ -4,11 +4,20 @@ import { BehaviorSubject } from 'rxjs';
 import { webSocket, WebSocketSubject } from 'rxjs/webSocket';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { WS_BASE_URL } from '../constante';
+import { estBordFranchissable } from './decorsService';
 
 export interface Pion {
   nomPersonnage: string;
   q: number;
   r: number;
+  /** Pion de PNJ / monstre posé par le MJ. */
+  pnj?: boolean;
+  /** Points de vie : envoyés au MJ seulement. */
+  pv?: number;
+  pvMax?: number;
+  dex?: number;
+  /** false : caché aux joueurs. */
+  visible?: boolean;
 }
 
 export interface Decor {
@@ -22,8 +31,33 @@ export interface Mur {
   r: number;
   /** Côté de l'hexagone (0 à 5), dans le même ordre que DIRECTIONS. */
   cote: number;
-  /** Type de bord : 'mur' (défaut), 'porte', 'porte_fermee', 'fenetre', 'tableau'. */
+  /** Type de bord : 'mur' (défaut), 'porte', 'porte_fermee', 'fenetre', 'fenetre_ouverte' (ancien : 'tableau'). */
   type?: string;
+}
+
+export interface Brouillard {
+  actif: boolean;
+  rayonVision: number;
+  /** Cases déjà découvertes (mémoire), au format « q,r ». */
+  revelees?: string[];
+  /** Cases visibles en ce moment (calculées par le serveur), au format « q,r ». */
+  visibles?: string[];
+}
+
+export interface CombattantOrdre {
+  nom: string;
+  initiative?: number;
+  pnj: boolean;
+}
+
+export interface Combat {
+  actif: boolean;
+  round: number;
+  /** MJ : indice dans `ordre`. Joueur : voir `courant`. */
+  tour?: number;
+  /** Joueur : nom du combattant dont c'est le tour. */
+  courant?: string | null;
+  ordre: CombattantOrdre[];
 }
 
 export interface Carte {
@@ -34,6 +68,8 @@ export interface Carte {
   pions: Pion[];
   decors?: Decor[];
   murs?: Mur[];
+  combat?: Combat;
+  brouillard?: Brouillard;
 }
 
 /** Les 6 directions axiales d'une grille hexagonale (flat-top). */
@@ -45,6 +81,16 @@ const DIRECTIONS: { q: number; r: number }[] = [
   { q: 1, r: -1 },
   { q: -1, r: 1 }
 ];
+
+export interface ChampsPnj {
+  nom: string;
+  q?: number;
+  r?: number;
+  pv?: number;
+  pvMax?: number;
+  dex?: number;
+  visible?: boolean;
+}
 
 @Injectable({ providedIn: 'root' })
 export class CarteService {
@@ -117,8 +163,8 @@ export class CarteService {
    * identique à celle du serveur, pour anticiper visuellement le blocage.
    */
   existeMurEntre(carte: Carte, q1: number, r1: number, q2: number, r2: number): boolean {
-    // Une porte ouverte ne bloque pas le passage.
-    const murs = (carte.murs ?? []).filter(m => (m.type ?? 'mur') !== 'porte');
+    // Une porte ouverte ou une fenêtre ouverte ne bloque pas le passage.
+    const murs = (carte.murs ?? []).filter(m => !estBordFranchissable(m.type));
     const direction = this.getDirectionVers(q1, r1, q2, r2);
     if (direction === -1) return false;
 
@@ -264,9 +310,26 @@ export class CarteService {
     return cases;
   }
 
+  // --- Combat (lecture) ---
+
+  /** Nom du combattant dont c'est le tour, ou null hors combat. Fonctionne pour le MJ et pour les joueurs. */
+  combattantCourant(carte: Carte | null | undefined): string | null {
+    const c = carte?.combat;
+    if (!c?.actif) return null;
+    if (c.courant !== undefined) return c.courant;
+    return c.ordre?.[c.tour ?? 0]?.nom ?? null;
+  }
+
+  /** true si un joueur peut déplacer son pion maintenant (pas de combat, ou c'est son tour). */
+  estMonTour(carte: Carte | null | undefined, nomPersonnage: string | null): boolean {
+    if (!carte || !nomPersonnage) return false;
+    if (!carte.combat?.actif) return true;
+    return this.combattantCourant(carte) === nomPersonnage;
+  }
+
   // --- Actions Joueur ---
 
-  /** Déplace son propre pion vers une case adjacente (le serveur revalide tout). */
+  /** Déplace son propre pion vers une case adjacente (le serveur revalide tout, y compris le tour). */
   deplacerMonPion(nomPersonnage: string, q: number, r: number): void {
     this.envoyer({ type: 'DEPLACER_PION_COMMAND', nomPersonnage, q, r });
   }
@@ -315,7 +378,7 @@ export class CarteService {
     this.envoyer({ type: 'MJ_TOGGLE_MUR_COMMAND', carteId, q, r, cote });
   }
 
-  /** Pose (ou remplace) un bord typé sur un côté : mur, porte, porte_fermee, fenetre, tableau. */
+  /** Pose (ou remplace) un bord typé sur un côté : mur, porte, porte_fermee, fenetre, fenetre_ouverte. */
   mjPoserMur(carteId: number, q: number, r: number, cote: number, murType: string): void {
     this.envoyer({ type: 'MJ_POSER_MUR_COMMAND', carteId, q, r, cote, murType });
   }
@@ -323,6 +386,53 @@ export class CarteService {
   /** Retire le bord posé sur un côté (quelle que soit la case voisine qui le porte). */
   mjRetirerMur(carteId: number, q: number, r: number, cote: number): void {
     this.envoyer({ type: 'MJ_RETIRER_MUR_COMMAND', carteId, q, r, cote });
+  }
+
+  // --- PNJ ---
+
+  mjAjouterPnj(carteId: number, champs: ChampsPnj): void {
+    this.envoyer({ type: 'MJ_AJOUTER_PNJ_COMMAND', carteId, ...champs });
+  }
+
+  /** `nom` désigne le PNJ ; les autres champs (pv, pvMax, dex, visible) sont ceux à changer. */
+  mjModifierPnj(carteId: number, nom: string, champs: Partial<ChampsPnj>): void {
+    this.envoyer({ type: 'MJ_MODIFIER_PNJ_COMMAND', carteId, ...champs, nom });
+  }
+
+  // --- Combat ---
+
+  mjDemarrerCombat(carteId: number): void {
+    this.envoyer({ type: 'MJ_DEMARRER_COMBAT_COMMAND', carteId });
+  }
+
+  mjModifierInitiative(carteId: number, nom: string, valeur: number): void {
+    this.envoyer({ type: 'MJ_MODIFIER_INITIATIVE_COMMAND', carteId, nom, valeur });
+  }
+
+  mjTourSuivant(carteId: number): void {
+    this.envoyer({ type: 'MJ_TOUR_SUIVANT_COMMAND', carteId });
+  }
+
+  mjTourPrecedent(carteId: number): void {
+    this.envoyer({ type: 'MJ_TOUR_PRECEDENT_COMMAND', carteId });
+  }
+
+  mjTerminerCombat(carteId: number): void {
+    this.envoyer({ type: 'MJ_TERMINER_COMBAT_COMMAND', carteId });
+  }
+
+  // --- Brouillard de guerre ---
+
+  mjConfigurerBrouillard(carteId: number, actif: boolean, rayonVision: number): void {
+    this.envoyer({ type: 'MJ_CONFIGURER_BROUILLARD_COMMAND', carteId, actif, rayonVision });
+  }
+
+  mjReinitialiserBrouillard(carteId: number): void {
+    this.envoyer({ type: 'MJ_REINITIALISER_BROUILLARD_COMMAND', carteId });
+  }
+
+  mjRevelerZone(carteId: number, q: number, r: number, rayon: number): void {
+    this.envoyer({ type: 'MJ_REVELER_ZONE_COMMAND', carteId, q, r, rayon });
   }
 
   private envoyer(payload: any): void {

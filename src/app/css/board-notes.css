@@ -1,0 +1,16 @@
+.badge-note {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  font-size: 0.85rem;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+.panneau-notes { margin-top: 0.5rem; }
+.panneau-notes h4 { margin: 0 0 0.4rem; }
+.panneau-carnet { margin-top: 1rem; }
+.panneau-carnet h4 { margin: 0 0 0.4rem; }
+.mention-prive { font-size: 0.75rem; opacity: 0.65; margin: 0 0 0.4rem; }

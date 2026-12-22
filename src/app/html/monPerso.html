@@ -99,12 +99,12 @@
                                 Points de vie
                                 <div class="edition-input-group">
                                     <button type="button" class="btn-plusminus"
-                                        (click)="pvEdition = pvEdition - 1">−</button>
+                                        (click)="pvEdition = pvEdition - 1" aria-label="Retirer 1 point de vie">−</button>
                                     <input type="number" class="edition-input"
                                         [(ngModel)]="pvEdition"
                                         [min]="0" [max]="f.pvMax">
                                     <button type="button" class="btn-plusminus"
-                                        (click)="pvEdition = pvEdition + 1">+</button>
+                                        (click)="pvEdition = pvEdition + 1" aria-label="Ajouter 1 point de vie">+</button>
                                     <span class="edition-max">/ {{ f.pvMax }}</span>
                                 </div>
                             </label>
@@ -113,12 +113,12 @@
                                 Points de magie
                                 <div class="edition-input-group">
                                     <button type="button" class="btn-plusminus"
-                                        (click)="pmEdition = pmEdition - 1">−</button>
+                                        (click)="pmEdition = pmEdition - 1" aria-label="Retirer 1 point de magie">−</button>
                                     <input type="number" class="edition-input"
                                         [(ngModel)]="pmEdition"
                                         [min]="0" [max]="f.pmMax">
                                     <button type="button" class="btn-plusminus"
-                                        (click)="pmEdition = pmEdition + 1">+</button>
+                                        (click)="pmEdition = pmEdition + 1" aria-label="Ajouter 1 point de magie">+</button>
                                     <span class="edition-max">/ {{ f.pmMax }}</span>
                                 </div>
                             </label>
@@ -127,12 +127,12 @@
                                 Santé mentale
                                 <div class="edition-input-group">
                                     <button type="button" class="btn-plusminus"
-                                        (click)="smEdition = smEdition - 1">−</button>
+                                        (click)="smEdition = smEdition - 1" aria-label="Retirer 1 point de santé mentale">−</button>
                                     <input type="number" class="edition-input"
                                         [(ngModel)]="smEdition"
                                         [min]="0" [max]="f.santeMentaleMax">
                                     <button type="button" class="btn-plusminus"
-                                        (click)="smEdition = smEdition + 1">+</button>
+                                        (click)="smEdition = smEdition + 1" aria-label="Ajouter 1 point de santé mentale">+</button>
                                     <span class="edition-max">/ {{ f.santeMentaleMax }}</span>
                                 </div>
                             </label>
@@ -161,11 +161,28 @@
             </div>
 
             @if (afficherFicheComplete()) {
+
+                <!-- Navigation rapide (collante sur téléphone) + dés bonus/malus -->
+                <nav class="fiche-nav" aria-label="Sections de la fiche">
+                    @for (s of sections; track s.id) {
+                        <button type="button" (click)="allerA(s.id)">{{ s.libelle }}</button>
+                    }
+                </nav>
+
                 <div class="fiche-cthulhu">
 
                     <div class="fiche-entete">
                         <h2 class="fiche-titre">Fiche d'Investigateur</h2>
                         <p class="fiche-sous-titre">L'Appel de Cthulhu &middot; Période Classique</p>
+                    </div>
+
+                    <div class="barre-test">
+                        <span class="barre-test-aide">Touchez une caractéristique, la Chance ou une compétence pour la tester : le jet est partagé avec la table.</span>
+                        <div class="barre-test-bonus" role="group" aria-label="Dés bonus ou malus">
+                            <button type="button" (click)="ajusterBonus(-1)" [disabled]="des.bonusCourant() <= -2" aria-label="Ajouter un dé malus">−</button>
+                            <span>{{ libelleBonus() }}</span>
+                            <button type="button" (click)="ajusterBonus(1)" [disabled]="des.bonusCourant() >= 2" aria-label="Ajouter un dé bonus">+</button>
+                        </div>
                     </div>
 
                     <!-- État civil -->
@@ -180,23 +197,23 @@
                     </section>
 
                     <!-- Caractéristiques -->
-                    <section class="fiche-section">
+                    <section class="fiche-section" id="fiche-carac">
                         <h3 class="fiche-section-titre">Caractéristiques</h3>
                         <div class="carac-grille">
-                            <div class="carac-case"><span class="carac-label">FOR</span><span class="carac-valeur">{{ f.caracteristiques.FOR }}</span></div>
-                            <div class="carac-case"><span class="carac-label">DEX</span><span class="carac-valeur">{{ f.caracteristiques.DEX }}</span></div>
-                            <div class="carac-case"><span class="carac-label">POU</span><span class="carac-valeur">{{ f.caracteristiques.POU }}</span></div>
-                            <div class="carac-case"><span class="carac-label">CON</span><span class="carac-valeur">{{ f.caracteristiques.CON }}</span></div>
-                            <div class="carac-case"><span class="carac-label">APP</span><span class="carac-valeur">{{ f.caracteristiques.APP }}</span></div>
-                            <div class="carac-case"><span class="carac-label">ÉDU</span><span class="carac-valeur">{{ f.caracteristiques.EDU }}</span></div>
-                            <div class="carac-case"><span class="carac-label">TAI</span><span class="carac-valeur">{{ f.caracteristiques.TAI }}</span></div>
-                            <div class="carac-case"><span class="carac-label">INT</span><span class="carac-valeur">{{ f.caracteristiques.INT }}</span></div>
+                            <button type="button" class="carac-case testable" (click)="tester('FOR')"><span class="carac-label">FOR</span><span class="carac-valeur">{{ f.caracteristiques.FOR }}</span></button>
+                            <button type="button" class="carac-case testable" (click)="tester('DEX')"><span class="carac-label">DEX</span><span class="carac-valeur">{{ f.caracteristiques.DEX }}</span></button>
+                            <button type="button" class="carac-case testable" (click)="tester('POU')"><span class="carac-label">POU</span><span class="carac-valeur">{{ f.caracteristiques.POU }}</span></button>
+                            <button type="button" class="carac-case testable" (click)="tester('CON')"><span class="carac-label">CON</span><span class="carac-valeur">{{ f.caracteristiques.CON }}</span></button>
+                            <button type="button" class="carac-case testable" (click)="tester('APP')"><span class="carac-label">APP</span><span class="carac-valeur">{{ f.caracteristiques.APP }}</span></button>
+                            <button type="button" class="carac-case testable" (click)="tester('EDU')"><span class="carac-label">ÉDU</span><span class="carac-valeur">{{ f.caracteristiques.EDU }}</span></button>
+                            <button type="button" class="carac-case testable" (click)="tester('TAI')"><span class="carac-label">TAI</span><span class="carac-valeur">{{ f.caracteristiques.TAI }}</span></button>
+                            <button type="button" class="carac-case testable" (click)="tester('INT')"><span class="carac-label">INT</span><span class="carac-valeur">{{ f.caracteristiques.INT }}</span></button>
                             <div class="carac-case carac-mvt"><span class="carac-label">MVT</span><span class="carac-valeur">{{ f.caracteristiques.MVT }}</span></div>
                         </div>
                     </section>
 
                     <!-- Jauges de vie -->
-                    <section class="fiche-section">
+                    <section class="fiche-section" id="fiche-vitalite">
                         <h3 class="fiche-section-titre">Vitalité</h3>
                         <div class="jauges-grille">
                             <div class="jauge-bloc">
@@ -220,10 +237,10 @@
                                     <span class="badge-alerte">Folie persistante</span>
                                 }
                             </div>
-                            <div class="jauge-bloc">
+                            <button type="button" class="jauge-bloc testable" (click)="tester('Chance')">
                                 <span class="jauge-label">Chance</span>
                                 <span class="jauge-valeur">{{ f.chance }}</span>
-                            </div>
+                            </button>
                         </div>
                         <div class="combat-grille">
                             <div class="combat-bloc"><span class="carac-label">Impact</span><span class="carac-valeur">{{ f.impact }}</span></div>
@@ -233,15 +250,17 @@
                     </section>
 
                     <!-- Compétences -->
-                    <section class="fiche-section">
+                    <section class="fiche-section" id="fiche-competences">
                         <h3 class="fiche-section-titre">Compétences</h3>
                         <div class="competences-colonnes">
                             @for (colonne of competencesEnColonnes(); track $index) {
                                 <ul class="competence-liste">
                                     @for (c of colonne; track c.nom) {
-                                        <li class="competence-ligne">
-                                            <span class="competence-nom">{{ c.nom }}</span>
-                                            <span class="competence-valeur">{{ c.valeur }} %</span>
+                                        <li>
+                                            <button type="button" class="competence-ligne testable" (click)="tester(c.nom)" [attr.aria-label]="'Tester ' + c.nom + ' (' + c.valeur + ' %)'">
+                                                <span class="competence-nom">{{ c.nom }}</span>
+                                                <span class="competence-valeur">{{ c.valeur }} %</span>
+                                            </button>
                                         </li>
                                     }
                                 </ul>
@@ -251,7 +270,7 @@
 
                     <!-- Armes -->
                     @if (f.armes.length > 0) {
-                        <section class="fiche-section">
+                        <section class="fiche-section" id="fiche-armes">
                             <h3 class="fiche-section-titre">Armes</h3>
                             <table class="armes-table">
                                 <thead>
@@ -270,15 +289,17 @@
                                 <tbody>
                                     @for (arme of f.armes; track arme.nom) {
                                         <tr>
-                                            <td>{{ arme.nom }}</td>
-                                            <td>{{ arme.ordinaire }}</td>
-                                            <td>{{ arme.majeur }}</td>
-                                            <td>{{ arme.extreme }}</td>
-                                            <td>{{ arme.degats }}</td>
-                                            <td>{{ arme.portee }}</td>
-                                            <td>{{ arme.cadence }}</td>
-                                            <td>{{ arme.capacite }}</td>
-                                            <td>{{ arme.panne }}</td>
+                                            <td data-label="Arme" class="arme-nom">{{ arme.nom }}</td>
+                                            <td data-label="Ordinaire">{{ arme.ordinaire }}</td>
+                                            <td data-label="Majeur">{{ arme.majeur }}</td>
+                                            <td data-label="Extrême">{{ arme.extreme }}</td>
+                                            <td data-label="Dégâts">
+                                                <button type="button" class="degats-test testable" (click)="des.lancerExpression(arme.degats, arme.nom)" [attr.aria-label]="'Lancer les dégâts de ' + arme.nom">🎲 {{ arme.degats }}</button>
+                                            </td>
+                                            <td data-label="Portée">{{ arme.portee }}</td>
+                                            <td data-label="Cadence">{{ arme.cadence }}</td>
+                                            <td data-label="Capacité">{{ arme.capacite }}</td>
+                                            <td data-label="Panne">{{ arme.panne }}</td>
                                         </tr>
                                     }
                                 </tbody>
@@ -287,7 +308,7 @@
                     }
 
                     <!-- Équipement et richesse -->
-                    <section class="fiche-section fiche-section-double">
+                    <section class="fiche-section fiche-section-double" id="fiche-equipement">
                         <div>
                             <h3 class="fiche-section-titre">Équipement et possessions</h3>
                             @if (f.equipement.length > 0) {
@@ -309,7 +330,7 @@
                     </section>
 
                     <!-- Profil narratif -->
-                    <section class="fiche-section">
+                    <section class="fiche-section" id="fiche-profil">
                         <h3 class="fiche-section-titre">Profil</h3>
                         <div class="profil-grille">
                             <p><strong>Description</strong><span>{{ f.profil.description }}</span></p>

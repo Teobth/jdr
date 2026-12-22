@@ -3,6 +3,7 @@
 <p class="board-instructions">
   Glissez les cartes pour les organiser. Cliquez sur le trombone <strong>🖇</strong> d'une carte
   puis sur une autre carte pour créer un lien. Ce tableau est partagé avec tous les joueurs.
+  Vos <strong>notes privées</strong> (panneau de droite) ne sont visibles que de vous.
 </p>
 
 @if (carteEnAttenteDeLien(); as enAttente) {
@@ -50,6 +51,9 @@
         (click)="cliquerCarte(carte)">
 
         <button class="poignee-lien" (click)="demarrerLien(carte, $event)" title="Créer un lien">🖇</button>
+        @if (aUneNote(carte)) {
+          <span class="badge-note" title="Vous avez une note privée">📝</span>
+        }
 
         <img [src]="carte.imageUrl" [alt]="carte.titre" class="carte-image">
         <div class="carte-info">
@@ -101,11 +105,25 @@
           <p class="texte-vide">Aucun lien pour le moment. Utilisez le trombone sur la carte pour en créer un.</p>
         }
       </div>
+
+      <hr class="separateur-panneau">
+
+      <div class="panneau-notes">
+        <h4>Mes notes privées</h4>
+        <p class="mention-prive">Visibles de vous seul, pas du MJ ni des autres joueurs.</p>
+        <app-notes-privees [cle]="cleNote(carte)" [lignes]="6" />
+      </div>
     } @else {
       <div class="panneau-vide">
-        <p>Sélectionnez une carte pour voir ses liens, ou utilisez le trombone pour en créer un nouveau.</p>
+        <p>Sélectionnez une carte pour voir ses liens et prendre des notes, ou utilisez le trombone pour créer un lien.</p>
       </div>
     }
+
+    <div class="panneau-carnet">
+      <h4>Carnet général</h4>
+      <p class="mention-prive">Vos hypothèses et pistes, privées.</p>
+      <app-notes-privees [cle]="CLE_CARNET" [lignes]="8" placeholder="Hypothèses, questions, pistes à creuser…" />
+    </div>
   </div>
 
 </div>

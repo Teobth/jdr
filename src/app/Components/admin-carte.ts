@@ -5,6 +5,7 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { CarteService, Carte } from '../service/carteService';
 import { PersonnageService } from '../service/personnageService';
 import { TYPES_DECOR, LABELS_CATEGORIES, CategorieDecor, MAX_OBJETS_PAR_CASE, calquesCarte, estTerrain, rendreCaseDecor, rendreMurs, SegmentMur, TYPES_MUR } from '../service/decorsService';
+import { AdminCombatComponent } from './admin-combat';
 
 const TAILLE_HEX = 36;
 
@@ -38,6 +39,9 @@ interface CaseAffichee {
   y: number;
   points: string;
   nomPersonnageSurCase: string | null;
+  /** Le pion est un PNJ / monstre, et s'il est caché aux joueurs. */
+  pnj: boolean;
+  pnjCache: boolean;
   /** Position et taille du pion (petit et en bas de la case s'il y a des objets). */
   pion: { cx: number; cy: number; r: number; police: number } | null;
   decorSvg: SafeHtml | null;
@@ -50,10 +54,10 @@ interface CaseAffichee {
 @Component({
   standalone: true,
   selector: 'app-admin-carte',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, AdminCombatComponent],
   templateUrl: '../html/admin-carte.html',
   changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrls: ['../css/admin-carte.css']
+  styleUrls: ['../css/admin-carte.css', '../css/admin-carte-combat.css']
 })
 export class AdminCarteComponent {
   protected carteService = inject(CarteService);
@@ -79,7 +83,11 @@ export class AdminCarteComponent {
   // Mode "pose de murs" activé indépendamment (les deux peuvent être actifs, le mur a priorité sur clic de bord)
   readonly modeMur = signal<boolean>(false);
 
-  /** Types de bord proposés en mode Murs (mur, porte, fenêtre, tableau…) et pinceau choisi. */
+  /** Brouillard : le clic sur une case révèle une zone (réglé depuis le panneau « Brouillard de guerre »). */
+  readonly modeReveler = signal<boolean>(false);
+  readonly rayonReveler = signal<number>(2);
+
+  /** Types de bord proposés en mode Murs (mur, porte, fenêtre, fenêtre ouverte…) et pinceau choisi. */
   readonly typesMur = TYPES_MUR;
   readonly murSelectionne = signal<string>('mur');
 
@@ -167,8 +175,7 @@ export class AdminCarteComponent {
       this.geometrieEnCache = geo;
     }
 
-
-    const pions = new Map(carte.pions.map(p => [`${p.q},${p.r}`, p.nomPersonnage]));
+    const pions = new Map(carte.pions.map(p => [`${p.q},${p.r}`, p]));
     const decors = new Map<string, string[]>();
     for (const d of carte.decors ?? []) {
       const k = `${d.q},${d.r}`;
@@ -177,9 +184,12 @@ export class AdminCarteComponent {
     }
     return geo.map(g => {
       const cle = `${g.q},${g.r}`;
-      const pion = pions.get(cle) ?? null;
+      const pionCase = pions.get(cle) ?? null;
+      const pion = pionCase?.nomPersonnage ?? null;
+      const pnj = !!pionCase?.pnj;
+      const pnjCache = pnj && pionCase?.visible === false;
       const types = decors.get(cle) ?? [];
-      const signature = `${pion}|${types.join('+')}`;
+      const signature = `${pion}|${pnj}|${pnjCache}|${types.join('+')}`;
 
       const enCache = this.cacheCases.get(cle);
       if (enCache && enCache.signature === signature) return enCache.valeur;
@@ -189,6 +199,7 @@ export class AdminCarteComponent {
         q: g.q, r: g.r, x: g.x, y: g.y,
         points: g.points,
         nomPersonnageSurCase: pion,
+        pnj, pnjCache,
         pion: pion ? this.carteService.placerPion(g.x, g.y, TAILLE_HEX, types.some(t => !estTerrain(t))) : null,
         decorSvg: dessin ? this.sanitizer.bypassSecurityTrustHtml(dessin.svg) : null,
         types,
@@ -197,6 +208,23 @@ export class AdminCarteComponent {
       this.cacheCases.set(cle, { signature, valeur });
       return valeur;
     });
+  });
+
+  /** Brouillard vu du MJ : les cases que les joueurs n'ont pas (encore) découvertes sont assombries. */
+  readonly brumeMJ = computed<string>(() => {
+    const carte = this.carteEditee();
+    const b = carte?.brouillard;
+    if (!carte || !b?.actif) return '';
+    // Le serveur envoie des clés « q,r ».
+    const revelees = new Set(b.revelees ?? []);
+    const visibles = new Set(b.visibles ?? []);
+    let d = '';
+    for (const g of this.geometrie()) {
+      const k = `${g.q},${g.r}`;
+      if (revelees.has(k) || visibles.has(k)) continue;
+      d += 'M' + g.points.split(' ').join('L') + 'Z';
+    }
+    return d;
   });
 
   // ───────────── Murs : sélection d'un bord au pointeur, tracé en glissant ─────────────
@@ -216,7 +244,7 @@ export class AdminCarteComponent {
     return m;
   });
 
-  /** Tous les bords typés (murs, portes, fenêtres, tableaux) en un seul bloc SVG. */
+  /** Tous les bords typés (murs, portes, fenêtres) en un seul bloc SVG. */
   readonly mursSvg = computed<SafeHtml>(() => {
     const carte = this.carteEditee();
     if (!carte) return '';
@@ -230,7 +258,7 @@ export class AdminCarteComponent {
       const { x, y } = this.carteService.axialVersPixel(m.q, m.r, TAILLE_HEX);
       segments.push({ ...this.carteService.segmentCote(x + offsetX, y + offsetY, TAILLE_HEX, m.cote), type: m.type });
     }
-    return this.sanitizer.bypassSecurityTrustHtml(rendreMurs(segments));
+    return this.sanitizer.bypassSecurityTrustHtml(rendreMurs(segments, { brouillard: !!carte.brouillard?.actif }));
   });
 
   /** Bord sous le pointeur (aperçu avant de cliquer). actif = ce bord porte déjà le type choisi (il sera retiré). */
@@ -347,6 +375,7 @@ export class AdminCarteComponent {
   selectionnerCarteEditee(id: number): void {
     this.carteEditeeId.set(id);
     this.pionSelectionne.set(null);
+    this.modeReveler.set(false);
   }
 
   onClickCase(c: CaseAffichee): void {
@@ -356,6 +385,12 @@ export class AdminCarteComponent {
     // En mode pose de murs, le clic sur le centre de la case ne fait rien :
     // seules les poignées de bord (onClickCote) sont actives.
     if (this.modeMur()) return;
+
+    // Brouillard : le clic révèle une zone autour de la case.
+    if (this.modeReveler()) {
+      this.carteService.mjRevelerZone(carte.id, c.q, c.r, this.rayonReveler());
+      return;
+    }
 
     // Si un pinceau de décor est actif, on peint/efface en priorité sur cette case.
     const pinceau = this.decorSelectionne();
@@ -389,7 +424,7 @@ export class AdminCarteComponent {
 
   /** Survol d'une case : peint seulement si la peinture au survol est activée et qu'un pinceau est choisi. */
   onSurvolCase(c: CaseAffichee): void {
-    if (!this.peintureSurvol() || this.modeMur()) return;
+    if (!this.peintureSurvol() || this.modeMur() || this.modeReveler()) return;
     const pinceau = this.decorSelectionne();
     const carte = this.carteEditee();
     if (!pinceau || !carte) return;
@@ -412,6 +447,7 @@ export class AdminCarteComponent {
 
   /** Clic direct sur le pion : sélection pour déplacement, même si un pinceau est actif. */
   onClickPion(event: Event, nomPersonnage: string): void {
+    if (this.modeReveler()) return; // le clic remonte à la case, qui révèle la zone
     event.stopPropagation();
     this.pionSelectionne.set(
       this.pionSelectionne() === nomPersonnage ? null : nomPersonnage

@@ -1,0 +1,11 @@
+/* Bouton « Gérer les histoires » de l écran admin */
+.btn-gerer-histoires {
+    padding: 6px 12px;
+    font-family: var(--font-corps);
+    background-color: var(--couleur-surface-basse);
+    color: var(--couleur-texte-clair);
+    border: 1px solid var(--couleur-bordure-forte);
+    border-radius: var(--rayon-petit);
+    cursor: pointer;
+}
+.btn-gerer-histoires:hover { background-color: var(--couleur-surface-haute); }

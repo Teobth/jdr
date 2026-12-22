@@ -4,13 +4,24 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { PersonnageService, FicheCthulhu, Competence } from '../service/personnageService';
 import { AuthService } from '../service/authService';
+import { DesService } from '../service/desService';
 import { ficheACompleter } from './creationFiche';
+
+/** Sections de la fiche, pour la navigation rapide (collante) sur téléphone. */
+const SECTIONS_FICHE = [
+  { id: 'fiche-carac', libelle: 'Caract.' },
+  { id: 'fiche-vitalite', libelle: 'Vitalité' },
+  { id: 'fiche-competences', libelle: 'Compét.' },
+  { id: 'fiche-armes', libelle: 'Armes' },
+  { id: 'fiche-equipement', libelle: 'Équip.' },
+  { id: 'fiche-profil', libelle: 'Profil' }
+];
 
 @Component({
   standalone: true,
   selector: 'app-mon-personnage',
   templateUrl: '../html/monPerso.html',
-  styleUrls: ['../css/personnage-detail.css', '../css/fiche-personnage.css'],
+  styleUrls: ['../css/personnage-detail.css', '../css/fiche-personnage.css', '../css/fiche-mobile.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule, FormsModule]
 })
@@ -18,6 +29,9 @@ export class MonPersonnageComponent {
   private personnageService = inject(PersonnageService);
   private authService = inject(AuthService);
   private router = inject(Router);
+  protected des = inject(DesService);
+
+  protected readonly sections = SECTIONS_FICHE;
 
   /** Bascule entre la vue résumé (existante) et la fiche complète. */
   readonly afficherFicheComplete = signal(true);
@@ -101,6 +115,27 @@ export class MonPersonnageComponent {
 
   basculerVue(): void {
     this.afficherFicheComplete.update(v => !v);
+  }
+
+  /** Teste une compétence ou une caractéristique : le serveur tire les dés et partage le résultat. */
+  tester(nom: string): void {
+    this.des.lancerCompetence(nom);
+  }
+
+  /** Dés bonus/malus appliqués au prochain test. */
+  ajusterBonus(delta: number): void {
+    this.des.bonusCourant.set(Math.max(-2, Math.min(2, this.des.bonusCourant() + delta)));
+  }
+
+  libelleBonus(): string {
+    const b = this.des.bonusCourant();
+    if (b === 0) return 'Aucun dé bonus/malus';
+    return b > 0 ? `${b} dé${b > 1 ? 's' : ''} bonus` : `${-b} dé${-b > 1 ? 's' : ''} malus`;
+  }
+
+  allerA(id: string): void {
+    if (typeof document === 'undefined') return;
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   /** Ouvre le panneau d'édition des jauges et initialise les valeurs courantes. */

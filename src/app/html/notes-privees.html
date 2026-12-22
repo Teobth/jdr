@@ -1,0 +1,9 @@
+<textarea
+  class="notes-champ"
+  [rows]="lignes()"
+  [placeholder]="placeholder()"
+  maxlength="5000"
+  [value]="texte()"
+  (input)="saisie($any($event.target).value)"
+  (blur)="perteDeFocus()"></textarea>
+<span class="notes-etat">{{ enregistre() ? 'Enregistré' : 'Enregistrement…' }}</span>

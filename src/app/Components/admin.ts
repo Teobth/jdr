@@ -1,17 +1,21 @@
-import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, signal } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { HistoireService } from '../service/histoireService';
+import { AdminHistoiresComponent } from './admin-histoires';
 
 @Component({
   standalone: true,
   selector: 'app-admin',
-  imports: [RouterModule],
+  imports: [RouterModule, AdminHistoiresComponent],
   templateUrl: '../html/admin.html',
   changeDetection: ChangeDetectionStrategy.Eager,
-  styleUrls: ['../css/admin.css']
+  styleUrls: ['../css/admin.css', '../css/admin-histoires-bouton.css']
 })
 export class AdminComponent {
   protected histoireService = inject(HistoireService);
+
+  /** Affiche le panneau de gestion des histoires (créer, dupliquer, renommer, supprimer). */
+  protected gestionHistoires = signal(false);
 
   onChoisirHistoire(ev: Event): void {
     const id = Number((ev.target as HTMLSelectElement).value);

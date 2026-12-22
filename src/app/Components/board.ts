@@ -6,6 +6,8 @@ import { DocumentService, Doc } from '../service/documentService';
 import { LiensJoueursService, } from '../service/liensJoueursService';
 import { PositionsJoueursService } from '../service/positionsJoueursService';
 import { TypeEntite } from '../service/liensService';
+import { CLE_CARNET, cleDocument, clePersonnage, NotesPriveesService } from '../service/notesPriveesService';
+import { NotesPriveesComponent } from './notes-privees';
 
 interface CarteBoardJoueur {
   type: TypeEntite;
@@ -25,15 +27,18 @@ const MARGE = 24;
 @Component({
   standalone: true,
   selector: 'app-carte-board',
-  imports: [CommonModule, DragDropModule],
+  imports: [CommonModule, DragDropModule, NotesPriveesComponent],
   templateUrl: '../html/board.html',
-  styleUrls: ['../css/admin-board.css']
+  styleUrls: ['../css/admin-board.css', '../css/board-notes.css']
 })
 export class CarteBoardComponent {
   private personnageService = inject(PersonnageService);
   private documentService = inject(DocumentService);
   private liensJoueursService = inject(LiensJoueursService);
   private positionsJoueursService = inject(PositionsJoueursService);
+  protected notesService = inject(NotesPriveesService);
+
+  protected readonly CLE_CARNET = CLE_CARNET;
 
   @ViewChild('boardZone') boardZoneRef!: ElementRef<HTMLDivElement>;
 
@@ -87,6 +92,15 @@ export class CarteBoardComponent {
 
   private cle(type: TypeEntite, id: string | number): string {
     return `${type}:${id}`;
+  }
+
+  /** Clé de la note privée associée à une carte (« personnage:Nom », « document:id »). */
+  cleNote(carte: CarteBoardJoueur): string {
+    return carte.type === 'personnage' ? clePersonnage(String(carte.id)) : cleDocument(carte.id);
+  }
+
+  aUneNote(carte: CarteBoardJoueur): boolean {
+    return this.notesService.aUneNote(this.cleNote(carte));
   }
 
   // --- Déplacement ---

@@ -2,6 +2,7 @@ import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { webSocket, WebSocketSubject } from 'rxjs/webSocket';
 import { WS_BASE_URL } from '../constante';
+import { CLE_JETON, lireJeton } from './sessionWs';
 
 const SESSION_STORAGE_KEY = 'jdr_nomPersonnage';
 const SESSION_STORAGE_ROLE_KEY = 'jdr_role';
@@ -50,10 +51,15 @@ export class AuthService {
     if (msg.type === 'HISTOIRE_CHANGEE' && this.role() === 'joueur') {
       this.seDeconnecter();
     }
+    // Le serveur ne reconnaît plus notre jeton (redémarrage, histoire changée) : retour à la connexion.
+    if (msg.type === 'SESSION_INVALIDE') {
+      this.effacerSession();
+      this.aller('/login');
+    }
     if (msg.type === 'LOGIN_SUCCESS') {
       const nomPersonnage = msg.payload?.nomPersonnage ?? null;
       const role: Role = msg.payload?.role === 'mj' ? 'mj' : 'joueur';
-      this.enregistrerConnexion(nomPersonnage, role);
+      this.enregistrerConnexion(nomPersonnage, role, msg.payload?.jeton ?? null);
     }
     if (msg.type === 'LOGIN_FAILED') {
       this.enCoursDeConnexion.set(false);
@@ -87,7 +93,7 @@ export class AuthService {
     this.socket$.next({ type: 'LOGIN_PERSONNAGE_COMMAND', nomPersonnage });
   }
 
-  private enregistrerConnexion(nomPersonnage: string | null, role: Role): void {
+  private enregistrerConnexion(nomPersonnage: string | null, role: Role, jeton: string | null): void {
     this.enCoursDeConnexion.set(false);
     this.nomPersonnage.set(nomPersonnage);
     this.role.set(role);
@@ -98,19 +104,37 @@ export class AuthService {
         sessionStorage.removeItem(SESSION_STORAGE_KEY);
       }
       sessionStorage.setItem(SESSION_STORAGE_ROLE_KEY, role);
+      if (jeton) sessionStorage.setItem(CLE_JETON, jeton);
     }
+    // Toutes les WebSockets de la page ont été ouvertes sans jeton : on recharge pour qu'elles
+    // repartent avec la session (et reçoivent les données auxquelles ce rôle a droit).
+    this.aller(role === 'mj' ? '/admin' : '/');
   }
 
   /**
-   * Déconnecte l'utilisateur courant (efface la session locale).
+   * Déconnecte l'utilisateur courant (efface la session locale et prévient le serveur).
    */
   seDeconnecter(): void {
+    this.socket$?.next({ type: 'DECONNEXION_COMMAND' });
+    this.effacerSession();
+    this.aller('/login');
+  }
+
+  private effacerSession(): void {
     this.nomPersonnage.set(null);
     this.role.set(null);
     if (isPlatformBrowser(this.platformId)) {
       sessionStorage.removeItem(SESSION_STORAGE_KEY);
       sessionStorage.removeItem(SESSION_STORAGE_ROLE_KEY);
+      sessionStorage.removeItem(CLE_JETON);
     }
+  }
+
+  /** Chargement complet d'une page (et non navigation du routeur) : voir enregistrerConnexion. */
+  private aller(chemin: string): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+    // Petit délai : laisse partir DECONNEXION_COMMAND avant que le rechargement ferme les sockets.
+    setTimeout(() => window.location.assign(chemin), 50);
   }
 
   estConnecte(): boolean {

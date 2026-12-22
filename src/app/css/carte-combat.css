@@ -1,0 +1,88 @@
+/* --- Combat et brouillard de guerre (vue joueur) --- */
+
+.bandeau-combat {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 16px;
+    max-width: 100%;
+    margin-bottom: 14px;
+    padding: 8px 14px;
+    background-color: rgba(120, 30, 30, 0.25);
+    border: 1px solid #a33;
+    border-radius: 6px;
+    font-family: var(--font-corps);
+    color: var(--couleur-texte-primaire);
+}
+
+.combat-round {
+    font-family: var(--font-titre);
+    color: var(--couleur-accent-or);
+    letter-spacing: 1px;
+}
+
+.combat-ordre {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.combat-ordre li {
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    font-size: 0.9em;
+    opacity: 0.75;
+}
+
+.combat-ordre li.combat-pnj { border-style: dashed; }
+.combat-ordre li.combat-moi { font-weight: 700; }
+.combat-ordre li.combat-courant {
+    opacity: 1;
+    background-color: var(--couleur-accent-or);
+    color: var(--couleur-fond-primaire, #111);
+    border-color: var(--couleur-accent-or);
+    font-weight: 700;
+}
+
+.combat-tour { font-size: 0.9em; opacity: 0.85; }
+.combat-tour-moi { color: var(--couleur-accent-or); font-weight: 700; opacity: 1; }
+
+/* Pions de PNJ / monstres, et pion dont c'est le tour */
+.pion-pnj {
+    fill: #7a2a2a;
+    stroke: #d9a0a0;
+    stroke-dasharray: 4 2;
+}
+
+.pion-courant {
+    stroke: #fff;
+    stroke-width: 3;
+    animation: pulsation-pion 1.4s ease-in-out infinite;
+}
+
+@keyframes pulsation-pion {
+    0%, 100% { stroke-opacity: 1; }
+    50% { stroke-opacity: 0.35; }
+}
+
+.legende-initiales.legende-pnj { background-color: #7a2a2a; }
+
+/* Brouillard : cases jamais vues opaques, cases connues mais hors de vue voilées */
+.brume-inconnue {
+    fill: #14110d;
+    pointer-events: none;
+}
+
+.brume-memoire {
+    fill: rgba(20, 17, 13, 0.55);
+    pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pion-courant { animation: none; }
+}

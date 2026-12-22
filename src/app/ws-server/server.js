@@ -3,8 +3,10 @@ const express = require('express');
 const path = require('path');
 
 const config = require('./core/config');
-const { broadcast } = require('./core/persistence');
+const { broadcast, envoyerA, definirTransformateur } = require('./core/persistence');
 const { handleMessage } = require('./core/commandRouter');
+const { Sessions } = require('./core/sessions');
+const { creerTransformateur } = require('./core/vues');
 
 const { ScenarioStore } = require('./domains/scenarioStore');
 const { PersonnagesStore } = require('./domains/personnagesStore');
@@ -18,6 +20,10 @@ const { PositionsStore } = require('./domains/positionsStore');
 const { PositionsJoueursStore } = require('./domains/positionsJoueursStore');
 const { LiensJoueursStore } = require('./domains/liensJoueursStore');
 const { SonsStore } = require('./domains/sonsStore');
+const { JournalStore } = require('./domains/journalStore');
+const { DesStore } = require('./domains/desStore');
+const { NotesPriveesStore } = require('./domains/notesPriveesStore');
+const { HistoiresStore } = require('./domains/histoiresStore');
 
 // --- SERVEUR HTTP D'IMAGES ---
 // Il suit l'histoire en cours : au changement d'histoire, on le relance sur le nouveau dossier et le nouveau port.
@@ -47,29 +53,48 @@ const wss = new WebSocket.Server({ port: config.WS_PORT }, () => {
     console.log(`Utilisez l'adresse : ws://localhost:${config.WS_PORT}`);
 });
 
+const sessions = new Sessions(config.FICHIER_SESSIONS);
+
 // Une store par domaine métier, toutes branchées sur le même wss pour la diffusion.
 function creerStores() {
-    return {
-        scenario: new ScenarioStore(wss),
-        personnages: new PersonnagesStore(wss),
-        documents: new DocumentsStore(wss),
-        actes: new ActesStore(wss),
-        auth: new AuthStore(),
-        lieu: new LieuStore(wss),
-        cartes: new CartesStore(wss),
-        liens: new LiensStore(wss),
-        positions: new PositionsStore(wss),
-        liensJoueurs: new LiensJoueursStore(wss),
-        positionsJoueurs: new PositionsJoueursStore(wss),
-        sons: new SonsStore(wss),
-    };
+    const s = {};
+    s.scenario = new ScenarioStore(wss);
+    s.personnages = new PersonnagesStore(wss);
+    s.documents = new DocumentsStore(wss);
+    s.actes = new ActesStore(wss);
+    s.auth = new AuthStore();
+    s.lieu = new LieuStore(wss);
+    s.journal = new JournalStore(wss);
+    s.cartes = new CartesStore(wss, {
+        dexDe: (nom) => s.personnages.getDex(nom),
+        journaliser: (entree) => s.journal.ajouter(entree)
+    });
+    s.liens = new LiensStore(wss);
+    s.positions = new PositionsStore(wss);
+    s.liensJoueurs = new LiensJoueursStore(wss);
+    s.positionsJoueurs = new PositionsJoueursStore(wss);
+    s.sons = new SonsStore(wss);
+    s.notes = new NotesPriveesStore(wss);
+    s.des = new DesStore(s.personnages, s.journal);
+    return s;
 }
 
 const stores = creerStores();
 
+// Ce que chaque client a le droit de voir : toute diffusion passe par ce filtre (voir core/vues.js).
+definirTransformateur(creerTransformateur(() => stores));
+
 /** Histoire en cours + liste des histoires, pour le sélecteur de l'écran admin. */
 function infosHistoire() {
     return { id: config.histoire, nom: config.dossier, histoires: config.listerHistoires() };
+}
+
+const histoiresStore = new HistoiresStore(config, () => stores.auth.getEntreesMJ());
+
+/** Après une création, une duplication, un renommage ou une suppression : le MJ voit la liste à jour. */
+function apresModification(resultat) {
+    if (resultat.ok) broadcast(wss, 'UPDATE_HISTOIRES', infosHistoire());
+    return resultat;
 }
 
 /**
@@ -83,6 +108,7 @@ stores.histoire = {
 
         // Écrit ce qui attend encore, dans l'ancien dossier, avant de changer de chemins.
         stores.cartes.fermer();
+        stores.journal.fermer();
 
         if (!config.choisirHistoire(id)) {
             console.warn(`Changement d'histoire refusé : id ${id} inconnu ou dossier introuvable.`);
@@ -93,15 +119,27 @@ stores.histoire = {
         Object.assign(stores, creerStores());
         demarrerServeurImages();
 
-        // Les clients rechargent tout (INITIAL_STATE) ; HISTOIRE_CHANGEE sert à déconnecter les joueurs
-        // dont le personnage n'existe plus dans la nouvelle histoire.
-        broadcast(wss, 'INITIAL_STATE', getInitialState());
+        // Les personnages des joueurs n'existent plus : leurs sessions tombent, celle du MJ reste.
+        sessions.revoquerJoueurs();
+        wss.clients.forEach(client => {
+            if (client.session && client.session.role === 'joueur') client.session = null;
+        });
+
+        // Les clients rechargent tout (INITIAL_STATE) ; HISTOIRE_CHANGEE sert à déconnecter les joueurs.
+        wss.clients.forEach(client => envoyerA(client, 'INITIAL_STATE', getInitialState()));
         broadcast(wss, 'HISTOIRE_CHANGEE', infosHistoire());
     },
-    infos: infosHistoire
+    infos: infosHistoire,
+    creer: (nom) => apresModification(histoiresStore.creer(nom)),
+    dupliquer: (id, nom, options) => apresModification(histoiresStore.dupliquer(id, nom, options)),
+    renommer: (id, nom) => apresModification(histoiresStore.renommer(id, nom)),
+    supprimer: (id) => apresModification(histoiresStore.supprimer(id))
 };
 
-/** Construit le payload INITIAL_STATE envoyé à chaque nouveau client. */
+/**
+ * Construit le payload INITIAL_STATE complet. Il n'est JAMAIS envoyé tel quel : envoyerA() le fait
+ * passer par le filtre (core/vues.js), qui retire à chaque joueur ce qu'il n'a pas à voir.
+ */
 function getInitialState() {
     return {
         personnages: stores.personnages.getAll(),
@@ -117,21 +155,34 @@ function getInitialState() {
         positionsJoueurs: stores.positionsJoueurs.getAll(),
         sons: stores.sons.getAll(),
         sonActifId: stores.sons.getSonActifId(),
+        journal: stores.journal.getRecents(),
+        notesPrivees: stores.notes.getAll(),
         // Personnages sélectionnables sur l'écran de connexion (noms uniquement, jamais les codes).
         nomsJoueurs: stores.auth.getNomsJoueurs(),
         histoire: infosHistoire(),
     };
 }
 
-wss.on('connection', (ws) => {
+/** Adresse du client, derrière un éventuel proxy (Netlify, Cloudflare Tunnel…) comprise. */
+function adresseClient(req) {
+    const transmise = req.headers['x-forwarded-for'];
+    return (typeof transmise === 'string' && transmise.split(',')[0].trim()) || req.socket.remoteAddress || 'inconnue';
+}
+
+wss.on('connection', (ws, req) => {
     console.log('Nouveau client connecté.');
+    ws.ip = adresseClient(req);
 
-    ws.send(JSON.stringify({
-        type: 'INITIAL_STATE',
-        payload: getInitialState()
-    }));
+    // Chaque socket annonce sa session dans son adresse : ws://hôte:port/?jeton=…
+    let jeton = null;
+    try { jeton = new URL(req.url, 'http://localhost').searchParams.get('jeton'); } catch { /* adresse illisible : visiteur */ }
+    ws.session = sessions.lire(jeton);
 
-    ws.on('message', (rawMessage) => handleMessage(rawMessage, stores, ws));
+    envoyerA(ws, 'INITIAL_STATE', getInitialState());
+    // Un jeton qui ne correspond à rien (serveur réinitialisé, histoire changée) : le navigateur doit se reconnecter.
+    if (jeton && !ws.session) ws.send(JSON.stringify({ type: 'SESSION_INVALIDE', payload: {} }));
+
+    ws.on('message', (rawMessage) => handleMessage(rawMessage, stores, ws, { sessions }));
 
     ws.on('close', () => {
         console.log('Un client est déconnecté.');

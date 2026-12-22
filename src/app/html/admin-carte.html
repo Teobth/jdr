@@ -121,6 +121,10 @@
           Pion sélectionné : <strong>{{ pionSelectionne() }}</strong> — cliquez une case libre pour le déplacer.
           <button (click)="annulerSelection()" class="btn-annuler">Annuler</button>
         </p>
+      } @else if (modeReveler()) {
+        <p class="info-selection info-revelation">
+          Révélation du brouillard — cliquez une case pour dévoiler une zone de rayon {{ rayonReveler() }} aux joueurs.
+        </p>
       } @else if (modeMur()) {
         <div class="palette-murs">
           <span class="palette-label">Bord :</span>
@@ -193,6 +197,7 @@
             @if (c.nomPersonnageSurCase && c.pion) {
               <circle
                 [attr.cx]="c.pion.cx" [attr.cy]="c.pion.cy" [attr.r]="c.pion.r" class="pion"
+                [class.pion-pnj]="c.pnj" [class.pion-pnj-cache]="c.pnjCache"
                 (click)="onClickPion($event, c.nomPersonnageSurCase)"
               />
               <text
@@ -206,6 +211,11 @@
         <!-- Murs déjà posés (toujours visibles) : un seul tracé -->
         <g [innerHTML]="mursSvg()"></g>
 
+        <!-- Brouillard vu du MJ : ce que les joueurs n'ont pas encore découvert -->
+        @if (brumeMJ()) {
+          <path [attr.d]="brumeMJ()" class="brume-mj" />
+        }
+
         <!-- Aperçu du bord sous le pointeur (mode Murs) : vert = sera posé, rouge = sera retiré -->
         @if (modeMur() && areteSurvol(); as a) {
           <line
@@ -216,6 +226,13 @@
         }
       </svg>
       </div>
+
+      <!-- PNJ, combat et brouillard de guerre -->
+      <app-admin-combat
+        [carte]="carteEditee()!"
+        [(modeReveler)]="modeReveler"
+        [(rayonReveler)]="rayonReveler"
+      />
 
       <h4>Pions sur cette carte</h4>
       @if (carteEditee()!.pions.length === 0) {

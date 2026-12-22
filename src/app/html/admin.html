@@ -51,7 +51,13 @@
             @if (histoireService.changementEnCours()) {
                 <span class="histoire-chargement">Chargement…</span>
             }
+            <button type="button" class="btn-gerer-histoires" (click)="gestionHistoires.set(!gestionHistoires())" [attr.aria-expanded]="gestionHistoires()">
+                {{ gestionHistoires() ? 'Fermer la gestion' : 'Gérer les histoires' }}
+            </button>
         </div>
+    }
+    @if (gestionHistoires()) {
+        <app-admin-histoires />
     }
     </footer>
 </div>

@@ -1,5 +1,13 @@
+const crypto = require('crypto');
 const { loadData } = require('../core/persistence');
 const { FILES } = require('../core/config');
+
+/** Comparaison de codes en temps constant (on ne révèle pas « combien de caractères sont justes »). */
+function memeCode(a, b) {
+    const x = Buffer.from(String(a));
+    const y = Buffer.from(String(b));
+    return x.length === y.length && crypto.timingSafeEqual(x, y);
+}
 
 class AuthStore {
     constructor() {
@@ -12,7 +20,8 @@ class AuthStore {
      * @returns {{role: string, nomPersonnage: string|null}|null}
      */
     verifierPin(pin) {
-        const entry = this.data.find(j => String(j.pin) === String(pin));
+        if (pin === undefined || pin === null || pin === '') return null;
+        const entry = this.data.find(j => memeCode(j.pin, pin));
         if (!entry) return null;
 
         // Rétro-compatibilité : si "role" est absent, on déduit 'mj' ou 'joueur'
@@ -49,6 +58,13 @@ class AuthStore {
         const entry = this.data.find(j => this._estEntreeJoueur(j) && j.nomPersonnage === nomPersonnage);
         if (!entry) return null;
         return { role: 'joueur', nomPersonnage: entry.nomPersonnage };
+    }
+
+    /** Les entrées MJ (avec leur code) : reprises telles quelles dans une nouvelle histoire, pour que le MJ puisse s'y reconnecter. */
+    getEntreesMJ() {
+        return this.data
+            .filter(j => !this._estEntreeJoueur(j))
+            .map(j => ({ ...j }));
     }
 }
 

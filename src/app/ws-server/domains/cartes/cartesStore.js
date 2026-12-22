@@ -1,6 +1,7 @@
 const { loadData, saveData, broadcast } = require('../../core/persistence');
 const { FILES } = require('../../core/config');
 const geo = require('./hexGeometry');
+const brouillard = require('./brouillard');
 
 /**
  * Terrains = couche du dessous d'une case (un seul par case, il remplace l'ancien).
@@ -18,16 +19,32 @@ const MAX_OBJETS_PAR_CASE = 4;
  * (porte ouverte) laissent passer les pions : voir hexGeometry.js. Sans type = mur (anciennes cartes).
  * À garder synchronisé avec TYPES_MUR de decorsService.ts (Angular).
  */
-const TYPES_MUR = new Set(['mur', 'porte', 'porte_fermee', 'fenetre', 'tableau']);
+// « tableau » n'est plus proposé dans l'éditeur mais reste accepté : les anciennes cartes en contiennent.
+const TYPES_MUR = new Set(['mur', 'porte', 'porte_fermee', 'fenetre', 'fenetre_ouverte', 'tableau']);
 
 /** Fenêtre de regroupement des diffusions : le 1er changement part tout de suite, les suivants sont groupés. */
 const DELAI_DIFFUSION_MS = 30;
 /** Délai avant écriture sur le disque (les modifications rapprochées ne réécrivent le fichier qu'une fois). */
 const DELAI_SAUVEGARDE_MS = 500;
 
+const DEX_PAR_DEFAUT = 50;
+const RAYON_MAX_CARTE = 15;
+
+const entier = (v, min, max, defaut) => {
+    const n = Math.round(Number(v));
+    return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : defaut;
+};
+
 class CartesStore {
-    constructor(wss) {
+    /**
+     * @param {import('ws').Server} wss
+     * @param {{dexDe?: (nom: string) => number|null, journaliser?: (entree: object) => void}} [options]
+     *   dexDe : DEX d'un personnage-joueur (pour l'initiative) ; journaliser : écrit dans le journal de séance.
+     */
+    constructor(wss, options = {}) {
         this.wss = wss;
+        this.dexDe = options.dexDe || (() => null);
+        this.journaliser = options.journaliser || (() => {});
         this.data = loadData(FILES.CARTES, []);
         this._timerSauvegarde = null;
         this._timerDiffusion = null;
@@ -67,7 +84,7 @@ class CartesStore {
     /**
      * Déplacement d'un joueur : ne peut bouger que son propre pion, d'une case
      * adjacente, et seulement si la case cible est libre, dans la grille, et
-     * qu'aucun mur ne bloque le passage.
+     * qu'aucun mur ne bloque le passage. Pendant un combat, seul celui dont c'est le tour peut bouger.
      */
     deplacerPionJoueur(nomPersonnage, qCible, rCible) {
         const carte = this.getCarteActive();
@@ -76,13 +93,21 @@ class CartesStore {
             return;
         }
 
-        const pion = carte.pions.find(p => p.nomPersonnage === nomPersonnage);
+        const pion = carte.pions.find(p => p.nomPersonnage === nomPersonnage && !p.pnj);
         if (!pion) {
             console.warn(`Pion introuvable pour ${nomPersonnage}.`);
             return;
         }
 
-        if (!geo.estDansLaGrille(qCible, rCible, carte.rayon)) {
+        if (carte.combat && carte.combat.actif) {
+            const courant = carte.combat.ordre[carte.combat.tour];
+            if (!courant || courant.nom !== nomPersonnage) {
+                console.warn(`Déplacement refusé pour ${nomPersonnage} : ce n'est pas son tour de combat.`);
+                return;
+            }
+        }
+
+        if (!Number.isInteger(qCible) || !Number.isInteger(rCible) || !geo.estDansLaGrille(qCible, rCible, carte.rayon)) {
             console.warn('Case cible hors de la grille.');
             return;
         }
@@ -120,7 +145,7 @@ class CartesStore {
         const pion = carte.pions.find(p => p.nomPersonnage === nomPersonnage);
         if (!pion) return;
 
-        if (!geo.estDansLaGrille(qCible, rCible, carte.rayon)) {
+        if (!Number.isInteger(qCible) || !Number.isInteger(rCible) || !geo.estDansLaGrille(qCible, rCible, carte.rayon)) {
             console.warn('Case cible hors de la grille (MJ).');
             return;
         }
@@ -152,28 +177,36 @@ class CartesStore {
         }
 
         carte.pions.push({ nomPersonnage, q, r });
+        this._ajouterAuCombat(carte, { nom: nomPersonnage, initiative: this.dexDe(nomPersonnage) ?? DEX_PAR_DEFAUT, pnj: false });
         this._modifier(carte);
     }
 
-    /** Retire le pion d'un personnage sur une carte donnée. */
+    /** Retire le pion d'un personnage (ou d'un PNJ) sur une carte donnée. */
     mjRetirerPion(carteId, nomPersonnage) {
         const carte = this.data.find(c => c.id === carteId);
         if (!carte) return;
 
         carte.pions = carte.pions.filter(p => p.nomPersonnage !== nomPersonnage);
+        this._retirerDuCombat(carte, nomPersonnage);
         this._modifier(carte);
     }
 
     /** Crée une nouvelle carte nommée avec un rayon donné. */
     mjCreerCarte(nom, rayon) {
+        const nomPropre = String(nom ?? '').trim().slice(0, 80);
+        if (!nomPropre) {
+            console.warn('Création de carte refusée : nom requis.');
+            return;
+        }
+
         const nouvelId = this.data.length > 0
             ? Math.max(...this.data.map(c => c.id)) + 1
             : 1;
 
         this.data.push({
             id: nouvelId,
-            nom,
-            rayon,
+            nom: nomPropre,
+            rayon: entier(rayon, 1, RAYON_MAX_CARTE, 4),
             active: false,
             pions: [],
             decors: [],
@@ -184,7 +217,11 @@ class CartesStore {
 
     /** Définit la carte active (visible des joueurs) ; désactive les autres. */
     mjActiverCarte(carteId) {
+        const cible = this.data.find(c => c.id === carteId);
+        if (!cible) return;
         this.data.forEach(c => { c.active = (c.id === carteId); });
+        brouillard.mettreAJourRevelees(cible);
+        this.journaliser({ type: 'carte', texte: `Carte affichée : ${cible.nom}` });
         this._sauvegarder();
     }
 
@@ -317,6 +354,182 @@ class CartesStore {
         this._modifier(carte);
     }
 
+    // ───────────── PNJ et monstres ─────────────
+
+    /**
+     * Pose un PNJ / monstre sur la carte. C'est un pion comme les autres, marqué `pnj: true`, avec ses PV
+     * (visibles du MJ seul) et sa DEX (pour l'initiative). `visible: false` le cache aux joueurs.
+     * @param {number} carteId
+     * @param {{nom: string, q?: number, r?: number, pv?: number, pvMax?: number, dex?: number, visible?: boolean}} champs
+     */
+    mjAjouterPnj(carteId, champs) {
+        const carte = this.data.find(c => c.id === carteId);
+        if (!carte || !champs) return;
+
+        const nom = String(champs.nom ?? '').trim().slice(0, 60);
+        if (!nom) { console.warn('Ajout de PNJ refusé : nom requis.'); return; }
+        if (carte.pions.some(p => p.nomPersonnage.toLowerCase() === nom.toLowerCase())) {
+            console.warn(`Ajout de PNJ refusé : « ${nom} » est déjà sur la carte.`);
+            return;
+        }
+
+        const q = entier(champs.q, -carte.rayon, carte.rayon, 0);
+        const r = entier(champs.r, -carte.rayon, carte.rayon, 0);
+        if (!geo.estDansLaGrille(q, r, carte.rayon)) { console.warn('Ajout de PNJ refusé : case hors de la grille.'); return; }
+        if (carte.pions.some(p => p.q === q && p.r === r)) { console.warn('Ajout de PNJ refusé : case occupée.'); return; }
+
+        const pvMax = entier(champs.pvMax ?? champs.pv, 1, 999, 10);
+        const pion = {
+            nomPersonnage: nom, q, r, pnj: true,
+            pv: entier(champs.pv, 0, pvMax, pvMax), pvMax,
+            dex: entier(champs.dex, 1, 200, DEX_PAR_DEFAUT),
+            visible: champs.visible !== false
+        };
+        carte.pions.push(pion);
+        this._ajouterAuCombat(carte, { nom, initiative: pion.dex, pnj: true });
+        this._modifier(carte);
+    }
+
+    /** Modifie un PNJ : PV, PV max, DEX, visibilité. Patch partiel. */
+    mjModifierPnj(carteId, nom, champs) {
+        const carte = this.data.find(c => c.id === carteId);
+        const pion = carte?.pions.find(p => p.nomPersonnage === nom && p.pnj);
+        if (!pion || !champs) return;
+
+        if (champs.pvMax !== undefined) pion.pvMax = entier(champs.pvMax, 1, 999, pion.pvMax);
+        if (champs.pv !== undefined) pion.pv = entier(champs.pv, 0, pion.pvMax, pion.pv);
+        pion.pv = Math.min(pion.pv, pion.pvMax);
+        if (champs.dex !== undefined) pion.dex = entier(champs.dex, 1, 200, pion.dex);
+        if (champs.visible !== undefined) pion.visible = !!champs.visible;
+        this._modifier(carte);
+    }
+
+    // ───────────── Combat : ordre d'initiative et tour de jeu ─────────────
+
+    /** Les personnages-joueurs et PNJ de la carte, triés par initiative décroissante (DEX, selon L'Appel de Cthulhu). */
+    _trierOrdre(ordre) {
+        return ordre.sort((a, b) =>
+            b.initiative - a.initiative || Number(a.pnj) - Number(b.pnj) || a.nom.localeCompare(b.nom, 'fr'));
+    }
+
+    mjDemarrerCombat(carteId) {
+        const carte = this.data.find(c => c.id === carteId);
+        if (!carte) return;
+        if (carte.pions.length === 0) { console.warn('Combat refusé : aucun pion sur la carte.'); return; }
+
+        const ordre = carte.pions.map(p => ({
+            nom: p.nomPersonnage,
+            initiative: p.pnj ? (p.dex ?? DEX_PAR_DEFAUT) : (this.dexDe(p.nomPersonnage) ?? DEX_PAR_DEFAUT),
+            pnj: !!p.pnj
+        }));
+        carte.combat = { actif: true, round: 1, tour: 0, ordre: this._trierOrdre(ordre) };
+        this.journaliser({ type: 'combat', texte: `Début du combat sur « ${carte.nom} ». ${carte.combat.ordre[0].nom} ouvre le bal.` });
+        this._modifier(carte);
+    }
+
+    /** Change l'initiative d'un combattant (égalités, tirage à la main) ; celui dont c'est le tour le reste. */
+    mjModifierInitiative(carteId, nom, valeur) {
+        const carte = this.data.find(c => c.id === carteId);
+        const combat = carte?.combat;
+        if (!combat || !combat.actif) return;
+        const entree = combat.ordre.find(c => c.nom === nom);
+        if (!entree) return;
+
+        const courant = combat.ordre[combat.tour];
+        entree.initiative = entier(valeur, 0, 200, entree.initiative);
+        this._trierOrdre(combat.ordre);
+        combat.tour = Math.max(0, combat.ordre.indexOf(courant));
+        this._modifier(carte);
+    }
+
+    mjTourSuivant(carteId) {
+        const carte = this.data.find(c => c.id === carteId);
+        const combat = carte?.combat;
+        if (!combat || !combat.actif || combat.ordre.length === 0) return;
+
+        combat.tour++;
+        if (combat.tour >= combat.ordre.length) {
+            combat.tour = 0;
+            combat.round++;
+            this.journaliser({ type: 'combat', texte: `Round ${combat.round}.` });
+        }
+        this._modifier(carte);
+    }
+
+    mjTourPrecedent(carteId) {
+        const carte = this.data.find(c => c.id === carteId);
+        const combat = carte?.combat;
+        if (!combat || !combat.actif || combat.ordre.length === 0) return;
+
+        combat.tour--;
+        if (combat.tour < 0) {
+            if (combat.round > 1) combat.round--;
+            combat.tour = combat.ordre.length - 1;
+        }
+        this._modifier(carte);
+    }
+
+    mjTerminerCombat(carteId) {
+        const carte = this.data.find(c => c.id === carteId);
+        if (!carte || !carte.combat || !carte.combat.actif) return;
+        const rounds = carte.combat.round;
+        carte.combat = { actif: false };
+        this.journaliser({ type: 'combat', texte: `Fin du combat sur « ${carte.nom} » (${rounds} round${rounds > 1 ? 's' : ''}).` });
+        this._modifier(carte);
+    }
+
+    /** Un nouveau pion arrive en plein combat : il rejoint l'ordre à sa place d'initiative. */
+    _ajouterAuCombat(carte, entree) {
+        const combat = carte.combat;
+        if (!combat || !combat.actif) return;
+        const courant = combat.ordre[combat.tour];
+        combat.ordre.push(entree);
+        this._trierOrdre(combat.ordre);
+        combat.tour = courant ? Math.max(0, combat.ordre.indexOf(courant)) : 0;
+    }
+
+    _retirerDuCombat(carte, nom) {
+        const combat = carte.combat;
+        if (!combat || !combat.actif) return;
+        const index = combat.ordre.findIndex(c => c.nom === nom);
+        if (index === -1) return;
+        combat.ordre.splice(index, 1);
+        if (combat.ordre.length === 0) { carte.combat = { actif: false }; return; }
+        if (index < combat.tour) combat.tour--;
+        if (combat.tour >= combat.ordre.length) { combat.tour = 0; combat.round++; }
+    }
+
+    // ───────────── Brouillard de guerre ─────────────
+
+    /** Active / désactive le brouillard d'une carte et règle le rayon de vision des personnages. */
+    mjConfigurerBrouillard(carteId, actif, rayonVision) {
+        const carte = this.data.find(c => c.id === carteId);
+        if (!carte) return;
+        const ancien = carte.brouillard || { revelees: [] };
+        carte.brouillard = {
+            actif: !!actif,
+            rayonVision: entier(rayonVision, 1, brouillard.RAYON_VISION_MAX, ancien.rayonVision ?? brouillard.RAYON_VISION_PAR_DEFAUT),
+            revelees: ancien.revelees || []
+        };
+        this._modifier(carte);
+    }
+
+    /** Oublie tout ce que les joueurs ont exploré (nouvelle partie sur la même carte). */
+    mjReinitialiserBrouillard(carteId) {
+        const carte = this.data.find(c => c.id === carteId);
+        if (!carte || !carte.brouillard) return;
+        carte.brouillard.revelees = [];
+        this._modifier(carte);
+    }
+
+    /** Montre d'un coup une zone (rayon `rayon` autour de la case) : une salle, une carte au trésor, une vision… */
+    mjRevelerZone(carteId, q, r, rayon) {
+        const carte = this.data.find(c => c.id === carteId);
+        if (!carte || !Number.isInteger(q) || !Number.isInteger(r)) return;
+        brouillard.reveler(carte, q, r, rayon);
+        this._modifier(carte);
+    }
+
     /**
      * Changement de structure (création, activation, suppression de carte) :
      * diffuse tout le tableau (UPDATE_CARTES) et planifie l'écriture disque.
@@ -330,8 +543,10 @@ class CartesStore {
      * Changement DANS une carte (pion, décor, mur) : on ne diffuse que cette carte (UPDATE_CARTE) au lieu
      * de tout le tableau. Le premier changement part immédiatement ; ceux qui suivent dans les
      * DELAI_DIFFUSION_MS (ex. peinture au survol) sont regroupés en un seul envoi.
+     * C'est aussi ici que les cases nouvellement vues rejoignent la mémoire du brouillard.
      */
     _modifier(carte) {
+        brouillard.mettreAJourRevelees(carte);
         this._cartesModifiees.add(carte.id);
         if (this._timerDiffusion === null) {
             this._diffuserCartesModifiees();

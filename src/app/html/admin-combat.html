@@ -1,0 +1,80 @@
+<div class="outils-carte">
+
+  <!-- ───── PNJ ───── -->
+  <section class="outil">
+    <h4>PNJ et monstres</h4>
+    <div class="ligne-formulaire">
+      <input type="text" [(ngModel)]="nom" name="pnjNom" placeholder="Nom" aria-label="Nom du PNJ">
+      <label>PV <input type="number" min="1" max="999" [(ngModel)]="pv" name="pnjPv" class="petit"></label>
+      <label>DEX <input type="number" min="1" max="200" [(ngModel)]="dex" name="pnjDex" class="petit"></label>
+      <label>q <input type="number" [(ngModel)]="q" name="pnjQ" class="petit"></label>
+      <label>r <input type="number" [(ngModel)]="r" name="pnjR" class="petit"></label>
+      <label class="case"><input type="checkbox" [(ngModel)]="visible" name="pnjVisible"> Visible</label>
+      <button type="button" (click)="ajouterPnj()" [disabled]="!nom.trim()">Ajouter</button>
+    </div>
+
+    @if (pnjs().length === 0) {
+      <p class="vide">Aucun PNJ sur cette carte.</p>
+    } @else {
+      <ul class="liste-pnj">
+        @for (p of pnjs(); track p.nomPersonnage) {
+          <li [class.pnj-cache]="p.visible === false">
+            <span class="pnj-nom">{{ p.nomPersonnage }} <small>({{ p.q }}, {{ p.r }}) · DEX {{ p.dex }}</small></span>
+            <span class="pnj-pv">
+              <button type="button" (click)="changerPv(p, -1)" aria-label="Retirer 1 PV">−</button>
+              <input type="number" [value]="p.pv" min="0" [max]="p.pvMax" (change)="fixerPv(p, $any($event.target).value)" aria-label="Points de vie">
+              <span>/ {{ p.pvMax }}</span>
+              <button type="button" (click)="changerPv(p, 1)" aria-label="Ajouter 1 PV">+</button>
+            </span>
+            <button type="button" (click)="basculerVisible(p)">{{ p.visible === false ? 'Révéler' : 'Cacher' }}</button>
+            <button type="button" class="btn-danger" (click)="retirer(p.nomPersonnage)">Retirer</button>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  <!-- ───── Combat ───── -->
+  <section class="outil">
+    <h4>Combat</h4>
+    @if (!combatActif()) {
+      <p class="aide">L'initiative suit la DEX de chaque pion. Pendant le combat, les joueurs ne se déplacent qu'à leur tour.</p>
+      <button type="button" (click)="demarrer()" [disabled]="carte().pions.length === 0">Démarrer le combat</button>
+    } @else {
+      <p class="round">Round {{ combat()!.round }} · tour de <strong>{{ courant() }}</strong></p>
+      <div class="ligne-formulaire">
+        <button type="button" (click)="precedent()">◀ Précédent</button>
+        <button type="button" (click)="suivant()">Suivant ▶</button>
+        <button type="button" class="btn-danger" (click)="terminer()">Terminer le combat</button>
+      </div>
+      <ol class="liste-initiative">
+        @for (o of combat()!.ordre; track o.nom) {
+          <li [class.tour-courant]="o.nom === courant()">
+            <span class="init-nom">{{ o.nom }}@if (o.pnj) { <small> (PNJ)</small> }</span>
+            <input type="number" [value]="o.initiative" (change)="changerInitiative(o.nom, $any($event.target).value)" aria-label="Initiative de {{ o.nom }}">
+          </li>
+        }
+      </ol>
+    }
+  </section>
+
+  <!-- ───── Brouillard de guerre ───── -->
+  <section class="outil">
+    <h4>Brouillard de guerre</h4>
+    <div class="ligne-formulaire">
+      <label class="case">
+        <input type="checkbox" [checked]="!!brouillard()?.actif" (change)="basculerBrouillard($any($event.target).checked)">
+        Activer
+      </label>
+      <label>Vision (cases)
+        <input type="number" min="1" max="30" class="petit" [value]="brouillard()?.rayonVision ?? 4" (change)="changerRayonVision($any($event.target).value)">
+      </label>
+      <button type="button" class="btn-danger" (click)="reinitialiser()" [disabled]="!brouillard()?.actif">Tout oublier</button>
+    </div>
+    <p class="aide">Les joueurs voient jusqu'à cette distance, en ligne de vue (murs et portes fermées bloquent ; fenêtres, fenêtres ouvertes et portes ouvertes non). Ce qu'ils ont vu reste en mémoire.</p>
+    <div class="ligne-formulaire">
+      <label class="case"><input type="checkbox" [ngModel]="modeReveler()" (ngModelChange)="modeReveler.set($event)" name="modeReveler"> Révéler au clic</label>
+      <label>Rayon <input type="number" min="0" max="15" class="petit" [ngModel]="rayonReveler()" (ngModelChange)="rayonReveler.set($event)" name="rayonReveler"></label>
+    </div>
+  </section>
+</div>

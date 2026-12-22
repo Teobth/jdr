@@ -38,6 +38,17 @@ class PersonnagesStore {
         return this.data;
     }
 
+    /** Un personnage par son nom exact, ou undefined. */
+    getParNom(nom) {
+        return this.data.find(p => p.nom === nom);
+    }
+
+    /** La DEX d'un personnage (initiative en combat), ou null si sa fiche n'est pas faite. */
+    getDex(nom) {
+        const dex = this.getParNom(nom)?.fiche?.caracteristiques?.DEX;
+        return Number.isFinite(dex) ? dex : null;
+    }
+
     toggleRencontre(nom) {
         const personnage = this.data.find(p => p.nom === nom);
         if (!personnage) return;
@@ -325,18 +336,48 @@ class PersonnagesStore {
         saveAndBroadcast(this.wss, FILES.PERSONNAGES, 'UPDATE_PERSONNAGES', this.data);
     }
 
-    /** Met à jour uniquement pv, pm et santeMentale d'une fiche existante. */
+    /**
+     * Met à jour uniquement pv, pm et santeMentale d'une fiche existante.
+     * Les valeurs sont bornées (0 au maximum de la fiche) : un client ne peut plus envoyer n'importe quoi.
+     * @returns {{pv?: number[], pm?: number[], san?: number[]}|null} ce qui a changé, sous la forme [avant, après]
+     */
     mettreAJourStats(personnageNom, pv, pm, santeMentale) {
         const personnage = this.data.find(p => p.nom === personnageNom);
         if (!personnage || !personnage.fiche) {
             console.warn(`Stats refusées : fiche introuvable pour "${personnageNom}".`);
-            return;
+            return null;
         }
-        personnage.fiche.pv = pv;
-        personnage.fiche.pm = pm;
-        personnage.fiche.santeMentale = santeMentale;
-        console.log(`Stats mises à jour pour ${personnageNom}: PV=${pv}, PM=${pm}, SM=${santeMentale}`);
+        const f = personnage.fiche;
+        const changements = {};
+
+        const pvFinal = clamp(pv, 0, Number.isFinite(f.pvMax) ? f.pvMax : 99);
+        const pmFinal = clamp(pm, 0, Number.isFinite(f.pmMax) ? f.pmMax : 99);
+        const sanFinal = clamp(santeMentale, 0, Number.isFinite(f.santeMentaleMax) ? f.santeMentaleMax : 99);
+
+        if (pvFinal !== f.pv) changements.pv = [f.pv, pvFinal];
+        if (pmFinal !== f.pm) changements.pm = [f.pm, pmFinal];
+        if (sanFinal !== f.santeMentale) changements.san = [f.santeMentale, sanFinal];
+
+        f.pv = pvFinal;
+        f.pm = pmFinal;
+        f.santeMentale = sanFinal;
+        console.log(`Stats mises à jour pour ${personnageNom}: PV=${pvFinal}, PM=${pmFinal}, SM=${sanFinal}`);
         saveAndBroadcast(this.wss, FILES.PERSONNAGES, 'UPDATE_PERSONNAGES', this.data);
+        return changements;
+    }
+
+    /**
+     * Retire des points de SAN (jet de SAN). Renvoie { avant, apres }, ou null si la fiche est introuvable.
+     */
+    appliquerPerteSan(nom, perte) {
+        const personnage = this.data.find(p => p.nom === nom);
+        if (!personnage || !personnage.fiche || !Number.isFinite(personnage.fiche.santeMentale)) return null;
+
+        const avant = personnage.fiche.santeMentale;
+        const apres = Math.max(0, avant - Math.max(0, Math.round(perte)));
+        personnage.fiche.santeMentale = apres;
+        saveAndBroadcast(this.wss, FILES.PERSONNAGES, 'UPDATE_PERSONNAGES', this.data);
+        return { avant, apres };
     }
 }
 

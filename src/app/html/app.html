@@ -1,47 +1,18 @@
 <header>
   <nav class="main-nav">
-    <!-- <div class="logo">Contes de la Crypte</div> -->
-    
     @if (authService.estConnecte()) {
       <ul>
-
-        <li>
-          <a routerLink="/lieu" 
-            routerLinkActive="active-tab">
-              Lieu
-          </a>
-        </li>
+        <li><a routerLink="/lieu" routerLinkActive="active-tab">Lieu</a></li>
 
         @if (!authService.estMJ()) {
-          <li>
-            <a routerLink="/carte"
-               routerLinkActive="active-tab">
-                Carte
-            </a>
-          </li>
-          <li>
-            <a routerLink="/"
-               routerLinkActive="active-tab"
-               [routerLinkActiveOptions]="{ exact: true }">
-                Mon Perso
-            </a>
-          </li>
+          <li><a routerLink="/carte" routerLinkActive="active-tab">Carte</a></li>
+          <li><a routerLink="/" routerLinkActive="active-tab" [routerLinkActiveOptions]="{ exact: true }">Mon Perso</a></li>
         }
-        
-        <li>
-          <a routerLink="/enquete"
-            routerLinkActive="active-tab">
-              Enquête
-          </a>
-        </li>
+
+        <li><a routerLink="/enquete" routerLinkActive="active-tab">Enquête</a></li>
 
         @if (authService.estMJ()) {
-          <li>
-            <a routerLink="/admin"
-               routerLinkActive="active-tab">
-                Admin
-            </a>
-          </li>
+          <li><a routerLink="/admin" routerLinkActive="active-tab">Admin</a></li>
         }
       </ul>
 
@@ -62,5 +33,7 @@
 <main>
   <router-outlet></router-outlet>
 </main>
+
+<app-table-de-jeu />
 
 <footer></footer>

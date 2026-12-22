@@ -16,7 +16,12 @@ interface InfosHistoire {
   histoires: HistoireDisponible[];
 }
 
-/** Histoire (scénario/aventure) en cours, choisie par le MJ depuis l'écran admin. */
+export interface OptionsDuplication {
+  copierMedias: boolean;
+  remiseAZero: boolean;
+}
+
+/** Histoire (scénario/aventure) en cours, choisie par le MJ depuis l'écran admin, et gestion des histoires. */
 @Injectable({ providedIn: 'root' })
 export class HistoireService {
   private platformId = inject(PLATFORM_ID);
@@ -31,6 +36,9 @@ export class HistoireService {
   /** true juste après l'envoi d'un changement, jusqu'à ce que le serveur ait rechargé les données. */
   readonly changementEnCours = signal(false);
 
+  /** Dernier message du serveur à propos d'une création/duplication/suppression (succès ou refus). */
+  readonly retour = signal<{ niveau: string; message: string } | null>(null);
+
   constructor() {
     if (isPlatformBrowser(this.platformId)) {
       this.socket$ = webSocket(WS_BASE_URL);
@@ -41,6 +49,8 @@ export class HistoireService {
             this.infos.set(msg.payload);
             this.changementEnCours.set(false);
           }
+          if (msg.type === 'UPDATE_HISTOIRES' && msg.payload) this.infos.set(msg.payload);
+          if (msg.type === 'NOTIFICATION' && msg.payload) this.retour.set(msg.payload);
         },
         error: (err) => console.error('WS Histoire:', err)
       });
@@ -54,5 +64,25 @@ export class HistoireService {
     this.socket$.next({ type: 'MJ_CHOISIR_HISTOIRE_COMMAND', histoireId: id });
     // Si le serveur refuse (dossier introuvable), aucun message ne revient : on débloque le sélecteur.
     setTimeout(() => this.changementEnCours.set(false), 4000);
+  }
+
+  creer(nom: string): void {
+    this.retour.set(null);
+    this.socket$?.next({ type: 'MJ_CREER_HISTOIRE_COMMAND', nom });
+  }
+
+  dupliquer(histoireId: number, nom: string, options: OptionsDuplication): void {
+    this.retour.set(null);
+    this.socket$?.next({ type: 'MJ_DUPLIQUER_HISTOIRE_COMMAND', histoireId, nom, ...options });
+  }
+
+  renommer(histoireId: number, nom: string): void {
+    this.retour.set(null);
+    this.socket$?.next({ type: 'MJ_RENOMMER_HISTOIRE_COMMAND', histoireId, nom });
+  }
+
+  supprimer(histoireId: number): void {
+    this.retour.set(null);
+    this.socket$?.next({ type: 'MJ_SUPPRIMER_HISTOIRE_COMMAND', histoireId });
   }
 }

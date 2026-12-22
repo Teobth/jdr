@@ -2,8 +2,27 @@
   @if (carte()) {
     <h2>{{ carte()!.nom }}</h2>
 
+    @if (combatActif()) {
+      <!-- Ordre d'initiative : le combattant dont c'est le tour est mis en avant -->
+      <div class="bandeau-combat" role="status" aria-live="polite">
+        <span class="combat-round">Combat · round {{ round() }}</span>
+        <ol class="combat-ordre">
+          @for (o of ordreCombat(); track o.nom) {
+            <li [class.combat-courant]="o.courant" [class.combat-moi]="o.moi" [class.combat-pnj]="o.pnj">{{ o.nom }}</li>
+          }
+        </ol>
+        @if (monPion()) {
+          <span class="combat-tour" [class.combat-tour-moi]="monTour()">
+            {{ monTour() ? 'À vous de jouer !' : 'Ce n\'est pas votre tour' + (combattantCourant() ? ' — ' + combattantCourant() : '') }}
+          </span>
+        }
+      </div>
+    }
+
     @if (!monPion()) {
       <p class="info-message">Votre pion n'a pas encore été placé sur cette carte par le MJ.</p>
+    } @else if (combatActif() && !monTour()) {
+      <p class="info-message">Attendez votre tour pour vous déplacer.</p>
     } @else {
       <p class="info-message">Cliquez sur une case adjacente surlignée pour vous y déplacer.</p>
     }
@@ -29,7 +48,7 @@
         <g [innerHTML]="plateau().html"></g>
       </svg>
 
-      <!-- Couche vive : pions et cases accessibles. Capte aussi les événements de toute la carte. -->
+      <!-- Couche vive : brume, pions et cases accessibles. Capte aussi les événements de toute la carte. -->
       <svg
         class="couche-vive"
         [class.curseur-main]="curseurMain()"
@@ -38,6 +57,11 @@
         (pointermove)="onSurvol($event)"
         (pointerleave)="onSortie()"
       >
+        @if (brume(); as b) {
+          <path [attr.d]="b.memoire" class="brume-memoire" />
+          <path [attr.d]="b.inconnu" class="brume-inconnue" />
+        }
+
         @if (caseMiseEnAvant(); as mise) {
           <polygon [attr.points]="mise.points" class="case-survol" />
         }
@@ -53,6 +77,8 @@
             [attr.r]="p.r"
             class="pion"
             [class.pion-moi]="p.estMoi"
+            [class.pion-pnj]="p.pnj"
+            [class.pion-courant]="p.courant"
           />
           <text
             [attr.x]="p.cx"
@@ -69,7 +95,7 @@
         <ul class="legende-liste">
           @for (entree of legendePions(); track entree.nomComplet) {
             <li class="legende-item" [class.legende-item-moi]="entree.estMoi">
-              <span class="legende-initiales">{{ entree.initiales }}</span>
+              <span class="legende-initiales" [class.legende-pnj]="entree.pnj">{{ entree.initiales }}</span>
               <span class="legende-nom">{{ entree.nomComplet }}{{ entree.estMoi ? ' (vous)' : '' }}</span>
             </li>
           }
