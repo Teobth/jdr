@@ -47,6 +47,10 @@ export class AuthService {
       const noms = msg.payload?.nomsJoueurs;
       this.nomsJoueurs.set(Array.isArray(noms) ? noms : []);
     }
+    // Le MJ a débloqué ou rebloqué un personnage jouable : l'écran de connexion se met à jour en direct.
+    if (msg.type === 'UPDATE_NOMS_JOUEURS') {
+      this.nomsJoueurs.set(Array.isArray(msg.payload) ? msg.payload : []);
+    }
     // Le MJ a changé d'histoire : les personnages des joueurs n'existent plus, ils doivent se reconnecter.
     if (msg.type === 'HISTOIRE_CHANGEE' && this.role() === 'joueur') {
       this.seDeconnecter();
@@ -78,6 +82,11 @@ export class AuthService {
     this.erreurConnexion.set(null);
     this.enCoursDeConnexion.set(true);
     this.socket$.next({ type: 'LOGIN_COMMAND', pin });
+  }
+
+  /** MJ : débloque (ou rebloque) un personnage pour l'écran de connexion — un PNJ qu'un joueur pourra incarner. */
+  mjBasculerJouable(nom: string): void {
+    this.socket$?.next({ type: 'MJ_BASCULER_JOUABLE_COMMAND', nom });
   }
 
   /**

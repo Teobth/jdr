@@ -2,7 +2,7 @@
 :host > * { pointer-events: auto; }
 
 .table-bouton {
-  position: fixed; right: 1rem; bottom: 1rem;
+  position: fixed; right: 1rem; bottom: calc(1rem + var(--hauteur-nav-bas, 0px));
   width: 3.4rem; height: 3.4rem; border-radius: 50%;
   font-size: 1.6rem; cursor: pointer;
   background: var(--couleur-surface, #1e1b18); color: inherit;
@@ -16,8 +16,8 @@
 }
 
 .table-panneau {
-  position: fixed; right: 1rem; bottom: 5.4rem;
-  width: min(24rem, calc(100vw - 2rem)); max-height: min(34rem, calc(100vh - 7rem));
+  position: fixed; right: 1rem; bottom: calc(5.4rem + var(--hauteur-nav-bas, 0px));
+  width: min(24rem, calc(100vw - 2rem)); max-height: min(34rem, calc(100dvh - 7rem - var(--hauteur-nav-bas, 0px)));
   display: flex; flex-direction: column; overflow: hidden;
   background: var(--couleur-surface, #1e1b18); color: inherit;
   border: 1px solid var(--couleur-accent-or, #c9a24a); border-radius: 10px;
@@ -87,7 +87,7 @@ button { font: inherit; }
 .toast-gros { font-size: 2.4rem; font-weight: 700; line-height: 1.1; font-family: var(--font-titre, inherit); }
 .toast-detail { font-size: 0.85rem; }
 .toast-notif {
-  position: fixed; left: 50%; bottom: 5.5rem; transform: translateX(-50%); max-width: calc(100vw - 2rem);
+  position: fixed; left: 50%; bottom: calc(5.5rem + var(--hauteur-nav-bas, 0px)); transform: translateX(-50%); max-width: calc(100vw - 2rem);
   padding: 0.6rem 1rem; border-radius: 8px; background: #2e5d34; color: #fff; box-shadow: 0 4px 14px rgba(0,0,0,0.5);
 }
 .toast-notif.erreur { background: #7f1d1d; }
@@ -95,6 +95,6 @@ button { font: inherit; }
 @keyframes apparition { from { opacity: 0; transform: translate(-50%, -10px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @media (prefers-reduced-motion: reduce) { .toast-jet { animation: none; } }
 @media (max-width: 600px) {
-  .table-panneau { right: 0.5rem; left: 0.5rem; width: auto; bottom: 5rem; }
-  .table-bouton { right: 0.7rem; bottom: 0.7rem; }
+  .table-panneau { right: 0.5rem; left: 0.5rem; width: auto; bottom: calc(5rem + var(--hauteur-nav-bas, 0px)); }
+  .table-bouton { right: 0.7rem; bottom: calc(0.7rem + var(--hauteur-nav-bas, 0px)); }
 }

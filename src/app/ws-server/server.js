@@ -63,6 +63,7 @@ function creerStores() {
     s.documents = new DocumentsStore(wss);
     s.actes = new ActesStore(wss);
     s.auth = new AuthStore();
+    s.auth.setSourcePnj(() => s.personnages.getNomsJouables(), () => s.personnages.getNomsBloques());
     s.lieu = new LieuStore(wss);
     s.journal = new JournalStore(wss);
     s.cartes = new CartesStore(wss, {

@@ -26,7 +26,8 @@ function creerTransformateur(getStores) {
         return liste
             .filter(p => p.rencontre || p.nom === moi || jouables.has(p.nom))
             .map(p => {
-                if (p.nom === moi) return p;
+                // Son propre personnage, fiche et secrets compris — sauf un PNJ débloqué : ses secrets restent au MJ.
+                if (p.nom === moi) return p.jouable ? { ...p, secrets: [] } : p;
                 const { fiche, secrets, ...publics } = p;
                 return { ...publics, secrets: p.rencontre ? (secrets || []).filter(s => s.debloque) : [] };
             });

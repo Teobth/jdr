@@ -167,3 +167,12 @@ footer {
 @media (max-width: 420px) {
     .main-nav ul li a { font-size: 0.82em; padding: 7px 9px; }
 }
+
+/* Hauteur de la barre d'onglets du bas (joueur sur smartphone), 0 partout ailleurs.
+   Le bouton des dés et le contenu des pages se décalent d'autant. */
+:root { --hauteur-nav-bas: 0px; }
+
+@media (max-width: 700px) {
+    body:has(.nav-joueur) { --hauteur-nav-bas: 66px; padding-bottom: var(--hauteur-nav-bas); }
+    body:has(.nav-joueur) header { padding: 0.25rem 0; }
+}

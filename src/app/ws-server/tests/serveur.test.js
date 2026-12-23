@@ -101,6 +101,8 @@ test.before(async () => {
         nomsJoueurs: stores.auth.getNomsJoueurs(), histoire: { id: 1, nom: 'Test', histoires: config.listerHistoires() }
     });
 
+    stores.auth.setSourcePnj(() => stores.personnages.getNomsJouables());
+
     wss.on('connection', (ws, req) => {
         ws.ip = '10.0.0.' + Math.floor(Math.random() * 200);
         const jeton = new URL(req.url, 'http://x').searchParams.get('jeton');
@@ -261,6 +263,40 @@ test('le MJ peut modifier PV/PM/SAN du personnage qu\'il désigne', async () => 
     assert.deepEqual([f.pv, f.pm, f.santeMentale], [4, 3, 20]);
     f.pv = 10; f.pm = 10; f.santeMentale = 50;
     c.fermer();
+});
+
+test('PNJ jouable : le MJ le débloque, il apparaît à la connexion, ses secrets restent au MJ', async () => {
+    const mj = (await connecter({ pin: '1234' })).c;
+    const anon = client(); await anon.pret;
+
+    // Verrouillé : refusé
+    anon.envoyer({ type: 'LOGIN_PERSONNAGE_COMMAND', nomPersonnage: 'Le Maire' });
+    await anon.attendre(m => m.type === 'LOGIN_FAILED');
+
+    // Un joueur ne peut pas débloquer
+    const joueur = (await connecter({ perso: 'Joseph' })).c;
+    joueur.envoyer({ type: 'MJ_BASCULER_JOUABLE_COMMAND', nom: 'Le Maire' });
+    await joueur.pause(200);
+    assert.equal(stores.personnages.getNomsJouables().length, 0);
+
+    // Le MJ débloque : l'écran de connexion ouvert est prévenu
+    mj.envoyer({ type: 'MJ_BASCULER_JOUABLE_COMMAND', nom: 'Le Maire' });
+    const maj = await anon.attendre(m => m.type === 'UPDATE_NOMS_JOUEURS');
+    assert.ok(maj.payload.includes('Le Maire'));
+
+    const { c, infos } = await connecter({ perso: 'Le Maire' });
+    assert.equal(infos.role, 'joueur');
+    const moi = c.etat().personnages.find(p => p.nom === 'Le Maire');
+    assert.deepEqual(moi.secrets, []);
+
+    // Rebloqué : plus dans la liste, plus connectable
+    mj.envoyer({ type: 'MJ_BASCULER_JOUABLE_COMMAND', nom: 'Le Maire' });
+    await mj.pause(200);
+    assert.ok(!stores.auth.getNomsJoueurs().includes('Le Maire'));
+    const a2 = client(); await a2.pret;
+    a2.envoyer({ type: 'LOGIN_PERSONNAGE_COMMAND', nomPersonnage: 'Le Maire' });
+    await a2.attendre(m => m.type === 'LOGIN_FAILED');
+    [mj, anon, joueur, c, a2].forEach(x => x.fermer());
 });
 
 test('le MJ voit tout, et ses actions sont journalisées pour les bons lecteurs', async () => {

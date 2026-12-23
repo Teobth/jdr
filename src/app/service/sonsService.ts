@@ -32,7 +32,7 @@ export class SonsService {
     return this.sonsSignal().find(s => s.id === id) ?? null;
   });
 
-  /** Sons regroupés par catégorie. */
+  /** Sons regroupés par catégorie, par ordre alphabétique au sein de chacune. */
   readonly parCategorie = computed(() => {
     const groupes = new Map<string, Son[]>();
     for (const son of this.sonsSignal()) {
@@ -40,7 +40,10 @@ export class SonsService {
       liste.push(son);
       groupes.set(son.categorie, liste);
     }
-    return Array.from(groupes.entries()).map(([categorie, sons]) => ({ categorie, sons }));
+    return Array.from(groupes.entries()).map(([categorie, sons]) => ({
+      categorie,
+      sons: sons.sort((a, b) => a.nom.localeCompare(b.nom, 'fr', { sensitivity: 'base', numeric: true }))
+    }));
   });
 
   constructor() {

@@ -61,7 +61,7 @@
                 </button>
 
                 <div class="son-info">
-                  <span class="son-nom">{{ son.nom }}</span>
+                  <span class="son-nom" [title]="son.nom">{{ son.nom }}</span>
                   <span class="son-volume">Vol. {{ (son.volume * 100) | number:'1.0-0' }} %</span>
                 </div>
 

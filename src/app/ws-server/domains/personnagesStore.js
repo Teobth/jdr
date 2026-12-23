@@ -67,6 +67,34 @@ class PersonnagesStore {
         saveAndBroadcast(this.wss, FILES.PERSONNAGES, 'UPDATE_PERSONNAGES', this.data);
     }
 
+    /** Noms des personnages que le MJ a débloqués pour être joués (PNJ jouables, par exemple après une mort). */
+    getNomsJouables() {
+        return this.data.filter(p => p.jouable === true).map(p => p.nom);
+    }
+
+    /** Noms des personnages que le MJ a rebloqués alors qu'ils figurent dans joueurs.json. */
+    getNomsBloques() {
+        return this.data.filter(p => p.jouable === false).map(p => p.nom);
+    }
+
+    /**
+     * Débloque / rebloque un personnage pour l'écran de connexion. Renvoie le nouvel état, ou null si inconnu.
+     * @param {string} nom
+     * @param {boolean} actuel - est-il jouable en ce moment ?
+     * @param {boolean} deBase - est-il jouable d'après joueurs.json seul ? Si le nouvel état revient à
+     *   cette valeur, on efface le réglage au lieu de l'écrire.
+     */
+    toggleJouable(nom, actuel, deBase) {
+        const personnage = this.data.find(p => p.nom === nom);
+        if (!personnage) return null;
+        const nouveau = !actuel;
+        if (nouveau === deBase) delete personnage.jouable;
+        else personnage.jouable = nouveau;
+        console.log(`Personnage jouable : ${nom} → ${nouveau}`);
+        saveAndBroadcast(this.wss, FILES.PERSONNAGES, 'UPDATE_PERSONNAGES', this.data);
+        return nouveau;
+    }
+
     toggleSecret(personnageNom, secretCle) {
         const personnage = this.data.find(p => p.nom === personnageNom);
         if (!personnage || !personnage.secrets) return;

@@ -304,7 +304,9 @@ function nomsJoueurs(): string[] {
   const noms = etat.joueurs
     .filter((j: any) => j.role === 'joueur' && j.nomPersonnage)
     .map((j: any) => j.nomPersonnage);
-  return [...new Set<string>(noms)];
+  const debloques = etat.personnages.filter((p: any) => p.jouable === true).map((p: any) => p.nom);
+  const bloques = new Set(etat.personnages.filter((p: any) => p.jouable === false).map((p: any) => p.nom));
+  return [...new Set<string>([...noms, ...debloques])].filter(nom => !bloques.has(nom));
 }
 
 /* ───────────────────────── Géométrie hexagonale (copie de hexGeometry.js) ───────────────────────── */
@@ -530,6 +532,16 @@ const HANDLERS: Record<string, (d: any, ws: FauxWebSocket) => void> = {
     majPersonnages();
   },
 
+  MJ_BASCULER_JOUABLE_COMMAND: d => {
+    const p = etat.personnages.find((x: any) => x.nom === d.nom);
+    if (!p) return;
+    const nouveau = !nomsJoueurs().includes(d.nom);
+    const deBase = etat.joueurs.some((j: any) => j.role === 'joueur' && j.nomPersonnage === d.nom);
+    if (nouveau === deBase) delete p.jouable; else p.jouable = nouveau;
+    majPersonnages();
+    diffuser('UPDATE_NOMS_JOUEURS', nomsJoueurs());
+  },
+
   // --- Documents ---
   TOGGLE_ACCES_COMMAND: d => { const x = etat.documents.find((doc: any) => doc.titre === d.documentTitre); if (x) { x.accessible = !x.accessible; majDocuments(); } },
   MJ_CREER_DOCUMENT_COMMAND: d => {
@@ -590,9 +602,8 @@ const HANDLERS: Record<string, (d: any, ws: FauxWebSocket) => void> = {
   },
   // Connexion d'un joueur par choix de son personnage dans la liste (sans code) : jamais le rôle MJ.
   LOGIN_PERSONNAGE_COMMAND: (d, ws) => {
-    const entree = etat.joueurs.find((j: any) => j.role === 'joueur' && j.nomPersonnage && j.nomPersonnage === d.nomPersonnage);
-    if (!entree) { ws.recevoir({ type: 'LOGIN_FAILED', payload: { message: 'Personnage inconnu' } }); return; }
-    ws.recevoir({ type: 'LOGIN_SUCCESS', payload: { nomPersonnage: entree.nomPersonnage, role: 'joueur' } });
+    if (!nomsJoueurs().includes(d.nomPersonnage)) { ws.recevoir({ type: 'LOGIN_FAILED', payload: { message: 'Personnage inconnu' } }); return; }
+    ws.recevoir({ type: 'LOGIN_SUCCESS', payload: { nomPersonnage: d.nomPersonnage, role: 'joueur' } });
   },
 
   // --- Cartes (joueur) ---

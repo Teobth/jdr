@@ -12,6 +12,21 @@ function memeCode(a, b) {
 class AuthStore {
     constructor() {
         this.data = loadData(FILES.JOUEURS, []);
+        /** Source de personnages jouables en plus de joueurs.json (PNJ débloqués par le MJ). */
+        this.sourcePnj = () => [];
+        /** Personnages que le MJ a rebloqués, même s'ils figurent dans joueurs.json. */
+        this.sourceBloques = () => [];
+    }
+
+    /** Branche les listes des personnages débloqués et rebloqués par le MJ. */
+    setSourcePnj(fournisseur, bloques) {
+        this.sourcePnj = typeof fournisseur === 'function' ? fournisseur : () => [];
+        this.sourceBloques = typeof bloques === 'function' ? bloques : () => [];
+    }
+
+    /** Ce personnage est-il jouable d'après joueurs.json seul ? */
+    estDansJoueurs(nomPersonnage) {
+        return this.data.some(j => this._estEntreeJoueur(j) && j.nomPersonnage === nomPersonnage);
     }
 
     /**
@@ -26,6 +41,7 @@ class AuthStore {
 
         // Rétro-compatibilité : si "role" est absent, on déduit 'mj' ou 'joueur'
         const role = entry.role || (entry.nomPersonnage ? 'joueur' : 'mj');
+        if (role === 'joueur' && this.sourceBloques().includes(entry.nomPersonnage)) return null;
         return {
             role,
             nomPersonnage: entry.nomPersonnage || null
@@ -45,7 +61,8 @@ class AuthStore {
      */
     getNomsJoueurs() {
         const noms = this.data.filter(j => this._estEntreeJoueur(j)).map(j => j.nomPersonnage);
-        return [...new Set(noms)];
+        const bloques = new Set(this.sourceBloques());
+        return [...new Set([...noms, ...this.sourcePnj()])].filter(nom => !bloques.has(nom));
     }
 
     /**
@@ -55,9 +72,12 @@ class AuthStore {
      * @returns {{role: string, nomPersonnage: string}|null}
      */
     verifierPersonnage(nomPersonnage) {
+        if (this.sourceBloques().includes(nomPersonnage)) return null;
         const entry = this.data.find(j => this._estEntreeJoueur(j) && j.nomPersonnage === nomPersonnage);
-        if (!entry) return null;
-        return { role: 'joueur', nomPersonnage: entry.nomPersonnage };
+        if (entry) return { role: 'joueur', nomPersonnage: entry.nomPersonnage };
+        // PNJ débloqué par le MJ
+        if (this.sourcePnj().includes(nomPersonnage)) return { role: 'joueur', nomPersonnage };
+        return null;
     }
 
     /** Les entrées MJ (avec leur code) : reprises telles quelles dans une nouvelle histoire, pour que le MJ puisse s'y reconnecter. */

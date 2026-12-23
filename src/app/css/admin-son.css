@@ -133,19 +133,20 @@
 }
 
 .sons-grille {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 
 .son-carte {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 8px;
+  min-width: 0;
   background-color: var(--couleur-surface);
   border: 1px solid var(--couleur-bordure);
   border-radius: var(--rayon-moyen);
-  padding: 10px 14px;
+  padding: 6px 8px;
   transition: border-color 0.2s, transform 0.15s, background-color 0.2s;
 }
 
@@ -163,8 +164,8 @@
 
 .btn-play {
   flex-shrink: 0;
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   border-radius: 50%;
   border: 2px solid var(--couleur-accent-or);
@@ -179,8 +180,8 @@
 }
 
 .btn-play .icone-svg {
-  width: 17px;
-  height: 17px;
+  width: 14px;
+  height: 14px;
 }
 
 /* Le triangle « play » paraît décentré : on le décale optiquement */
@@ -217,12 +218,13 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  line-height: 1.25;
   min-width: 0;
 }
 
 .son-nom {
   font-weight: bold;
+  font-size: 0.9em;
   color: var(--couleur-texte-clair);
   white-space: nowrap;
   overflow: hidden;
@@ -230,13 +232,13 @@
 }
 
 .son-volume {
-  font-size: 0.8em;
+  font-size: 0.72em;
   color: var(--couleur-texte-faible);
 }
 
 .son-actions {
   display: flex;
-  gap: 6px;
+  gap: 0;
   flex-shrink: 0;
 }
 
@@ -246,8 +248,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 26px;
+  height: 26px;
   padding: 0;
   background: none;
   border: 1px solid transparent;
@@ -319,6 +321,18 @@
 @media (prefers-reduced-motion: reduce) {
   .son-actif .btn-play,
   .bandeau-icone .onde { animation: none; }
+}
+
+@media (max-width: 1250px) {
+  .sons-grille {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .sons-grille {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 800px) {

@@ -7,6 +7,7 @@ import { PersonnageService, Personnage, Secret } from '../service/personnageServ
 import { DocumentService, Doc } from '../service/documentService';
 import { LiensService, Lien, TypeEntite } from '../service/liensService';
 import { PositionsService } from '../service/positionsService';
+import { AuthService } from '../service/authService';
 
 /** Carte affichée sur le board, qu'elle représente un personnage ou un document. */
 interface CarteBoard {
@@ -63,6 +64,17 @@ export class AdminBoardComponent implements OnDestroy {
   private documentService = inject(DocumentService);
   private liensService = inject(LiensService);
   private positionsService = inject(PositionsService);
+  private authService = inject(AuthService);
+
+  /** Ce personnage figure-t-il sur l'écran de connexion ? (les personnages de joueurs y sont toujours) */
+  estJouable(nom: string): boolean {
+    return (this.authService.nomsJoueurs() ?? []).includes(nom);
+  }
+
+  /** Débloque / rebloque un personnage pour qu'un joueur puisse l'incarner (PNJ, après une mort…). */
+  basculerJouable(nom: string): void {
+    this.authService.mjBasculerJouable(nom);
+  }
 
   @ViewChild('boardZone') boardZoneRef!: ElementRef<HTMLDivElement>;
 

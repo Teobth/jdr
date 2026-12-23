@@ -28,6 +28,16 @@
           {{ p.mort ? 'Mort' : 'Vivant' }}
         </strong>
       </p>
+      <p>
+        <strong
+          style="cursor: pointer; user-select: none;"
+          title="Un personnage jouable apparaît sur l'écran de connexion : un joueur peut l'incarner."
+          (click)="basculerJouable(p)"
+          [class.actif]="estSurEcranConnexion(p)"
+          [class.inactif]="!estSurEcranConnexion(p)">
+          {{ estSurEcranConnexion(p) ? 'Jouable (écran de connexion)' : 'Non jouable' }}
+        </strong>
+      </p>
 
       <p>
         <a [routerLink]="['/admin/personnages', p.nom, 'fiche']" class="lien-fiche-complete">

@@ -49,7 +49,8 @@ export class TableDeJeuComponent {
   protected readonly nonLus = signal(0);
   private derniereTaille = 0;
 
-  protected readonly entrees = this.des.entrees;
+  /** Le journal tel qu'on l'affiche : le plus récent en haut. */
+  protected readonly entrees = computed(() => [...this.des.entrees()].reverse());
   protected readonly estMJ = computed(() => this.auth.estMJ());
   protected readonly visible = computed(() => this.auth.estConnecte());
 
@@ -60,10 +61,10 @@ export class TableDeJeuComponent {
         this.nonLus.update(n => n + (taille - this.derniereTaille));
       }
       this.derniereTaille = taille;
-      // Défilement vers le bas à chaque nouvelle entrée.
+      // Retour en haut (le plus récent) à chaque nouvelle entrée.
       queueMicrotask(() => {
         const el = this.liste()?.nativeElement;
-        if (el) el.scrollTop = el.scrollHeight;
+        if (el) el.scrollTop = 0;
       });
     });
   }

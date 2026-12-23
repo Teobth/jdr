@@ -118,8 +118,8 @@ export class AdminCarteComponent {
   nouveauNomCarte = '';
   nouveauRayonCarte = 4;
 
-  // Formulaire d'ajout de pion
-  personnageAAjouter = '';
+  /** Personnage choisi dans la liste : le prochain clic sur une case libre l'y place ("" = aucun). */
+  readonly personnageAAjouter = signal('');
 
   readonly personnagesDisponibles = computed(() => {
     const carte = this.carteEditee();
@@ -313,7 +313,7 @@ export class AdminCarteComponent {
   }
 
   onPointerDownCarte(ev: PointerEvent): void {
-    if (!this.modeMur() || ev.button !== 0) return;
+    if (!this.modeMur() || this.personnageAAjouter() || ev.button !== 0) return;
     const arete = this.areteSousPointeur(ev);
     if (!arete) return;
 
@@ -325,7 +325,7 @@ export class AdminCarteComponent {
   }
 
   onPointerMoveCarte(ev: PointerEvent): void {
-    if (!this.modeMur()) return;
+    if (!this.modeMur() || this.personnageAAjouter()) return;
     const arete = this.areteSousPointeur(ev);
     const survol = this.areteSurvol();
     if (!arete) {
@@ -375,12 +375,31 @@ export class AdminCarteComponent {
   selectionnerCarteEditee(id: number): void {
     this.carteEditeeId.set(id);
     this.pionSelectionne.set(null);
+    this.personnageAAjouter.set('');
     this.modeReveler.set(false);
+  }
+
+  /** Entre (ou sort, avec "") en mode placement : ce mode passe avant les pinceaux, les murs et le brouillard. */
+  choisirPersonnageAAjouter(nom: string): void {
+    this.personnageAAjouter.set(nom);
+    this.pionSelectionne.set(null);
+    this.areteSurvol.set(null);
+    this.traceMur = null;
   }
 
   onClickCase(c: CaseAffichee): void {
     const carte = this.carteEditee();
     if (!carte) return;
+
+    // Placement d'un investigateur : le clic sur une case libre le pose là.
+    const aPlacer = this.personnageAAjouter();
+    if (aPlacer) {
+      if (!c.nomPersonnageSurCase) {
+        this.carteService.mjAjouterPion(carte.id, aPlacer, c.q, c.r);
+        this.personnageAAjouter.set('');
+      }
+      return;
+    }
 
     // En mode pose de murs, le clic sur le centre de la case ne fait rien :
     // seules les poignées de bord (onClickCote) sont actives.
@@ -424,7 +443,7 @@ export class AdminCarteComponent {
 
   /** Survol d'une case : peint seulement si la peinture au survol est activée et qu'un pinceau est choisi. */
   onSurvolCase(c: CaseAffichee): void {
-    if (!this.peintureSurvol() || this.modeMur() || this.modeReveler()) return;
+    if (!this.peintureSurvol() || this.modeMur() || this.modeReveler() || this.personnageAAjouter()) return;
     const pinceau = this.decorSelectionne();
     const carte = this.carteEditee();
     if (!pinceau || !carte) return;
@@ -447,7 +466,7 @@ export class AdminCarteComponent {
 
   /** Clic direct sur le pion : sélection pour déplacement, même si un pinceau est actif. */
   onClickPion(event: Event, nomPersonnage: string): void {
-    if (this.modeReveler()) return; // le clic remonte à la case, qui révèle la zone
+    if (this.modeReveler() || this.personnageAAjouter()) return; // le clic remonte à la case
     event.stopPropagation();
     this.pionSelectionne.set(
       this.pionSelectionne() === nomPersonnage ? null : nomPersonnage
@@ -491,13 +510,6 @@ export class AdminCarteComponent {
     if (this.carteEditeeId() === carteId) {
       this.carteEditeeId.set(null);
     }
-  }
-
-  onAjouterPion(): void {
-    const carte = this.carteEditee();
-    if (!carte || !this.personnageAAjouter) return;
-    this.carteService.mjAjouterPion(carte.id, this.personnageAAjouter, 0, 0);
-    this.personnageAAjouter = '';
   }
 
   onRetirerPion(nomPersonnage: string): void {

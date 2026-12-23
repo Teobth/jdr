@@ -1,5 +1,5 @@
 <header>
-  <nav class="main-nav">
+  <nav class="main-nav" [class.nav-joueur]="authService.estConnecte() && !authService.estMJ()">
     @if (authService.estConnecte()) {
       <ul>
         <li><a routerLink="/lieu" routerLinkActive="active-tab">Lieu</a></li>

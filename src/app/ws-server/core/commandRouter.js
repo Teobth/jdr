@@ -1,3 +1,5 @@
+const { broadcast: envoyerATous } = require('./persistence');
+
 /**
  * Commandes réservées au MJ qui n'ont pas le préfixe « MJ_ » (les autres sont reconnues à leur préfixe).
  */
@@ -118,6 +120,13 @@ function buildCommandHandlers(stores, ws, contexte) {
             liensJoueurs.supprimerLiensDe('personnage', data.nom);
             positionsJoueurs.supprimerPosition('personnage', data.nom);
             notes.supprimerEntite('personnage', data.nom);
+        },
+        // Débloque / rebloque un personnage (PNJ) pour l'écran de connexion, et prévient les écrans de connexion ouverts.
+        MJ_BASCULER_JOUABLE_COMMAND: (data) => {
+            const etat = personnages.toggleJouable(data.nom, auth.getNomsJoueurs().includes(data.nom), auth.estDansJoueurs(data.nom));
+            if (etat === null) return;
+            envoyerATous(personnages.wss, 'UPDATE_NOMS_JOUEURS', auth.getNomsJoueurs());
+            journal.ajouter({ type: 'rencontre', visibilite: 'mj', texte: etat ? `${data.nom} peut maintenant être joué (écran de connexion)` : `${data.nom} n'est plus jouable` });
         },
         JOUEUR_MODIFIER_STATS_COMMAND: (data) => {
             // Le joueur modifie SON personnage (nom pris dans la session) ; le MJ celui qu'il désigne.
