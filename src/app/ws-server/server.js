@@ -68,7 +68,12 @@ function creerStores() {
     s.journal = new JournalStore(wss);
     s.cartes = new CartesStore(wss, {
         dexDe: (nom) => s.personnages.getDex(nom),
-        journaliser: (entree) => s.journal.ajouter(entree)
+        journaliser: (entree) => s.journal.ajouter(entree),
+        estJoueur: (nom) => s.auth.getNomsJoueurs().includes(nom),
+        statsDe: (nom) => {
+            const f = s.personnages.getParNom(nom)?.fiche;
+            return f ? { pv: f.pv, pvMax: f.pvMax, dex: f.caracteristiques?.DEX } : null;
+        }
     });
     s.liens = new LiensStore(wss);
     s.positions = new PositionsStore(wss);
@@ -171,7 +176,6 @@ function adresseClient(req) {
 }
 
 wss.on('connection', (ws, req) => {
-    console.log('Nouveau client connecté.');
     ws.ip = adresseClient(req);
 
     // Chaque socket annonce sa session dans son adresse : ws://hôte:port/?jeton=…
@@ -184,8 +188,4 @@ wss.on('connection', (ws, req) => {
     if (jeton && !ws.session) ws.send(JSON.stringify({ type: 'SESSION_INVALIDE', payload: {} }));
 
     ws.on('message', (rawMessage) => handleMessage(rawMessage, stores, ws, { sessions }));
-
-    ws.on('close', () => {
-        console.log('Un client est déconnecté.');
-    });
 });

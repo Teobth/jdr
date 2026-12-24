@@ -21,7 +21,9 @@ const PUBLIQUES = new Set(['LOGIN_COMMAND', 'LOGIN_PERSONNAGE_COMMAND']);
 const DU_JOUEUR = new Set([
     'JOUEUR_CREER_FICHE_COMMAND',
     'DEPLACER_PION_COMMAND',
-    'JOUEUR_NOTE_PRIVEE_COMMAND'
+    'JOUEUR_NOTE_PRIVEE_COMMAND',
+    'JOUEUR_AJOUTER_OBJET_COMMAND',
+    'JOUEUR_RETIRER_OBJET_COMMAND'
 ]);
 
 /** Commandes ouvertes au joueur (sur son personnage) ET au MJ (sur le personnage nommé dans le message). */
@@ -109,6 +111,15 @@ function buildCommandHandlers(stores, ws, contexte) {
         UPDATE_FICHE_COMMAND: (data) => personnages.mettreAJourFiche(data.personnageNom, data.fiche),
         // Création de la fiche par le joueur lui-même (première connexion) : refusée si la fiche existe déjà.
         JOUEUR_CREER_FICHE_COMMAND: (data) => personnages.creerFicheJoueur(session.nomPersonnage, data.fiche),
+        // Inventaire : le joueur ajoute et retire les objets de SON personnage ; le MJ en garde une trace.
+        JOUEUR_AJOUTER_OBJET_COMMAND: (data) => {
+            const objet = personnages.ajouterObjet(session.nomPersonnage, data.objet);
+            if (objet) journal.ajouter({ type: 'stats', visibilite: 'mj', texte: `${session.nomPersonnage} ajoute à son inventaire : ${objet}` });
+        },
+        JOUEUR_RETIRER_OBJET_COMMAND: (data) => {
+            const objet = personnages.retirerObjet(session.nomPersonnage, data.index, data.objet);
+            if (objet) journal.ajouter({ type: 'stats', visibilite: 'mj', texte: `${session.nomPersonnage} retire de son inventaire : ${objet}` });
+        },
         MJ_CREER_PERSONNAGE_COMMAND: (data) => personnages.creerPersonnage(data),
         MJ_MODIFIER_PROFESSION_COMMAND: (data) => personnages.modifierProfession(data.nom, data.profession),
         MJ_MODIFIER_PORTRAIT_COMMAND: (data) => personnages.modifierPortrait(data.nom, data.portraitUrl),
@@ -126,6 +137,7 @@ function buildCommandHandlers(stores, ws, contexte) {
             const etat = personnages.toggleJouable(data.nom, auth.getNomsJoueurs().includes(data.nom), auth.estDansJoueurs(data.nom));
             if (etat === null) return;
             envoyerATous(personnages.wss, 'UPDATE_NOMS_JOUEURS', auth.getNomsJoueurs());
+            cartes.synchroniserPions();
             journal.ajouter({ type: 'rencontre', visibilite: 'mj', texte: etat ? `${data.nom} peut maintenant être joué (écran de connexion)` : `${data.nom} n'est plus jouable` });
         },
         JOUEUR_MODIFIER_STATS_COMMAND: (data) => {

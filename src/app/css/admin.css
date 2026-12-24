@@ -32,22 +32,34 @@
 
 .histoire-chargement { color: var(--couleur-accent-or); font-style: italic; }
 
-.admin-tabs {
+/* Onglets à gauche : ils restent visibles quand on fait défiler la page. */
+.admin-corps {
     display: flex;
-    justify-content: center;
-    gap: 10px;
-    margin-bottom: 0;
-    border-bottom: 2px solid var(--couleur-bordure-forte);
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.admin-tabs {
+    position: sticky;
+    top: 12px;
+    z-index: 20;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
 }
 
 .tab-link {
     text-decoration: none;
+    text-align: center;
     color: var(--couleur-texte-secondaire);
     background-color: var(--couleur-surface-basse);
-    padding: 12px 25px;
+    padding: 12px 18px;
     border: 1px solid var(--couleur-bordure-forte);
-    border-bottom: none;
-    border-radius: 8px 8px 0 0;
+    border-radius: 8px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
     transition: all 0.3s ease;
     font-weight: bold;
     font-family: var(--font-titre);
@@ -57,22 +69,29 @@
 
 .tab-link.active-tab {
     background-color: var(--couleur-surface-haute);
-    color: var(--couleur-texte-clair);
-    border-bottom: 2px solid var(--couleur-surface-haute);
-    margin-bottom: -2px;
-    position: relative;
-    z-index: 1;
+    color: var(--couleur-accent-or);
+    border-color: var(--couleur-accent-or);
 }
 
-/* Zone de contenu sous les onglets */
+/* Zone de contenu à côté des onglets */
 .admin-content-area {
+    flex: 1;
+    min-width: 0;
     background-color: var(--couleur-surface-haute);
     border: 1px solid var(--couleur-bordure-forte);
-    border-top: none;
     padding: 30px;
-    border-radius: 0 0 8px 8px;
+    border-radius: 8px;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
     min-height: 400px;
+}
+
+/* Petit écran : pas la place pour une colonne, les onglets restent collés en haut. */
+@media (max-width: 700px) {
+    .admin-dashboard-container { padding: 8px 0; }
+    .admin-corps { flex-direction: column; align-items: stretch; }
+    .admin-tabs { top: 0; flex-direction: row; overflow-x: auto; padding: 6px 0; gap: 4px; background-color: var(--couleur-fond-primaire); }
+    .tab-link { flex: 1 0 auto; padding: 8px 10px; }
+    .admin-content-area { padding: 12px; }
 }
 
 /* ============================================================

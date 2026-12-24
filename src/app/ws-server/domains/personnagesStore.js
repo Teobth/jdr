@@ -394,6 +394,40 @@ class PersonnagesStore {
         return changements;
     }
 
+    /** Ajoute un objet à l'inventaire. Renvoie l'objet ajouté, ou null (vide, inventaire plein, pas de fiche). */
+    ajouterObjet(nom, objet) {
+        const fiche = this.getParNom(nom)?.fiche;
+        const propre = texte(objet, 200).trim();
+        if (!fiche || !propre) return null;
+        const equipement = Array.isArray(fiche.equipement) ? fiche.equipement : [];
+        if (equipement.length >= 100) return null;
+        fiche.equipement = [...equipement, propre];
+        saveAndBroadcast(this.wss, FILES.PERSONNAGES, 'UPDATE_PERSONNAGES', this.data);
+        return propre;
+    }
+
+    /**
+     * Retire un objet. `objet` est le texte affiché chez le joueur : si la liste a bougé entre-temps,
+     * on retire bien celui qu'il visait, et rien s'il n'y est plus.
+     */
+    retirerObjet(nom, index, objet) {
+        const fiche = this.getParNom(nom)?.fiche;
+        if (!Array.isArray(fiche?.equipement)) return null;
+        const i = fiche.equipement[index] === objet ? index : fiche.equipement.indexOf(objet);
+        if (!Number.isInteger(i) || i < 0) return null;
+        const [retire] = fiche.equipement.splice(i, 1);
+        saveAndBroadcast(this.wss, FILES.PERSONNAGES, 'UPDATE_PERSONNAGES', this.data);
+        return retire;
+    }
+
+    /** Enregistre l'état de folie calculé après un jet de SAN (voir folie.js). */
+    appliquerFolie(nom, changements) {
+        const fiche = this.getParNom(nom)?.fiche;
+        if (!fiche) return;
+        Object.assign(fiche, changements);
+        saveAndBroadcast(this.wss, FILES.PERSONNAGES, 'UPDATE_PERSONNAGES', this.data);
+    }
+
     /**
      * Retire des points de SAN (jet de SAN). Renvoie { avant, apres }, ou null si la fiche est introuvable.
      */

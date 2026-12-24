@@ -99,6 +99,8 @@ export interface FicheCthulhu {
   santeMentaleInitiale: number;
   folieTemporaire: boolean;
   foliePersistante: boolean;
+  /** Dernière crise de folie, et durée en heures de la folie temporaire. */
+  folie?: { titre: string; effet: string; rounds: number; heures: number | null };
 
   chance: number;
 
@@ -304,6 +306,16 @@ export class PersonnageService {
     } else {
       console.error("Tentative de modification des secrets sans connexion WebSocket.");
     }
+  }
+
+  /** Joueur : ajoute un objet à SON inventaire. */
+  joueurAjouterObjet(nomPersonnage: string, objet: string): void {
+    this.socket$?.next({ type: 'JOUEUR_AJOUTER_OBJET_COMMAND', nomPersonnage, objet });
+  }
+
+  /** Joueur : retire un objet de SON inventaire. */
+  joueurRetirerObjet(nomPersonnage: string, index: number, objet: string): void {
+    this.socket$?.next({ type: 'JOUEUR_RETIRER_OBJET_COMMAND', nomPersonnage, index, objet });
   }
 
   mettreAJourStats(personnageNom: string, pv: number, pm: number, santeMentale: number): void {

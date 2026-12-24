@@ -38,8 +38,10 @@ const entier = (v, min, max, defaut) => {
 class CartesStore {
     /**
      * @param {import('ws').Server} wss
-     * @param {{dexDe?: (nom: string) => number|null, journaliser?: (entree: object) => void}} [options]
+     * @param {{dexDe?: (nom: string) => number|null, journaliser?: (entree: object) => void,
+     *   estJoueur?: (nom: string) => boolean, statsDe?: (nom: string) => {pv?: number, pvMax?: number, dex?: number}|null}} [options]
      *   dexDe : DEX d'un personnage-joueur (pour l'initiative) ; journaliser : écrit dans le journal de séance.
+     *   estJoueur : ce nom est-il un personnage-joueur ? Seuls leurs pions éclairent le brouillard.
      */
     constructor(wss, options = {}) {
         this.wss = wss;
@@ -49,6 +51,10 @@ class CartesStore {
         this._timerSauvegarde = null;
         this._timerDiffusion = null;
         this._cartesModifiees = new Set();
+        this.estJoueur = options.estJoueur || null;
+        this.statsDe = options.statsDe || (() => null);
+        // Corrige les cartes enregistrées : un non-joueur posé comme un joueur redevient un PNJ.
+        this.synchroniserPions();
 
         // Si le serveur s'arrête pendant l'attente, on écrit quand même les dernières modifications.
         this._vider = () => this.sauvegarderMaintenant();
@@ -176,9 +182,42 @@ class CartesStore {
             return;
         }
 
-        carte.pions.push({ nomPersonnage, q, r });
-        this._ajouterAuCombat(carte, { nom: nomPersonnage, initiative: this.dexDe(nomPersonnage) ?? DEX_PAR_DEFAUT, pnj: false });
+        const pion = { nomPersonnage, q, r };
+        if (this.estJoueur && !this.estJoueur(nomPersonnage)) this._enPnj(pion);
+        carte.pions.push(pion);
+        this._ajouterAuCombat(carte, { nom: nomPersonnage, initiative: pion.dex ?? this.dexDe(nomPersonnage) ?? DEX_PAR_DEFAUT, pnj: !!pion.pnj });
         this._modifier(carte);
+    }
+
+    /**
+     * Aligne les pions sur la liste des personnages-joueurs : à appeler quand elle change
+     * (PNJ rendu jouable, ou l'inverse). Sans `estJoueur`, ne fait rien.
+     */
+    synchroniserPions() {
+        if (!this.estJoueur) return;
+        for (const carte of this.data) {
+            let modifiee = false;
+            for (const pion of carte.pions || []) {
+                const pnj = !this.estJoueur(pion.nomPersonnage);
+                if (pnj === !!pion.pnj) continue;
+                if (pnj) this._enPnj(pion);
+                else for (const cle of ['pnj', 'pv', 'pvMax', 'dex', 'visible']) delete pion[cle];
+                const entree = carte.combat?.ordre?.find(c => c.nom === pion.nomPersonnage);
+                if (entree) entree.pnj = pnj;
+                modifiee = true;
+            }
+            if (modifiee) this._modifier(carte);
+        }
+    }
+
+    /** Transforme un pion en PNJ, avec les PV et la DEX de sa fiche s'il en a une. */
+    _enPnj(pion) {
+        const stats = this.statsDe(pion.nomPersonnage) || {};
+        pion.pnj = true;
+        pion.pvMax = entier(stats.pvMax, 1, 999, 10);
+        pion.pv = entier(stats.pv, 0, pion.pvMax, pion.pvMax);
+        pion.dex = entier(stats.dex, 1, 200, DEX_PAR_DEFAUT);
+        pion.visible = true;
     }
 
     /** Retire le pion d'un personnage (ou d'un PNJ) sur une carte donnée. */
@@ -370,6 +409,11 @@ class CartesStore {
         if (!nom) { console.warn('Ajout de PNJ refusé : nom requis.'); return; }
         if (carte.pions.some(p => p.nomPersonnage.toLowerCase() === nom.toLowerCase())) {
             console.warn(`Ajout de PNJ refusé : « ${nom} » est déjà sur la carte.`);
+            return;
+        }
+
+        if (this.estJoueur && this.estJoueur(nom)) {
+            console.warn(`Ajout de PNJ refusé : « ${nom} » est un personnage-joueur.`);
             return;
         }
 

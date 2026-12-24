@@ -24,10 +24,13 @@
                     <div class="jauge-bloc-joueur">
                         <div class="jauge-entete-joueur">
                             <span class="jauge-label-joueur">Points de vie</span>
-                            <span class="jauge-valeur-joueur"
-                                [class.valeur-danger]="pvPct(f.pv, f.pvMax) <= 25">
-                                {{ f.pv }} / {{ f.pvMax }}
-                            </span>
+                            <div class="stepper">
+                                <button type="button" class="btn-pas" (click)="ajuster('pv', -1, $event)" aria-label="Retirer 1 : points de vie">−</button>
+                                <input type="number" class="stepper-input" [class.valeur-danger]="pvPct(f.pv, f.pvMax) <= 25" min="0" [max]="f.pvMax" [value]="f.pv"
+                                    (focus)="$any($event.target).select()" (change)="saisir('pv', $any($event.target))" aria-label="Points de vie">
+                                <span class="stepper-max">/ {{ f.pvMax }}</span>
+                                <button type="button" class="btn-pas" (click)="ajuster('pv', 1, $event)" aria-label="Ajouter 1 : points de vie">+</button>
+                            </div>
                         </div>
                         <div class="barre-fond-joueur">
                             <div class="barre-remplissage-joueur"
@@ -44,7 +47,13 @@
                     <div class="jauge-bloc-joueur">
                         <div class="jauge-entete-joueur">
                             <span class="jauge-label-joueur">Points de magie</span>
-                            <span class="jauge-valeur-joueur">{{ f.pm }} / {{ f.pmMax }}</span>
+                            <div class="stepper">
+                                <button type="button" class="btn-pas" (click)="ajuster('pm', -1, $event)" aria-label="Retirer 1 : points de magie">−</button>
+                                <input type="number" class="stepper-input" min="0" [max]="f.pmMax" [value]="f.pm"
+                                    (focus)="$any($event.target).select()" (change)="saisir('pm', $any($event.target))" aria-label="Points de magie">
+                                <span class="stepper-max">/ {{ f.pmMax }}</span>
+                                <button type="button" class="btn-pas" (click)="ajuster('pm', 1, $event)" aria-label="Ajouter 1 : points de magie">+</button>
+                            </div>
                         </div>
                         <div class="barre-fond-joueur">
                             <div class="barre-remplissage-joueur"
@@ -58,10 +67,13 @@
                     <div class="jauge-bloc-joueur">
                         <div class="jauge-entete-joueur">
                             <span class="jauge-label-joueur">Santé mentale</span>
-                            <span class="jauge-valeur-joueur"
-                                [class.valeur-danger]="pvPct(f.santeMentale, f.santeMentaleMax) <= 25">
-                                {{ f.santeMentale }} / {{ f.santeMentaleMax }}
-                            </span>
+                            <div class="stepper">
+                                <button type="button" class="btn-pas" (click)="ajuster('sm', -1, $event)" aria-label="Retirer 1 : santé mentale">−</button>
+                                <input type="number" class="stepper-input" [class.valeur-danger]="pvPct(f.santeMentale, f.santeMentaleMax) <= 25" min="0" [max]="f.santeMentaleMax" [value]="f.santeMentale"
+                                    (focus)="$any($event.target).select()" (change)="saisir('sm', $any($event.target))" aria-label="Santé mentale">
+                                <span class="stepper-max">/ {{ f.santeMentaleMax }}</span>
+                                <button type="button" class="btn-pas" (click)="ajuster('sm', 1, $event)" aria-label="Ajouter 1 : santé mentale">+</button>
+                            </div>
                         </div>
                         <div class="barre-fond-joueur">
                             <div class="barre-remplissage-joueur"
@@ -77,83 +89,21 @@
                         }
                     </div>
 
-                    <!-- Bouton édition -->
-                    @if (!editionStats()) {
-                        <button class="btn-edition-stats" (click)="ouvrirEditionStats()">
-                            ✏ Modifier mes valeurs
-                        </button>
-                    }
-
                 </div>
-
-                <!-- ═══════════════════════════════════════════════ -->
-                <!-- PANNEAU D'ÉDITION DES STATS                     -->
-                <!-- ═══════════════════════════════════════════════ -->
-                @if (editionStats()) {
-                    <div class="edition-stats-panneau">
-                        <h3>Modifier mes valeurs</h3>
-
-                        <div class="edition-champs">
-
-                            <label class="edition-label">
-                                Points de vie
-                                <div class="edition-input-group">
-                                    <button type="button" class="btn-plusminus"
-                                        (click)="pvEdition = pvEdition - 1" aria-label="Retirer 1 point de vie">−</button>
-                                    <input type="number" class="edition-input"
-                                        [(ngModel)]="pvEdition"
-                                        [min]="0" [max]="f.pvMax">
-                                    <button type="button" class="btn-plusminus"
-                                        (click)="pvEdition = pvEdition + 1" aria-label="Ajouter 1 point de vie">+</button>
-                                    <span class="edition-max">/ {{ f.pvMax }}</span>
-                                </div>
-                            </label>
-
-                            <label class="edition-label">
-                                Points de magie
-                                <div class="edition-input-group">
-                                    <button type="button" class="btn-plusminus"
-                                        (click)="pmEdition = pmEdition - 1" aria-label="Retirer 1 point de magie">−</button>
-                                    <input type="number" class="edition-input"
-                                        [(ngModel)]="pmEdition"
-                                        [min]="0" [max]="f.pmMax">
-                                    <button type="button" class="btn-plusminus"
-                                        (click)="pmEdition = pmEdition + 1" aria-label="Ajouter 1 point de magie">+</button>
-                                    <span class="edition-max">/ {{ f.pmMax }}</span>
-                                </div>
-                            </label>
-
-                            <label class="edition-label">
-                                Santé mentale
-                                <div class="edition-input-group">
-                                    <button type="button" class="btn-plusminus"
-                                        (click)="smEdition = smEdition - 1" aria-label="Retirer 1 point de santé mentale">−</button>
-                                    <input type="number" class="edition-input"
-                                        [(ngModel)]="smEdition"
-                                        [min]="0" [max]="f.santeMentaleMax">
-                                    <button type="button" class="btn-plusminus"
-                                        (click)="smEdition = smEdition + 1" aria-label="Ajouter 1 point de santé mentale">+</button>
-                                    <span class="edition-max">/ {{ f.santeMentaleMax }}</span>
-                                </div>
-                            </label>
-
-                        </div>
-
-                        <div class="edition-actions">
-                            <button class="btn-enregistrer-stats" (click)="enregistrerStats()">
-                                Enregistrer
-                            </button>
-                            <button class="btn-annuler-stats" (click)="fermerEditionStats()">
-                                Annuler
-                            </button>
-                        </div>
-                    </div>
-                }
             }
             </div>
         </div>
 
         @if (fiche(); as f) {
+            @if (f.folieTemporaire || f.foliePersistante) {
+                <div class="alerte-folie" role="alert">
+                    <strong>{{ f.foliePersistante ? 'Folie persistante' : 'Folie temporaire' }}</strong>
+                    @if (f.folie; as c) {
+                        @if (!f.foliePersistante && c.heures) { <span>Durée : {{ c.heures }} h (en jeu)</span> }
+                        <span>Crise : {{ c.titre }} — {{ c.effet }} ({{ c.rounds }} round{{ c.rounds > 1 ? 's' : '' }})</span>
+                    }
+                </div>
+            }
             <div class="fiche-toggle-zone">
                 <button class="btn-fiche-toggle" (click)="basculerVue()">
                     {{ afficherFicheComplete() ? 'Masquer la fiche complète' : 'Ouvrir la fiche d\'investigateur' }}
@@ -313,13 +263,20 @@
                             <h3 class="fiche-section-titre">Équipement et possessions</h3>
                             @if (f.equipement.length > 0) {
                                 <ul class="equipement-liste">
-                                    @for (item of f.equipement; track item) {
-                                        <li>{{ item }}</li>
+                                    @for (item of f.equipement; track $index) {
+                                        <li>
+                                            <span>{{ item }}</span>
+                                            <button type="button" class="objet-retirer" (click)="retirerObjet($index, item)" [attr.aria-label]="'Retirer ' + item">&times;</button>
+                                        </li>
                                     }
                                 </ul>
                             } @else {
                                 <p class="no-secret-message">Aucun équipement renseigné.</p>
                             }
+                            <form class="objet-ajout" (ngSubmit)="ajouterObjet()">
+                                <input type="text" [(ngModel)]="nouvelObjet" name="nouvelObjet" maxlength="200" placeholder="Nouvel objet" aria-label="Nouvel objet">
+                                <button type="submit" [disabled]="!nouvelObjet.trim()">Ajouter</button>
+                            </form>
                         </div>
                         <div>
                             <h3 class="fiche-section-titre">Richesse</h3>

@@ -1,7 +1,8 @@
 <div class="admin-dashboard-container">
     <h2>Tableau de Bord MJ</h2>
 
-    <nav class="admin-tabs">
+    <div class="admin-corps">
+    <nav class="admin-tabs" aria-label="Sections du MJ">
         <a routerLink="scenario" 
            routerLinkActive="active-tab" 
            class="tab-link">
@@ -31,6 +32,7 @@
 
     <div class="admin-content-area">
         <router-outlet></router-outlet>
+    </div>
     </div>
 
     <footer>

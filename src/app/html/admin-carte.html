@@ -60,7 +60,7 @@
 
       <div class="formulaire-pion">
         <select [ngModel]="personnageAAjouter()" (ngModelChange)="choisirPersonnageAAjouter($event)" name="personnageAAjouter">
-          <option value="" disabled>Ajouter un personnage...</option>
+          <option value="" disabled>Ajouter un personnage joueur...</option>
           @for (p of personnagesDisponibles(); track p.nom) {
             <option [value]="p.nom">{{ p.nom }}</option>
           }
@@ -119,6 +119,11 @@
         <p class="info-selection">
           Placement de <strong>{{ personnageAAjouter() }}</strong> — cliquez la case libre où le poser.
           <button (click)="choisirPersonnageAAjouter('')" class="btn-annuler">Annuler</button>
+        </p>
+      } @else if (pnjAPlacer()) {
+        <p class="info-selection">
+          Placement de <strong>{{ pnjAPlacer()!.nom }}</strong> (PNJ) — cliquez la case libre où le poser.
+          <button (click)="choisirPnjAPlacer(null)" class="btn-annuler">Annuler</button>
         </p>
       } @else if (pionSelectionne()) {
         <p class="info-selection">
@@ -236,6 +241,7 @@
         [carte]="carteEditee()!"
         [(modeReveler)]="modeReveler"
         [(rayonReveler)]="rayonReveler"
+        (placerPnj)="choisirPnjAPlacer($event)"
       />
 
       <h4>Pions sur cette carte</h4>

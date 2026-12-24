@@ -11,6 +11,7 @@
         } @else if (j.genre === 'san') {
           <span class="toast-gros">{{ j.valeur }}</span>
           <span class="toast-detail">SAN {{ j.cible }} — {{ libelleNiveau(j.niveau) }} · perte {{ j.perte }} ({{ j.avant }} → {{ j.apres }})</span>
+          @if (j.folie) { <span class="toast-detail">{{ j.folie }}</span> }
         } @else {
           <span class="toast-gros">{{ j.valeur }}</span>
           <span class="toast-detail">{{ j.label || 'd100' }}@if (j.cible !== null && j.cible !== undefined) { ({{ j.cible }}) }

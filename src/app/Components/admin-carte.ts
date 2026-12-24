@@ -6,6 +6,8 @@ import { CarteService, Carte } from '../service/carteService';
 import { PersonnageService } from '../service/personnageService';
 import { TYPES_DECOR, LABELS_CATEGORIES, CategorieDecor, MAX_OBJETS_PAR_CASE, calquesCarte, estTerrain, rendreCaseDecor, rendreMurs, SegmentMur, TYPES_MUR } from '../service/decorsService';
 import { AdminCombatComponent } from './admin-combat';
+import { AuthService } from '../service/authService';
+import { ChampsPnj } from '../service/carteService';
 
 const TAILLE_HEX = 36;
 
@@ -63,6 +65,7 @@ export class AdminCarteComponent {
   protected carteService = inject(CarteService);
   private personnageService = inject(PersonnageService);
   private sanitizer = inject(DomSanitizer);
+  private authService = inject(AuthService);
 
   readonly cartes = computed(() => this.carteService.cartesSignal());
 
@@ -125,9 +128,24 @@ export class AdminCarteComponent {
     const carte = this.carteEditee();
     if (!carte) return [];
     const nomsDejaPlaces = new Set(carte.pions.map(p => p.nomPersonnage));
+    const joueurs = new Set(this.authService.nomsJoueurs() ?? []);
     return this.personnageService.personnagesSignal()
-      .filter(p => !nomsDejaPlaces.has(p.nom));
+      .filter(p => joueurs.has(p.nom) && !nomsDejaPlaces.has(p.nom));
   });
+
+  /** PNJ ou monstre préparé dans la barre PNJ : le prochain clic sur une case libre l'y pose. */
+  readonly pnjAPlacer = signal<ChampsPnj | null>(null);
+
+  choisirPnjAPlacer(pnj: ChampsPnj | null): void {
+    this.pnjAPlacer.set(pnj);
+    if (pnj) this.choisirPersonnageAAjouter('');
+    this.pionSelectionne.set(null);
+  }
+
+  /** Un placement est en attente : les clics vont aux cases, pas aux murs ni aux pions. */
+  private enPlacement(): boolean {
+    return !!this.personnageAAjouter() || !!this.pnjAPlacer();
+  }
 
   /** Le rayon seul : un signal « primitif » ne notifie que s'il change réellement (pas à chaque peinture). */
   private readonly rayonEdite = computed(() => this.carteEditee()?.rayon ?? null);
@@ -313,7 +331,7 @@ export class AdminCarteComponent {
   }
 
   onPointerDownCarte(ev: PointerEvent): void {
-    if (!this.modeMur() || this.personnageAAjouter() || ev.button !== 0) return;
+    if (!this.modeMur() || this.enPlacement() || ev.button !== 0) return;
     const arete = this.areteSousPointeur(ev);
     if (!arete) return;
 
@@ -325,7 +343,7 @@ export class AdminCarteComponent {
   }
 
   onPointerMoveCarte(ev: PointerEvent): void {
-    if (!this.modeMur() || this.personnageAAjouter()) return;
+    if (!this.modeMur() || this.enPlacement()) return;
     const arete = this.areteSousPointeur(ev);
     const survol = this.areteSurvol();
     if (!arete) {
@@ -376,12 +394,14 @@ export class AdminCarteComponent {
     this.carteEditeeId.set(id);
     this.pionSelectionne.set(null);
     this.personnageAAjouter.set('');
+    this.pnjAPlacer.set(null);
     this.modeReveler.set(false);
   }
 
   /** Entre (ou sort, avec "") en mode placement : ce mode passe avant les pinceaux, les murs et le brouillard. */
   choisirPersonnageAAjouter(nom: string): void {
     this.personnageAAjouter.set(nom);
+    if (nom) this.pnjAPlacer.set(null);
     this.pionSelectionne.set(null);
     this.areteSurvol.set(null);
     this.traceMur = null;
@@ -397,6 +417,15 @@ export class AdminCarteComponent {
       if (!c.nomPersonnageSurCase) {
         this.carteService.mjAjouterPion(carte.id, aPlacer, c.q, c.r);
         this.personnageAAjouter.set('');
+      }
+      return;
+    }
+
+    const pnj = this.pnjAPlacer();
+    if (pnj) {
+      if (!c.nomPersonnageSurCase) {
+        this.carteService.mjAjouterPnj(carte.id, { ...pnj, q: c.q, r: c.r });
+        this.pnjAPlacer.set(null);
       }
       return;
     }
@@ -443,7 +472,7 @@ export class AdminCarteComponent {
 
   /** Survol d'une case : peint seulement si la peinture au survol est activée et qu'un pinceau est choisi. */
   onSurvolCase(c: CaseAffichee): void {
-    if (!this.peintureSurvol() || this.modeMur() || this.modeReveler() || this.personnageAAjouter()) return;
+    if (!this.peintureSurvol() || this.modeMur() || this.modeReveler() || this.enPlacement()) return;
     const pinceau = this.decorSelectionne();
     const carte = this.carteEditee();
     if (!pinceau || !carte) return;
@@ -466,7 +495,7 @@ export class AdminCarteComponent {
 
   /** Clic direct sur le pion : sélection pour déplacement, même si un pinceau est actif. */
   onClickPion(event: Event, nomPersonnage: string): void {
-    if (this.modeReveler() || this.personnageAAjouter()) return; // le clic remonte à la case
+    if (this.modeReveler() || this.enPlacement()) return; // le clic remonte à la case
     event.stopPropagation();
     this.pionSelectionne.set(
       this.pionSelectionne() === nomPersonnage ? null : nomPersonnage

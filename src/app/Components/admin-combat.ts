@@ -1,6 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, model } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, model, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Carte, CarteService, Pion } from '../service/carteService';
+import { Carte, CarteService, ChampsPnj, Pion } from '../service/carteService';
+import { AuthService } from '../service/authService';
+import { PersonnageService } from '../service/personnageService';
 
 /** Outils du MJ sur la carte en cours d'édition : PNJ, combat (initiative, tours) et brouillard de guerre. */
 @Component({
@@ -13,6 +15,8 @@ import { Carte, CarteService, Pion } from '../service/carteService';
 })
 export class AdminCombatComponent {
   private carteService = inject(CarteService);
+  private authService = inject(AuthService);
+  private personnageService = inject(PersonnageService);
 
   readonly carte = input.required<Carte>();
 
@@ -20,13 +24,31 @@ export class AdminCombatComponent {
   readonly modeReveler = model(false);
   readonly rayonReveler = model(2);
 
+  /** Le PNJ est prêt : la carte attend le clic qui dira où le poser. */
+  readonly placerPnj = output<ChampsPnj>();
+
   // Formulaire PNJ
+  /** Personnage non joueur choisi ("" = monstre ou créature, au nom libre). */
+  personnage = '';
   nom = '';
   pv = 10;
   dex = 50;
-  q = 0;
-  r = 0;
   visible = true;
+
+  /** Les personnages non joueurs qui ne sont pas encore sur cette carte. */
+  protected readonly personnagesPnj = computed(() => {
+    const joueurs = new Set(this.authService.nomsJoueurs() ?? []);
+    const poses = new Set(this.carte().pions.map(p => p.nomPersonnage));
+    return this.personnageService.personnagesSignal().filter(p => !joueurs.has(p.nom) && !poses.has(p.nom));
+  });
+
+  /** Choisir un personnage reprend les PV et la DEX de sa fiche. */
+  protected choisirPersonnage(nom: string): void {
+    this.personnage = nom;
+    const fiche = this.personnageService.personnagesSignal().find(p => p.nom === nom)?.fiche;
+    this.pv = fiche?.pvMax || 10;
+    this.dex = fiche?.caracteristiques?.DEX || 50;
+  }
 
   protected readonly pnjs = computed<Pion[]>(() => this.carte().pions.filter(p => p.pnj));
   protected readonly combat = computed(() => this.carte().combat);
@@ -35,11 +57,10 @@ export class AdminCombatComponent {
   protected readonly brouillard = computed(() => this.carte().brouillard);
 
   protected ajouterPnj(): void {
-    const nom = this.nom.trim();
+    const nom = this.personnage || this.nom.trim();
     if (!nom) return;
-    this.carteService.mjAjouterPnj(this.carte().id, {
-      nom, pv: this.pv, pvMax: this.pv, dex: this.dex, q: this.q, r: this.r, visible: this.visible
-    });
+    this.placerPnj.emit({ nom, pv: this.pv, pvMax: this.pv, dex: this.dex, visible: this.visible });
+    this.personnage = '';
     this.nom = '';
   }
 

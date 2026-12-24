@@ -17,6 +17,8 @@ const SECTIONS_FICHE = [
   { id: 'fiche-profil', libelle: 'Profil' }
 ];
 
+type Jauge = 'pv' | 'pm' | 'sm';
+
 @Component({
   standalone: true,
   selector: 'app-mon-personnage',
@@ -35,14 +37,6 @@ export class MonPersonnageComponent {
 
   /** Bascule entre la vue résumé (existante) et la fiche complète. */
   readonly afficherFicheComplete = signal(true);
-
-  /** Mode d'édition des jauges : PV, PM, Santé mentale. */
-  readonly editionStats = signal(false);
-
-  /** Valeurs locales pendant l'édition (initialisées à l'ouverture). */
-  pvEdition = 0;
-  pmEdition = 0;
-  smEdition = 0;
 
   readonly personnage = computed(() => {
     const nom = this.authService.nomPersonnage();
@@ -138,32 +132,58 @@ export class MonPersonnageComponent {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  /** Ouvre le panneau d'édition des jauges et initialise les valeurs courantes. */
-  ouvrirEditionStats(): void {
+  nouvelObjet = '';
+
+  ajouterObjet(): void {
+    const objet = this.nouvelObjet.trim();
+    const nom = this.personnage()?.nom;
+    if (!objet || !nom) return;
+    this.personnageService.joueurAjouterObjet(nom, objet);
+    this.nouvelObjet = '';
+  }
+
+  retirerObjet(index: number, objet: string): void {
+    if (typeof window !== 'undefined' && !window.confirm(`Retirer « ${objet} » de votre inventaire ?`)) return;
+    const nom = this.personnage()?.nom;
+    if (nom) this.personnageService.joueurRetirerObjet(nom, index, objet);
+  }
+
+  // --- Modification rapide des jauges (PV / PM / SAN), comme sur l'écran du MJ ---
+
+  /** Bouton −/+ : 1 point par clic, 5 points avec Maj enfoncé. */
+  ajuster(jauge: Jauge, sens: 1 | -1, event: MouseEvent): void {
+    this.definir(jauge, this.valeurDe(jauge) + sens * (event.shiftKey ? 5 : 1));
+  }
+
+  /** Saisie directe (validée par Entrée ou en quittant le champ). */
+  saisir(jauge: Jauge, champ: HTMLInputElement): void {
+    const brut = champ.value.trim();
+    // On remet la valeur connue : la diffusion du serveur mettra l'affichage à jour.
+    champ.value = String(this.valeurDe(jauge));
+    if (brut !== '') this.definir(jauge, Number(brut));
+  }
+
+  private valeurDe(jauge: Jauge): number {
     const f = this.fiche();
-    if (!f) return;
-    this.pvEdition = f.pv;
-    this.pmEdition = f.pm;
-    this.smEdition = f.santeMentale;
-    this.editionStats.set(true);
+    if (!f) return 0;
+    return jauge === 'pv' ? f.pv : jauge === 'pm' ? f.pm : f.santeMentale;
   }
 
-  fermerEditionStats(): void {
-    this.editionStats.set(false);
-  }
-
-  /** Envoie les nouvelles valeurs au serveur et ferme le panneau. */
-  enregistrerStats(): void {
+  /** Borne la valeur entre 0 et le maximum, puis envoie les trois jauges au serveur. */
+  private definir(jauge: Jauge, valeur: number): void {
     const p = this.personnage();
     const f = this.fiche();
-    if (!p || !f) return;
+    if (!p || !f || !Number.isFinite(valeur)) return;
 
-    // Clamp : on ne peut pas dépasser le max ni descendre sous 0
-    const pvFinal = Math.max(0, Math.min(this.pvEdition, f.pvMax));
-    const pmFinal = Math.max(0, Math.min(this.pmEdition, f.pmMax));
-    const smFinal = Math.max(0, Math.min(this.smEdition, f.santeMentaleMax));
+    const max = jauge === 'pv' ? f.pvMax : jauge === 'pm' ? f.pmMax : f.santeMentaleMax;
+    const borne = Math.max(0, Math.min(max, Math.round(valeur)));
+    if (borne === this.valeurDe(jauge)) return;
 
-    this.personnageService.mettreAJourStats(p.nom, pvFinal, pmFinal, smFinal);
-    this.editionStats.set(false);
+    this.personnageService.mettreAJourStats(
+      p.nom,
+      jauge === 'pv' ? borne : f.pv,
+      jauge === 'pm' ? borne : f.pm,
+      jauge === 'sm' ? borne : f.santeMentale
+    );
   }
 }

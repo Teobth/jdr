@@ -102,7 +102,6 @@ function broadcast(wss, type, payload) {
 function saveAndBroadcast(wss, filePath, updateType, data) {
     const succes = saveData(filePath, data);
     if (succes) {
-        console.log(`Données sauvegardées et diffusées: ${filePath} (${updateType})`);
         broadcast(wss, updateType, data);
     }
 }

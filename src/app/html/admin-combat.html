@@ -4,13 +4,19 @@
   <section class="outil">
     <h4>PNJ et monstres</h4>
     <div class="ligne-formulaire">
-      <input type="text" [(ngModel)]="nom" name="pnjNom" placeholder="Nom" aria-label="Nom du PNJ">
+      <select [ngModel]="personnage" (ngModelChange)="choisirPersonnage($event)" name="pnjPersonnage" aria-label="PNJ ou monstre">
+        <option value="">Monstre / créature (nom libre)</option>
+        @for (p of personnagesPnj(); track p.nom) {
+          <option [value]="p.nom">{{ p.nom }}</option>
+        }
+      </select>
+      @if (!personnage) {
+        <input type="text" [(ngModel)]="nom" name="pnjNom" placeholder="Nom" aria-label="Nom du monstre">
+      }
       <label>PV <input type="number" min="1" max="999" [(ngModel)]="pv" name="pnjPv" class="petit"></label>
       <label>DEX <input type="number" min="1" max="200" [(ngModel)]="dex" name="pnjDex" class="petit"></label>
-      <label>q <input type="number" [(ngModel)]="q" name="pnjQ" class="petit"></label>
-      <label>r <input type="number" [(ngModel)]="r" name="pnjR" class="petit"></label>
       <label class="case"><input type="checkbox" [(ngModel)]="visible" name="pnjVisible"> Visible</label>
-      <button type="button" (click)="ajouterPnj()" [disabled]="!nom.trim()">Ajouter</button>
+      <button type="button" (click)="ajouterPnj()" [disabled]="!personnage && !nom.trim()">Placer sur la carte</button>
     </div>
 
     @if (pnjs().length === 0) {

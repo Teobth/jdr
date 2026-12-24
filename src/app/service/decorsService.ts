@@ -444,7 +444,7 @@ export const TYPES_DECOR: TypeDecor[] = [
 
   {
     id: 'sable',
-    label: 'Sable / Désert',
+    label: 'Sable',
     labelTerrain: 'Sable',
     categorie: 'terrain',
     couleur: '#d6bd7e',
@@ -467,32 +467,46 @@ export const TYPES_DECOR: TypeDecor[] = [
   },
 
   {
-    id: 'roche',
-    label: 'Roche',
-    labelTerrain: 'Roche',
+    id: 'colline',
+    label: 'Collines',
+    labelTerrain: 'Collines',
     categorie: 'terrain',
-    couleur: '#9c9488',
+    couleur: '#9aa878',
     rendu: (cx, cy, e, q = 0, r = 0) => {
       const rnd = alea(q, r, 8);
+      const palettes = [
+        ['#99ad75', '#b3c38b'],
+        ['#8fa478', '#a9bc8f'],
+        ['#a5a976', '#c0c28e']
+      ];
+      const [colSombre, colClair] = choisir(rnd, palettes);
+      const collines: [number, number, number, number][] = [
+        [-0.55, 0.12, 0.85, 0.55],
+        [0.52, 0.18, 0.82, 0.52],
+        [-0.04, 0.55, 1.05, 0.62]
+      ];
       let d = '';
-      const nb = 3 + Math.floor(rnd() * 2);
-      const roches: [number, number, number][] = [];
-      for (let i = 0; i < nb; i++) {
-        const [x, y] = pointDansDisque(rnd, cx, cy, e * 0.7);
-        roches.push([x, y, e * entre(rnd, 0.28, 0.5)]);
+      for (const [dx, dy, rx, ry] of collines) {
+        const x = cx + (dx + (rnd() - 0.5) * 0.14) * e;
+        const y = cy + (dy + (rnd() - 0.5) * 0.08) * e;
+        const w = rx * e;
+        const h = ry * e;
+        d += `
+          ${ombre(x, y + h * 0.42, w * 0.72, h * 0.16)}
+          <path d="M${f(x - w)} ${f(y + h * 0.4)} Q${f(x)} ${f(y - h * 1.15)} ${f(x + w)} ${f(y + h * 0.4)} Z"
+                fill="${colClair}" stroke="${ENCRE}" stroke-opacity="0.65" stroke-width="0.95" stroke-linejoin="round"/>
+          <path d="M${f(x)} ${f(y - h * 0.55)} Q${f(x + w * 0.55)} ${f(y - h * 0.05)} ${f(x + w)} ${f(y + h * 0.4)} L${f(x)} ${f(y + h * 0.4)} Z"
+                fill="${colSombre}" opacity="0.42"/>
+        `;
       }
-      roches.sort((a, b) => a[1] - b[1]);
-      for (const [x, y, s] of roches) {
-        d += ombre(x + s * 0.15, y + s * 0.7, s * 0.9, s * 0.2);
-        d += rocher(x, y, s, rnd, choisir(rnd, ['#b7afa2', '#bfb7aa', '#aca498']), '#8c8478');
-      }
-      return lavis(cx, cy, e, rnd, '#a9a195', '#beb6aa') + details(d);
+      d += touffe(cx - e * 0.35, cy + e * 0.42, e * 0.2, '#6b8848', 0.9);
+      return lavis(cx, cy, e, rnd, '#b4c08d', '#ced8a6') + details(d);
     }
   },
 
   {
     id: 'neige',
-    label: 'Neige / Glace',
+    label: 'Neige',
     labelTerrain: 'Neige',
     categorie: 'terrain',
     couleur: '#d3e1e8',
@@ -698,7 +712,7 @@ export const TYPES_DECOR: TypeDecor[] = [
 
   {
     id: 'tente',
-    label: 'Tente / Camp',
+    label: 'Tente',
     categorie: 'structure',
     couleur: '#2e6f40',
     rendu: (cx, cy, e, q = 0, r = 0, sur = false) => surPapier(cx, cy, e, q, r, `
@@ -728,7 +742,7 @@ export const TYPES_DECOR: TypeDecor[] = [
 
   {
     id: 'tonneau',
-    label: 'Tonneau / Provisions',
+    label: 'Tonneau',
     categorie: 'structure',
     couleur: '#9a6a32',
     rendu: (cx, cy, e, q = 0, r = 0, sur = false) => surPapier(cx, cy, e, q, r, `
@@ -742,7 +756,7 @@ export const TYPES_DECOR: TypeDecor[] = [
 
   {
     id: 'table',
-    label: 'Table / Meuble',
+    label: 'Table',
     categorie: 'structure',
     couleur: '#8a6238',
     rendu: (cx, cy, e, q = 0, r = 0, sur = false) => surPapier(cx, cy, e, q, r, `
@@ -779,19 +793,20 @@ export const TYPES_DECOR: TypeDecor[] = [
   },
 
   {
-    id: 'tresor',
-    label: 'Trésor',
+    id: 'voiture_ancienne',
+    label: 'Voiture',
     categorie: 'objet',
-    couleur: '#d4af37',
+    couleur: '#8a2b25',
     rendu: (cx, cy, e, q = 0, r = 0, sur = false) => surPapier(cx, cy, e, q, r, `
-      ${ombre(cx, cy + e * 0.55, e * 0.5, e * 0.1)}
-      <rect x="${cx - e * 0.42}" y="${cy - e * 0.05}" width="${e * 0.84}" height="${e * 0.45}" fill="#6b4a22" stroke="${ENCRE}" stroke-width="1.5" />
-      <path d="M ${cx - e * 0.42} ${cy - e * 0.05} Q ${cx} ${cy - e * 0.45}, ${cx + e * 0.42} ${cy - e * 0.05} Z" fill="#8a6238" stroke="${ENCRE}" stroke-width="1.5" />
-      <circle cx="${cx - e * 0.2}" cy="${cy + e * 0.05}" r="${e * 0.09}" fill="#f0cf50" stroke="#a08020" stroke-width="0.8"/>
-      <circle cx="${cx + e * 0.15}" cy="${cy + e * 0.08}" r="${e * 0.08}" fill="#d4af37" stroke="#a08020" stroke-width="0.8"/>
-      <circle cx="${cx}" cy="${cy}" r="${e * 0.1}" fill="#f0d060" stroke="#a08020" stroke-width="0.8"/>
-      <circle cx="${cx - e * 0.05}" cy="${cy + e * 0.2}" r="${e * 0.07}" fill="#e0bf40" stroke="#a08020" stroke-width="0.6"/>
-      <polygon points="${cx + e * 0.28},${cy - e * 0.02} ${cx + e * 0.22},${cy + e * 0.08} ${cx + e * 0.34},${cy + e * 0.08}" fill="#d0508f" stroke="#a02070" stroke-width="0.8"/>
+      ${ombre(cx, cy + e * 0.42, e * 0.62, e * 0.13)}
+      <circle cx="${f(cx - e * 0.34)}" cy="${f(cy + e * 0.34)}" r="${f(e * 0.17)}" fill="#382618" stroke="${ENCRE}" stroke-width="1.2"/>
+      <circle cx="${f(cx - e * 0.34)}" cy="${f(cy + e * 0.34)}" r="${f(e * 0.07)}" fill="#d4af37"/>
+      <circle cx="${f(cx + e * 0.36)}" cy="${f(cy + e * 0.34)}" r="${f(e * 0.17)}" fill="#382618" stroke="${ENCRE}" stroke-width="1.2"/>
+      <circle cx="${f(cx + e * 0.36)}" cy="${f(cy + e * 0.34)}" r="${f(e * 0.07)}" fill="#d4af37"/>
+      <path d="M${f(cx - e * 0.56)} ${f(cy + e * 0.24)} L${f(cx - e * 0.54)} ${f(cy + e * 0.02)} L${f(cx - e * 0.12)} ${f(cy - e * 0.04)} L${f(cx - e * 0.08)} ${f(cy - e * 0.34)} L${f(cx + e * 0.36)} ${f(cy - e * 0.34)} L${f(cx + e * 0.56)} ${f(cy + e * 0.05)} L${f(cx + e * 0.56)} ${f(cy + e * 0.25)} Z" fill="#8a2b25" stroke="${ENCRE}" stroke-width="1.3" stroke-linejoin="round"/>
+      <path d="M${f(cx - e * 0.04)} ${f(cy - e * 0.04)} L${f(cx - e * 0.01)} ${f(cy - e * 0.28)} L${f(cx + e * 0.3)} ${f(cy - e * 0.28)} L${f(cx + e * 0.33)} ${f(cy - e * 0.04)} Z" fill="#d9eef2" fill-opacity="0.65" stroke="${ENCRE}" stroke-width="0.9"/>
+      <rect x="${f(cx - e * 0.61)}" y="${f(cy + e * 0.02)}" width="${f(e * 0.08)}" height="${f(e * 0.22)}" rx="${f(e * 0.02)}" fill="#d4af37" stroke="${ENCRE}" stroke-width="0.9"/>
+      <circle cx="${f(cx - e * 0.55)}" cy="${f(cy + e * 0.07)}" r="${f(e * 0.055)}" fill="#f0d468" stroke="${ENCRE}" stroke-width="0.8"/>
     `, sur)
   },
 
@@ -846,7 +861,7 @@ export const TYPES_DECOR: TypeDecor[] = [
 
   {
     id: 'loupe',
-    label: 'Loupe / Recherche',
+    label: 'Loupe',
     categorie: 'objet',
     couleur: '#2f6f8f',
     rendu: (cx, cy, e, q = 0, r = 0, sur = false) => surPapier(cx, cy, e, q, r, `
@@ -873,35 +888,35 @@ export const TYPES_DECOR: TypeDecor[] = [
   },
 
   {
-    id: 'parchemin',
-    label: 'Parchemin / Note',
+    id: 'note',
+    label: 'Note',
     categorie: 'objet',
     couleur: '#d4b878',
     rendu: (cx, cy, e, q = 0, r = 0, sur = false) => surPapier(cx, cy, e, q, r, `
-      ${ombre(cx + e * 0.05, cy + e * 0.55, e * 0.45, e * 0.08)}
-      <ellipse cx="${cx}" cy="${cy - e * 0.42}" rx="${e * 0.38}" ry="${e * 0.1}" fill="#c8a860" stroke="#8a7040" stroke-width="1"/>
-      <ellipse cx="${cx}" cy="${cy + e * 0.42}" rx="${e * 0.38}" ry="${e * 0.1}" fill="#c8a860" stroke="#8a7040" stroke-width="1"/>
-      <rect x="${cx - e * 0.38}" y="${cy - e * 0.42}" width="${e * 0.76}" height="${e * 0.84}" fill="#f1dc9a" stroke="none"/>
-      <ellipse cx="${cx}" cy="${cy - e * 0.42}" rx="${e * 0.38}" ry="${e * 0.1}" fill="#d4b060" stroke="#8a7040" stroke-width="1"/>
-      <line x1="${cx - e * 0.25}" y1="${cy - e * 0.22}" x2="${cx + e * 0.25}" y2="${cy - e * 0.22}" stroke="#8a7040" stroke-width="${e * 0.045}" opacity="0.7"/>
-      <line x1="${cx - e * 0.25}" y1="${cy - e * 0.06}" x2="${cx + e * 0.25}" y2="${cy - e * 0.06}" stroke="#8a7040" stroke-width="${e * 0.045}" opacity="0.7"/>
-      <line x1="${cx - e * 0.25}" y1="${cy + e * 0.1}" x2="${cx + e * 0.25}" y2="${cy + e * 0.1}" stroke="#8a7040" stroke-width="${e * 0.045}" opacity="0.7"/>
-      <line x1="${cx - e * 0.25}" y1="${cy + e * 0.26}" x2="${cx + e * 0.12}" y2="${cy + e * 0.26}" stroke="#8a7040" stroke-width="${e * 0.045}" opacity="0.5"/>
+      ${ombre(cx + e * 0.04, cy + e * 0.52, e * 0.48, e * 0.08)}
+      <path d="M${f(cx - e * 0.36)} ${f(cy - e * 0.46)} H${f(cx + e * 0.24)} L${f(cx + e * 0.42)} ${f(cy - e * 0.28)} V${f(cy + e * 0.46)} H${f(cx - e * 0.36)} Z" fill="#f3e2b0" stroke="${ENCRE}" stroke-width="1.2" stroke-linejoin="round"/>
+      <path d="M${f(cx + e * 0.24)} ${f(cy - e * 0.46)} V${f(cy - e * 0.28)} H${f(cx + e * 0.42)} Z" fill="#d9c082" stroke="${ENCRE}" stroke-width="1" stroke-linejoin="round"/>
+      <line x1="${f(cx - e * 0.22)}" y1="${f(cy - e * 0.2)}" x2="${f(cx + e * 0.14)}" y2="${f(cy - e * 0.2)}" stroke="${ENCRE}" stroke-width="1.1" stroke-linecap="round" opacity="0.7"/>
+      <line x1="${f(cx - e * 0.22)}" y1="${f(cy - e * 0.02)}" x2="${f(cx + e * 0.26)}" y2="${f(cy - e * 0.02)}" stroke="${ENCRE}" stroke-width="1" stroke-linecap="round" opacity="0.65"/>
+      <line x1="${f(cx - e * 0.22)}" y1="${f(cy + e * 0.16)}" x2="${f(cx + e * 0.24)}" y2="${f(cy + e * 0.16)}" stroke="${ENCRE}" stroke-width="1" stroke-linecap="round" opacity="0.65"/>
+      <line x1="${f(cx - e * 0.22)}" y1="${f(cy + e * 0.32)}" x2="${f(cx + e * 0.08)}" y2="${f(cy + e * 0.32)}" stroke="${ENCRE}" stroke-width="1" stroke-linecap="round" opacity="0.5"/>
+      <circle cx="${f(cx + e * 0.26)}" cy="${f(cy + e * 0.32)}" r="${f(e * 0.075)}" fill="#a63a32" stroke="${ENCRE}" stroke-width="0.8"/>
     `, sur)
   },
 
   {
-    id: 'debris_bois',
-    label: 'Débris',
+    id: 'ruines',
+    label: 'Ruines',
     categorie: 'objet',
-    couleur: '#8a5a36',
+    couleur: '#9a9285',
     rendu: (cx, cy, e, q = 0, r = 0, sur = false) => surPapier(cx, cy, e, q, r, `
-      ${ombre(cx, cy + e * 0.4, e * 0.55, e * 0.08)}
-      <line x1="${cx - e * 0.4}" y1="${cy + e * 0.2}" x2="${cx + e * 0.3}" y2="${cy - e * 0.3}" stroke="#8a5a36" stroke-width="${e * 0.12}" stroke-linecap="round" />
-      <line x1="${cx - e * 0.2}" y1="${cy + e * 0.05}" x2="${cx + e * 0.2}" y2="${cy - e * 0.22}" stroke="#5c3a21" stroke-width="${e * 0.02}" />
-      <line x1="${cx - e * 0.1}" y1="${cy - e * 0.3}" x2="${cx + e * 0.4}" y2="${cy + e * 0.1}" stroke="#a67246" stroke-width="${e * 0.09}" stroke-linecap="round" />
-      <polygon points="${cx - e * 0.3},${cy - e * 0.05} ${cx - e * 0.1},${cy - e * 0.1} ${cx - e * 0.2},${cy + e * 0.1}" fill="#704323" />
-      <line x1="${cx - e * 0.05}" y1="${cy + e * 0.35}" x2="${cx + e * 0.35}" y2="${cy - e * 0.05}" stroke="#7a4a28" stroke-width="${e * 0.07}" stroke-linecap="round"/>
+      ${ombre(cx, cy + e * 0.48, e * 0.6, e * 0.1)}
+      <polygon points="${f(cx - e * 0.48)},${f(cy + e * 0.36)} ${f(cx - e * 0.48)},${f(cy - e * 0.24)} ${f(cx - e * 0.22)},${f(cy - e * 0.38)} ${f(cx - e * 0.04)},${f(cy - e * 0.2)} ${f(cx - e * 0.04)},${f(cy + e * 0.36)}" fill="#b3aba0" stroke="${ENCRE}" stroke-width="1.2" stroke-linejoin="round"/>
+      <polygon points="${f(cx - e * 0.04)},${f(cy + e * 0.36)} ${f(cx - e * 0.04)},${f(cy - e * 0.04)} ${f(cx + e * 0.26)},${f(cy - e * 0.12)} ${f(cx + e * 0.26)},${f(cy + e * 0.36)}" fill="#9c9488" stroke="${ENCRE}" stroke-width="1.1" stroke-linejoin="round"/>
+      <line x1="${f(cx - e * 0.48)}" y1="${f(cy + e * 0.06)}" x2="${f(cx - e * 0.04)}" y2="${f(cy + e * 0.06)}" stroke="${ENCRE}" stroke-opacity="0.55" stroke-width="0.9"/>
+      <line x1="${f(cx - e * 0.48)}" y1="${f(cy - e * 0.12)}" x2="${f(cx - e * 0.18)}" y2="${f(cy - e * 0.12)}" stroke="${ENCRE}" stroke-opacity="0.55" stroke-width="0.9"/>
+      <polygon points="${f(cx + e * 0.22)},${f(cy + e * 0.38)} ${f(cx + e * 0.32)},${f(cy + e * 0.14)} ${f(cx + e * 0.54)},${f(cy + e * 0.2)} ${f(cx + e * 0.48)},${f(cy + e * 0.38)}" fill="#c4bcb0" stroke="${ENCRE}" stroke-width="1" stroke-linejoin="round"/>
+      ${touffe(cx - e * 0.25, cy + e * 0.38, e * 0.16, '#6e8f45', 0.9)}
     `, sur)
   },
 
@@ -962,7 +977,7 @@ export const TYPES_DECOR: TypeDecor[] = [
 
   {
     id: 'bar',
-    label: 'Bar / Comptoir',
+    label: 'Bar',
     categorie: 'structure',
     couleur: '#7c5332',
     rendu: (cx, cy, e, q = 0, r = 0, sur = false) => {
@@ -1112,8 +1127,24 @@ export const TYPES_DECOR: TypeDecor[] = [
   },
 
   {
+    id: 'lavabo',
+    label: 'Lavabo',
+    categorie: 'structure',
+    couleur: '#cfd6d8',
+    rendu: (cx, cy, e, q = 0, r = 0, sur = false) => surPapier(cx, cy, e, q, r, `
+      ${ombre(cx, cy + e * 0.44, e * 0.52, e * 0.09)}
+      <path d="M${f(cx - e * 0.52)} ${f(cy - e * 0.16)} H${f(cx + e * 0.52)} L${f(cx + e * 0.4)} ${f(cy + e * 0.28)} Q${f(cx)} ${f(cy + e * 0.42)} ${f(cx - e * 0.4)} ${f(cy + e * 0.28)} Z" fill="#e6e2d8" stroke="${ENCRE}" stroke-width="1.2" stroke-linejoin="round"/>
+      <ellipse cx="${f(cx)}" cy="${f(cy - e * 0.16)}" rx="${f(e * 0.52)}" ry="${f(e * 0.14)}" fill="#f7f4ec" stroke="${ENCRE}" stroke-width="1.1"/>
+      <ellipse cx="${f(cx)}" cy="${f(cy - e * 0.12)}" rx="${f(e * 0.34)}" ry="${f(e * 0.08)}" fill="#c8d2d4" stroke="${ENCRE}" stroke-opacity="0.6" stroke-width="0.8"/>
+      <circle cx="${f(cx)}" cy="${f(cy - e * 0.11)}" r="${f(e * 0.04)}" fill="#6d6358"/>
+      <path d="M${f(cx)} ${f(cy - e * 0.18)} V${f(cy - e * 0.46)} Q${f(cx + e * 0.14)} ${f(cy - e * 0.52)} ${f(cx + e * 0.18)} ${f(cy - e * 0.38)}" fill="none" stroke="#9ea6a8" stroke-width="${f(e * 0.08)}" stroke-linecap="round"/>
+      <path d="M${f(cx)} ${f(cy - e * 0.18)} V${f(cy - e * 0.46)} Q${f(cx + e * 0.14)} ${f(cy - e * 0.52)} ${f(cx + e * 0.18)} ${f(cy - e * 0.38)}" fill="none" stroke="${ENCRE}" stroke-width="0.8" stroke-linecap="round"/>
+    `, sur)
+  },
+
+  {
     id: 'fauteuil',
-    label: 'Fauteuil / Canapé',
+    label: 'Fauteuil',
     categorie: 'structure',
     couleur: '#8c3b3b',
     rendu: (cx, cy, e, q = 0, r = 0, sur = false) => surPapier(cx, cy, e, q, r, `

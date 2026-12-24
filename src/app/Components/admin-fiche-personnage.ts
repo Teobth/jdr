@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, ChangeDetectionStrategy, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -92,6 +92,9 @@ export class AdminFichePersonnageComponent {
   /** Vrai dès qu'une fiche existe côté serveur OU qu'un brouillon est en cours de création. */
   readonly ficheExiste = computed(() => !!this.personnage()?.fiche || this.brouillon() !== null);
 
+  /** La fiche telle qu'elle était quand le formulaire l'a chargée : pour savoir ce que le MJ a changé. */
+  private origine = '';
+
   readonly messageConfirmation = signal<string | null>(null);
 
   /** Profession du personnage : portée par le personnage (pas par la fiche), éditée ici dans l'état civil. */
@@ -104,9 +107,12 @@ export class AdminFichePersonnageComponent {
     // le brouillon repasse à null, donc on recharge la dernière version enregistrée.
     effect(() => {
       const fiche = this.personnage()?.fiche;
-      if (fiche && this.brouillon() === null) {
-        this.chargerFichePourEdition();
-      }
+      if (!fiche) return;
+      untracked(() => {
+        const b = this.brouillon();
+        // Aussi quand le joueur change sa fiche (inventaire, SAN…) et que le MJ n'a rien modifié.
+        if (b === null || JSON.stringify(b) === this.origine) this.chargerFichePourEdition();
+      });
     });
   }
 
@@ -125,6 +131,7 @@ export class AdminFichePersonnageComponent {
       // Les fiches créées avant l'ajout des pouvoirs n'ont pas ce champ.
       copie.pouvoirs ??= [];
       this.professionSaisie.set(this.personnage()?.profession ?? '');
+      this.origine = JSON.stringify(copie);
       this.brouillon.set(copie);
     }
   }
@@ -264,7 +271,18 @@ export class AdminFichePersonnageComponent {
       this.personnageService.modifierProfession(p.nom, profession);
     }
 
+    // Ce que le MJ n'a pas touché garde la valeur actuelle du serveur : on n'efface pas les changements du joueur.
+    if (p.fiche && this.origine) {
+      const avant = JSON.parse(this.origine);
+      const cible = ficheNettoyee as unknown as Record<string, unknown>;
+      for (const [cle, valeur] of Object.entries(p.fiche)) {
+        if (JSON.stringify((b as unknown as Record<string, unknown>)[cle]) === JSON.stringify(avant[cle])) cible[cle] = valeur;
+      }
+    }
+
     this.personnageService.mettreAJourFiche(p.nom, ficheNettoyee);
+    this.origine = JSON.stringify(ficheNettoyee);
+    this.brouillon.set(JSON.parse(this.origine));
     this.messageConfirmation.set('Fiche enregistrée.');
     setTimeout(() => this.messageConfirmation.set(null), 3000);
   }

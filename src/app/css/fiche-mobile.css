@@ -156,3 +156,42 @@ button.competence-ligne {
   .barre-test { flex-direction: column; align-items: stretch; }
   .barre-test-bonus { justify-content: center; }
 }
+
+/* Inventaire modifiable par le joueur */
+.equipement-liste li { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.equipement-liste li span { overflow-wrap: anywhere; }
+.objet-retirer { flex: none; min-width: 36px; min-height: 36px; border: 1px solid currentColor; border-radius: 6px; background: transparent; color: inherit; font-size: 1.2rem; cursor: pointer; }
+.objet-ajout { display: flex; gap: 8px; margin-top: 10px; }
+.objet-ajout input { flex: 1; min-width: 0; min-height: 40px; padding: 4px 8px; font: inherit; font-size: 16px; }
+.objet-ajout button { min-height: 40px; padding: 4px 12px; font: inherit; cursor: pointer; }
+.objet-ajout button:disabled { opacity: 0.4; cursor: default; }
+
+/* Folie en cours */
+.alerte-folie { display: flex; flex-direction: column; gap: 4px; margin: 12px 0; padding: 10px 14px; border: 2px solid #a00000; border-radius: 8px; background: rgba(160, 0, 0, 0.12); }
+
+/* Repérer la ligne visée : toute la compétence s'allume (souris et clavier). */
+button.competence-ligne { border-radius: 4px; transition: background-color 0.1s; }
+@media (hover: hover) {
+  button.competence-ligne:hover { filter: none; background-color: rgba(201, 162, 74, 0.28); box-shadow: inset 4px 0 0 var(--couleur-accent-or); }
+  button.competence-ligne:hover .competence-nom { font-weight: 700; }
+}
+button.competence-ligne:focus-visible { background-color: rgba(201, 162, 74, 0.28); }
+
+/* Jauges modifiables : − / saisie / + (cibles larges pour le doigt) */
+.stepper { display: flex; align-items: center; gap: 6px; }
+.btn-pas { width: 40px; height: 40px; flex: none; border: 1px solid var(--couleur-bordure-forte); border-radius: var(--rayon-petit); background: var(--couleur-fond-primaire); color: var(--couleur-accent-or); font-size: 1.3rem; font-weight: bold; line-height: 1; cursor: pointer; user-select: none; touch-action: manipulation; }
+.btn-pas:hover { border-color: var(--couleur-accent-or); }
+.btn-pas:active { background: var(--couleur-accent-sec); }
+.stepper-input { width: 3.2em; height: 40px; box-sizing: border-box; text-align: center; font: inherit; font-size: 16px; font-family: monospace; color: var(--couleur-texte-clair); background: var(--couleur-fond-primaire); border: 1px solid var(--couleur-bordure); border-radius: var(--rayon-petit); appearance: textfield; -moz-appearance: textfield; }
+.stepper-input::-webkit-outer-spin-button, .stepper-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.stepper-input.valeur-danger { color: #e05555; border-color: #a00000; }
+.stepper-max { font-family: monospace; color: var(--couleur-texte-doux); white-space: nowrap; }
+.jauge-entete-joueur { flex-wrap: wrap; gap: 6px; }
+
+/* Même repère pour les caractéristiques et la Chance. */
+button.carac-case, button.jauge-bloc { transition: background-color 0.1s, box-shadow 0.1s; }
+@media (hover: hover) {
+  button.carac-case.testable:hover, button.jauge-bloc.testable:hover { filter: none; background-color: rgba(201, 162, 74, 0.28); box-shadow: inset 0 0 0 2px var(--couleur-accent-or); }
+  button.carac-case.testable:hover .carac-label, button.jauge-bloc.testable:hover .jauge-label { color: var(--couleur-texte-clair); font-weight: 700; }
+}
+button.carac-case:focus-visible, button.jauge-bloc:focus-visible { background-color: rgba(201, 162, 74, 0.28); }

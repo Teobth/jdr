@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const { evaluerFolie } = require('./folie');
 
 /**
  * Jets de dés partagés (L'Appel de Cthulhu, 7e édition).
@@ -319,14 +320,23 @@ class DesStore {
         let texte = `${perso.nom} — Jet de SAN (${san}) : ${tirage.valeur} — ${reussi ? 'Réussite' : niveau === 'maladresse' ? 'Maladresse' : 'Échec'}`
             + ` · perte ${perte.total} SAN (${perte.expression}${niveau === 'maladresse' ? ', maximum' : ''})`;
         if (effet) texte += ` · SAN ${effet.avant} → ${effet.apres}`;
-        if (perte.total >= 5) texte += ' · 5 points ou plus d\'un coup : jet d\'Intelligence pour savoir si la folie s\'installe.';
-        if (effet && effet.apres === 0) texte += ' · SAN à 0 : folie définitive.';
+        let folie = '';
+        if (effet) {
+            const r = evaluerFolie(perso.fiche, { perte: Math.max(0, perte.total), avant: effet.avant, apres: effet.apres, reussi }, {
+                de,
+                jetInt: () => lancerD100(0).valeur,
+                jour: new Date().toLocaleDateString('fr-CA')
+            });
+            folie = r.texte;
+            if (folie) texte += ` · ${folie}`;
+            if (Object.keys(r.changements).length > 0) this.personnages.appliquerFolie?.(perso.nom, r.changements);
+        }
 
         this.journal.ajouter({
             type: 'jet', auteur: perso.nom, visibilite: 'tous', texte,
             jet: {
                 genre: 'san', label: 'Jet de SAN', cible: san, valeur: tirage.valeur, niveau,
-                perte: perte.total, expression: perte.expression, avant: effet?.avant ?? san, apres: effet?.apres ?? san
+                perte: perte.total, expression: perte.expression, avant: effet?.avant ?? san, apres: effet?.apres ?? san, folie
             }
         });
         return { ok: true };

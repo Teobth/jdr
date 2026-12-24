@@ -18,6 +18,8 @@ export interface JetJournal {
   perte?: number;
   avant?: number;
   apres?: number;
+  /** Conséquences sur la santé mentale (réaction, folie, crise). */
+  folie?: string;
 }
 
 export interface EntreeJournal {

@@ -454,6 +454,27 @@ function creerFicheJoueur(personnageNom: string, saisie: any): void {
   diffuser('UPDATE_PERSONNAGES', etat.personnages);
 }
 
+const ficheDe = (nom: string) => etat.personnages.find((p: any) => p.nom === nom)?.fiche;
+
+/** Équivalent de CartesStore.synchroniserPions : seuls les personnages-joueurs sont des pions « joueurs ». */
+function enPnj(pion: any): void {
+  const f = ficheDe(pion.nomPersonnage);
+  const pvMax = f?.pvMax || 10;
+  Object.assign(pion, { pnj: true, pv: f?.pv ?? pvMax, pvMax, dex: f?.caracteristiques?.DEX || 50, visible: true });
+}
+
+function synchroniserPions(): void {
+  const joueurs = new Set(nomsJoueurs());
+  for (const c of etat.cartes) {
+    for (const pion of c.pions) {
+      if (joueurs.has(pion.nomPersonnage) === !pion.pnj) continue;
+      if (!pion.pnj) enPnj(pion);
+      else for (const cle of ['pnj', 'pv', 'pvMax', 'dex', 'visible']) delete pion[cle];
+    }
+  }
+  diffuser('UPDATE_CARTES', etat.cartes);
+}
+
 const majPersonnages = () => diffuser('UPDATE_PERSONNAGES', etat.personnages);
 const majDocuments = () => diffuser('UPDATE_DOCUMENTS', etat.documents);
 const majScenario = () => diffuser('UPDATE_SCENARIO', etat.scenario);
@@ -532,6 +553,21 @@ const HANDLERS: Record<string, (d: any, ws: FauxWebSocket) => void> = {
     majPersonnages();
   },
 
+  JOUEUR_AJOUTER_OBJET_COMMAND: d => {
+    const f = ficheDe(d.nomPersonnage);
+    const objet = txt(d.objet, 200).trim();
+    if (!f || !objet) return;
+    f.equipement = [...(f.equipement || []), objet].slice(0, 100);
+    majPersonnages();
+  },
+  JOUEUR_RETIRER_OBJET_COMMAND: d => {
+    const f = ficheDe(d.nomPersonnage);
+    const i = f?.equipement?.[d.index] === d.objet ? d.index : f?.equipement?.indexOf(d.objet) ?? -1;
+    if (i < 0) return;
+    f.equipement.splice(i, 1);
+    majPersonnages();
+  },
+
   MJ_BASCULER_JOUABLE_COMMAND: d => {
     const p = etat.personnages.find((x: any) => x.nom === d.nom);
     if (!p) return;
@@ -540,6 +576,7 @@ const HANDLERS: Record<string, (d: any, ws: FauxWebSocket) => void> = {
     if (nouveau === deBase) delete p.jouable; else p.jouable = nouveau;
     majPersonnages();
     diffuser('UPDATE_NOMS_JOUEURS', nomsJoueurs());
+    synchroniserPions();
   },
 
   // --- Documents ---
@@ -632,7 +669,9 @@ const HANDLERS: Record<string, (d: any, ws: FauxWebSocket) => void> = {
     const c = carte(d.carteId);
     const q = d.q ?? 0, r = d.r ?? 0;
     if (!c || c.pions.some((p: any) => p.nomPersonnage === d.nomPersonnage) || c.pions.some((p: any) => p.q === q && p.r === r)) return;
-    c.pions.push({ nomPersonnage: d.nomPersonnage, q, r });
+    const pion = { nomPersonnage: d.nomPersonnage, q, r };
+    if (!nomsJoueurs().includes(d.nomPersonnage)) enPnj(pion);
+    c.pions.push(pion);
     majCartes();
   },
   MJ_RETIRER_PION_COMMAND: d => { const c = carte(d.carteId); if (!c) return; c.pions = c.pions.filter((p: any) => p.nomPersonnage !== d.nomPersonnage); majCartes(); },
