@@ -1,7 +1,6 @@
 import { isPlatformBrowser } from '@angular/common';
 import { inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
-import { webSocket, WebSocketSubject } from 'rxjs/webSocket';
-import { WS_BASE_URL } from '../constante';
+import { Connexion, connexionPartagee } from './socketPartage';
 
 /** Clé du carnet général du joueur. Les notes d'une carte du board : « personnage:Nom », « document:id ». */
 export const CLE_CARNET = 'carnet:general';
@@ -18,13 +17,13 @@ export function cleDocument(id: string | number): string {
 @Injectable({ providedIn: 'root' })
 export class NotesPriveesService {
   private platformId = inject(PLATFORM_ID);
-  private socket$: WebSocketSubject<any> | null = null;
+  private socket$: Connexion | null = null;
 
   readonly notes = signal<Record<string, string>>({});
 
   constructor() {
     if (isPlatformBrowser(this.platformId)) {
-      this.socket$ = webSocket(WS_BASE_URL);
+      this.socket$ = connexionPartagee();
       this.socket$.subscribe({
         next: (msg) => {
           if (msg.type === 'INITIAL_STATE') {

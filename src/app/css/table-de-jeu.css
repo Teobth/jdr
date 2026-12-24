@@ -98,3 +98,8 @@ button { font: inherit; }
   .table-panneau { right: 0.5rem; left: 0.5rem; width: auto; bottom: calc(5rem + var(--hauteur-nav-bas, 0px)); }
   .table-bouton { right: 0.7rem; bottom: calc(0.7rem + var(--hauteur-nav-bas, 0px)); }
 }
+
+/* Rattraper un jet raté (Chance, redoublement) */
+.rattrapage { display: flex; flex-wrap: wrap; gap: 6px; flex-basis: 100%; margin-top: 4px; }
+.rattrapage button { min-height: 36px; padding: 4px 10px; font: inherit; border: 1px solid var(--couleur-accent-or); border-radius: 6px; background: var(--couleur-fond-profond); color: var(--couleur-texte-clair); cursor: pointer; }
+.rattrapage-flottant { position: fixed; right: 84px; bottom: calc(24px + var(--hauteur-nav-bas, 0px)); z-index: 1001; justify-content: flex-end; }

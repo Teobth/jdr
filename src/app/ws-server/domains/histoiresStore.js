@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { loadData, saveData } = require('../core/persistence');
+const etatDepart = require('../core/etatDepart');
 
 /**
  * Gestion des histoires depuis l'écran admin : créer, dupliquer, renommer, supprimer.
@@ -65,7 +66,41 @@ class HistoiresStore {
         return path.join(this.config.BASE_DONNEES, this.config.DOSSIERS_HISTOIRE[id]);
     }
 
+    /** Un état de départ orphelin (dossier effacé à la main) ne doit pas passer à une histoire de même nom. */
+    _ecarterDepart(nom) {
+        const depart = etatDepart.dossierDepart(this.config.BASE_DONNEES, nom);
+        if (!fs.existsSync(depart)) return;
+        fs.mkdirSync(this.config.DOSSIER_CORBEILLE, { recursive: true });
+        fs.renameSync(depart, path.join(this.config.DOSSIER_CORBEILLE, `depart-${nom}-${Date.now()}`));
+    }
+
     // ───────────── Commandes ─────────────
+
+    /** Enregistre l'état actuel de l'histoire comme état de départ. */
+    figerDepart(id) {
+        id = Number(id);
+        const nom = this.config.DOSSIERS_HISTOIRE[id];
+        if (!nom || !fs.existsSync(this._dossier(id))) return { ok: false, message: 'Histoire inconnue ou dossier introuvable.' };
+        try {
+            etatDepart.figer(this.config.BASE_DONNEES, nom);
+        } catch (e) {
+            return { ok: false, message: `Enregistrement impossible : ${e.message}` };
+        }
+        return { ok: true, message: `État de départ de « ${nom} » enregistré.` };
+    }
+
+    /** Revient à l'état de départ. Pour l'histoire en cours, le serveur recharge les données ensuite. */
+    revenirDepart(id) {
+        id = Number(id);
+        const nom = this.config.DOSSIERS_HISTOIRE[id];
+        if (!nom || !fs.existsSync(this._dossier(id))) return { ok: false, message: 'Histoire inconnue ou dossier introuvable.' };
+        try {
+            etatDepart.revenir(this.config.BASE_DONNEES, nom);
+        } catch (e) {
+            return { ok: false, message: `Retour impossible : ${e.message}` };
+        }
+        return { ok: true, message: `« ${nom} » est revenue à son état de départ. L'état précédent est dans _sauvegardes.` };
+    }
 
     /** Crée une histoire vierge (avec un lieu de départ). Le code MJ est repris de l'histoire en cours. */
     creer(nom) {
@@ -77,6 +112,7 @@ class HistoiresStore {
         const dossier = path.join(this.config.BASE_DONNEES, v.nom);
         let complement = '';
         try {
+            this._ecarterDepart(v.nom);
             fs.mkdirSync(dossier);
             fs.mkdirSync(path.join(dossier, 'sons'));
             for (const [fichier, contenu] of Object.entries(FICHIERS_VIERGES)) saveData(path.join(dossier, fichier), contenu);
@@ -137,6 +173,7 @@ class HistoiresStore {
             saveData(path.join(dest, 'journal.json'), []);
             saveData(path.join(dest, 'notesPrivees.json'), {});
             if (remiseAZero) this._remettreAZero(dest);
+            this._ecarterDepart(v.nom);
         } catch (e) {
             try { fs.rmSync(dest, { recursive: true, force: true }); } catch { /* copie partielle : tant pis */ }
             return { ok: false, message: `Duplication impossible : ${e.message}` };
@@ -192,6 +229,13 @@ class HistoiresStore {
         if (v.nom === ancien) return { ok: true, message: 'Nom inchangé.' };
         try {
             if (fs.existsSync(this._dossier(id))) fs.renameSync(this._dossier(id), path.join(this.config.BASE_DONNEES, v.nom));
+            // L'état de départ suit l'histoire sous son nouveau nom.
+            const depart = etatDepart.dossierDepart(this.config.BASE_DONNEES, ancien);
+            if (fs.existsSync(depart)) {
+                const cible = etatDepart.dossierDepart(this.config.BASE_DONNEES, v.nom);
+                if (ancien.toLowerCase() !== v.nom.toLowerCase()) this._ecarterDepart(v.nom);
+                fs.renameSync(depart, cible);
+            }
         } catch (e) {
             return { ok: false, message: `Renommage impossible : ${e.message}` };
         }
@@ -210,7 +254,10 @@ class HistoiresStore {
         try {
             if (fs.existsSync(this._dossier(id))) {
                 fs.mkdirSync(this.config.DOSSIER_CORBEILLE, { recursive: true });
-                fs.renameSync(this._dossier(id), path.join(this.config.DOSSIER_CORBEILLE, `${nom}-${Date.now()}`));
+                const range = path.join(this.config.DOSSIER_CORBEILLE, `${nom}-${Date.now()}`);
+                fs.renameSync(this._dossier(id), range);
+                const depart = etatDepart.dossierDepart(this.config.BASE_DONNEES, nom);
+                if (fs.existsSync(depart)) fs.renameSync(depart, path.join(range, '_etat_depart'));
             }
         } catch (e) {
             return { ok: false, message: `Suppression impossible : ${e.message}` };

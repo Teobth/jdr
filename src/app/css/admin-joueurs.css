@@ -373,3 +373,10 @@
         grid-template-columns: repeat(5, 1fr);
     }
 }
+
+/* Jet de groupe et expérience */
+.outils-table { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.outils-table form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.outils-table input:not([type='checkbox']), .outils-table button { font: inherit; padding: 6px 10px; border-radius: var(--rayon-petit); border: 1px solid var(--couleur-bordure-forte); background: var(--couleur-fond-primaire); color: var(--couleur-texte-clair); }
+.outils-table button { cursor: pointer; }
+.outils-table button:disabled { opacity: 0.4; cursor: default; }

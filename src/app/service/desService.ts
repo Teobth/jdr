@@ -1,7 +1,6 @@
 import { isPlatformBrowser } from '@angular/common';
 import { computed, inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
-import { webSocket, WebSocketSubject } from 'rxjs/webSocket';
-import { WS_BASE_URL } from '../constante';
+import { Connexion, connexionPartagee } from './socketPartage';
 
 export interface JetJournal {
   genre: 'd100' | 'expression' | 'san';
@@ -20,6 +19,10 @@ export interface JetJournal {
   apres?: number;
   /** Conséquences sur la santé mentale (réaction, folie, crise). */
   folie?: string;
+  /** Personnage testé, jet redoublé, et jet d'origine (rachat ou redoublement). */
+  perso?: string | null;
+  pousse?: boolean;
+  origine?: number | string;
 }
 
 export interface EntreeJournal {
@@ -53,7 +56,7 @@ export interface DemandeJet {
 @Injectable({ providedIn: 'root' })
 export class DesService {
   private platformId = inject(PLATFORM_ID);
-  private socket$: WebSocketSubject<any> | null = null;
+  private socket$: Connexion | null = null;
 
   readonly entrees = signal<EntreeJournal[]>([]);
   /** Dernier jet reçu, pour l'affichage en toast. */
@@ -70,7 +73,7 @@ export class DesService {
 
   constructor() {
     if (isPlatformBrowser(this.platformId)) {
-      this.socket$ = webSocket(WS_BASE_URL);
+      this.socket$ = connexionPartagee();
       this.socket$.subscribe({
         next: (msg) => this.traiter(msg),
         error: (err) => console.error('WS Dés/Journal:', err)
@@ -95,6 +98,7 @@ export class DesService {
         this.entrees.update(l => l.filter(e => e.id !== msg.payload?.id));
         break;
       case 'NOTIFICATION':
+        if (msg.payload?.origine === 'histoire') break; // affichée par la gestion des histoires
         this.notification.set(msg.payload ?? null);
         clearTimeout(this.timerNotif);
         this.timerNotif = setTimeout(() => this.notification.set(null), 6000);
@@ -133,6 +137,22 @@ export class DesService {
 
   lancerSan(perteReussite: string, perteEchec: string, nomPersonnage?: string): void {
     this.envoyer({ type: 'LANCER_SAN_COMMAND', perteReussite, perteEchec, nomPersonnage });
+  }
+
+  depenserChance(entreeId: number | string): void {
+    this.envoyer({ type: 'JOUEUR_DEPENSER_CHANCE_COMMAND', entreeId });
+  }
+
+  redoubler(entreeId: number | string): void {
+    this.envoyer({ type: 'JOUEUR_REDOUBLER_COMMAND', entreeId });
+  }
+
+  mjJetGroupe(jet: string, secret: boolean): void {
+    this.envoyer({ type: 'MJ_JET_GROUPE_COMMAND', jet, secret });
+  }
+
+  mjExperience(): void {
+    this.envoyer({ type: 'MJ_EXPERIENCE_COMMAND' });
   }
 
   mjAjouterNote(texte: string, visibilite: 'tous' | 'mj'): void {

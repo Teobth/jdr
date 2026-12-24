@@ -208,7 +208,7 @@
                                     @for (c of colonne; track c.nom) {
                                         <li>
                                             <button type="button" class="competence-ligne testable" (click)="tester(c.nom)" [attr.aria-label]="'Tester ' + c.nom + ' (' + c.valeur + ' %)'">
-                                                <span class="competence-nom">{{ c.nom }}</span>
+                                                <span class="competence-nom">{{ c.nom }}@if (c.cochee) { <span class="competence-cochee" title="Réussie : jet d'expérience en fin de séance">✓</span> }</span>
                                                 <span class="competence-valeur">{{ c.valeur }} %</span>
                                             </button>
                                         </li>

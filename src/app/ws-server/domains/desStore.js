@@ -193,6 +193,11 @@ function resoudreCible(personnage, nom) {
     return null;
 }
 
+/** La Chance et la Santé mentale ne se rachètent pas et ne se redoublent pas. */
+const SANS_SECONDE_TENTATIVE = new Set(['chance', 'sante mentale']);
+/** Les jets de combat ne se redoublent pas (7e édition). */
+const estJetDeCombat = (label) => /^(esquive|combat|corps a corps|bagarre|armes? a feu)/.test(normaliser(label));
+
 class DesStore {
     /**
      * @param {{getParNom: (nom: string) => object|undefined, appliquerPerteSan: (nom: string, perte: number) => {avant: number, apres: number}|null}} personnages
@@ -257,6 +262,7 @@ class DesStore {
 
         // --- d100 contre une valeur (ou sans valeur) ---
         let cible = null;
+        let persoVise = null;
         let label = String(data.label ?? '').trim().slice(0, 60);
         const bonus = entier(data.bonus, -2, 2, 0);
 
@@ -270,6 +276,7 @@ class DesStore {
             if (!r) return { ok: false, message: `« ${String(data.jet).slice(0, 40)} » est introuvable sur la fiche de ${nomPerso}.` };
             cible = r.valeur;
             label = r.label;
+            persoVise = nomPerso;
         } else if (mj && data.valeur !== undefined && data.valeur !== null && data.valeur !== '') {
             cible = entier(data.valeur, 1, 100, null);
             if (cible === null) return { ok: false, message: 'Valeur à battre invalide.' };
@@ -280,15 +287,95 @@ class DesStore {
         const bonusTexte = bonus > 0 ? ` (${bonus} dé${bonus > 1 ? 's' : ''} bonus)` : bonus < 0 ? ` (${-bonus} dé${-bonus > 1 ? 's' : ''} malus)` : '';
         const sujet = label ? `${label}${cible !== null ? ` (${cible})` : ''}` : 'd100';
 
+        const pour = mj && persoVise ? ` pour ${persoVise}` : '';
         this.journal.ajouter({
             type: 'jet', auteur, visibilite,
-            texte: `${auteur} — ${sujet} : ${tirage.valeur}${bonusTexte}${niveau ? ' — ' + LIBELLES_NIVEAU[niveau] : ''}`,
+            texte: `${auteur}${pour} — ${sujet} : ${tirage.valeur}${bonusTexte}${niveau ? ' — ' + LIBELLES_NIVEAU[niveau] : ''}`,
             jet: {
                 genre: 'd100', label, cible, valeur: tirage.valeur, niveau, bonus,
-                dizaines: tirage.dizaines, unites: tirage.unites
+                dizaines: tirage.dizaines, unites: tirage.unites, perso: persoVise
             }
         });
+        // Progression : une compétence réussie (sans dé bonus, pas en secret) est cochée.
+        if (persoVise && niveau && estReussite(niveau) && bonus <= 0 && visibilite === 'tous') {
+            this.personnages.cocherCompetence?.(persoVise, label);
+        }
         return { ok: true };
+    }
+
+    /**
+     * Le jet raté qu'un joueur veut rattraper : le SIEN, son dernier d100, ni maladresse,
+     * ni Chance/SAN, ni déjà rattrapé ou redoublé.
+     * @returns {{entree: object, perso: object}|{erreur: string}}
+     */
+    _jetRattrapable(session, entreeId) {
+        if (!session || session.role !== 'joueur') return { erreur: 'Réservé au joueur.' };
+        const siens = this.journal.getAll().filter(e => e.jet?.genre === 'd100' && e.jet.perso === session.nomPersonnage && e.visibilite === 'tous');
+        const entree = siens[siens.length - 1];
+        const perso = this.personnages.getParNom(session.nomPersonnage);
+        if (!perso || !entree || entree.id !== entreeId) return { erreur: 'Seul ton dernier jet peut être rattrapé.' };
+        const j = entree.jet;
+        if (j.niveau !== 'echec' || j.pousse || j.origine !== undefined || SANS_SECONDE_TENTATIVE.has(normaliser(j.label))) {
+            return { erreur: 'Ce jet ne peut pas être rattrapé.' };
+        }
+        return { entree, perso };
+    }
+
+    /** Dépense autant de points de Chance qu'il en manque : l'échec devient une réussite. */
+    depenserChance(session, entreeId) {
+        const r = this._jetRattrapable(session, entreeId);
+        if (r.erreur) return { ok: false, message: r.erreur };
+        const { entree, perso } = r;
+        const cout = entree.jet.valeur - entree.jet.cible;
+        const reste = this.personnages.depenserChance(perso.nom, cout);
+        if (reste === null) return { ok: false, message: `Pas assez de Chance : il en faut ${cout}.` };
+        this.journal.ajouter({
+            type: 'jet', auteur: perso.nom, visibilite: 'tous',
+            texte: `${perso.nom} dépense ${cout} point${cout > 1 ? 's' : ''} de Chance (reste ${reste}) — ${entree.jet.label} (${entree.jet.cible}) : Réussite`,
+            jet: { ...entree.jet, valeur: entree.jet.cible, niveau: 'normal', origine: entree.id }
+        });
+        return { ok: true };
+    }
+
+    /** Redouble un jet raté : une seconde chance, avec de lourdes conséquences si elle échoue. */
+    redoubler(session, entreeId) {
+        const r = this._jetRattrapable(session, entreeId);
+        if (r.erreur) return { ok: false, message: r.erreur };
+        const { entree, perso } = r;
+        const { label, cible, bonus = 0 } = entree.jet;
+        if (estJetDeCombat(label)) return { ok: false, message: 'Un jet de combat ne se redouble pas.' };
+        const tirage = lancerD100(bonus);
+        const niveau = niveauDe(tirage.valeur, cible);
+        const reussi = estReussite(niveau);
+        this.journal.ajouter({
+            type: 'jet', auteur: perso.nom, visibilite: 'tous',
+            texte: `${perso.nom} redouble — ${label} (${cible}) : ${tirage.valeur} — ${LIBELLES_NIVEAU[niveau]}`
+                + (reussi ? '' : ' · le Gardien impose une conséquence grave'),
+            jet: { genre: 'd100', label, cible, valeur: tirage.valeur, niveau, bonus, dizaines: tirage.dizaines, unites: tirage.unites, perso: perso.nom, pousse: true, origine: entree.id }
+        });
+        if (reussi && bonus <= 0) this.personnages.cocherCompetence?.(perso.nom, label);
+        return { ok: true };
+    }
+
+    /**
+     * Fin de séance : pour chaque compétence cochée, 1D100. Au-dessus de la valeur (ou plus de 95),
+     * la compétence gagne 1D10. Les coches sont ensuite effacées.
+     */
+    experience(noms) {
+        let jets = 0;
+        for (const nom of noms) {
+            const bilan = this.personnages.faireExperience?.(nom, { d100: () => de(100), d10: () => de(10) });
+            if (!bilan || bilan.length === 0) continue;
+            jets += bilan.length;
+            const gains = bilan.filter(b => b.gain > 0).map(b => `${b.nom} +${b.gain} (${b.valeur} %)`);
+            const rates = bilan.filter(b => b.gain === 0).map(b => b.nom);
+            this.journal.ajouter({
+                type: 'stats', auteur: 'MJ', visibilite: 'tous',
+                texte: `Expérience de ${nom} — ${gains.length ? gains.join(', ') : 'aucun progrès'}${rates.length ? ` · sans progrès : ${rates.join(', ')}` : ''}`
+            });
+        }
+        return jets > 0 ? { ok: true, message: 'Jets d\'expérience faits : voir le journal.' }
+            : { ok: false, message: 'Aucune compétence cochée.' };
     }
 
     /**

@@ -1,7 +1,6 @@
 import { isPlatformBrowser } from '@angular/common';
 import { Injectable, PLATFORM_ID, inject } from '@angular/core';
-import { webSocket, WebSocketSubject } from 'rxjs/webSocket';
-import { WS_BASE_URL } from '../constante';
+import { Connexion, connexionPartagee } from './socketPartage';
 
 /** Ce que le joueur saisit lors de la création de son personnage (le serveur recalcule les valeurs dérivées). */
 export interface SaisieFicheJoueur {
@@ -20,11 +19,11 @@ export interface SaisieFicheJoueur {
 @Injectable({ providedIn: 'root' })
 export class CreationFicheService {
   private platformId = inject(PLATFORM_ID);
-  private socket$: WebSocketSubject<any> | null = null;
+  private socket$: Connexion | null = null;
 
   constructor() {
     if (isPlatformBrowser(this.platformId)) {
-      this.socket$ = webSocket(WS_BASE_URL);
+      this.socket$ = connexionPartagee();
       // Abonnement nécessaire pour ouvrir la connexion ; les réponses (UPDATE_PERSONNAGES)
       // sont traitées par PersonnageService.
       this.socket$.subscribe({

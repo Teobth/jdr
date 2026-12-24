@@ -632,6 +632,7 @@ const HANDLERS: Record<string, (d: any, ws: FauxWebSocket) => void> = {
   },
 
   // --- Authentification (réponse uniquement à l'émetteur) ---
+  DEMANDER_ETAT_COMMAND: (_d, ws) => { ws.recevoir({ type: 'ETAT_ACTUEL', payload: etatInitial() }); },
   LOGIN_COMMAND: (d, ws) => {
     const entree = etat.joueurs.find((j: any) => String(j.pin) === String(d.pin));
     if (!entree) { ws.recevoir({ type: 'LOGIN_FAILED', payload: { message: 'PIN invalide' } }); return; }

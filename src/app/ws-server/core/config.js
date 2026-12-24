@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { loadData, saveData } = require('./persistence');
+const { dateDepart } = require('./etatDepart');
 
 // --- RÉGLAGES DU SERVEUR ---
 // Surchargeables par variables d'environnement, pour ne plus dépendre d'un chemin « en dur » :
@@ -127,7 +128,8 @@ function listerHistoires() {
         .map(([id, nom]) => ({
             id: Number(id),
             nom,
-            existe: fs.existsSync(path.join(BASE_DONNEES, nom))
+            existe: fs.existsSync(path.join(BASE_DONNEES, nom)),
+            depart: dateDepart(BASE_DONNEES, nom)
         }))
         .sort((a, b) => a.id - b.id);
 }

@@ -1,7 +1,6 @@
 import { isPlatformBrowser } from '@angular/common';
 import { computed, inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
-import { webSocket, WebSocketSubject } from 'rxjs/webSocket';
-import { WS_BASE_URL } from '../constante';
+import { Connexion, connexionPartagee } from './socketPartage';
 
 export interface DescriptionItem {
   balise: string;
@@ -31,7 +30,7 @@ export interface DonneesServeur {
 @Injectable({ providedIn: 'root' })
 export class LieuService {
   private platformId = inject(PLATFORM_ID);
-  private socket$: WebSocketSubject<any> | null = null;
+  private socket$: Connexion | null = null;
 
   // Signal pour la liste complète des données
   readonly donneesServeur = signal<DonneesServeur>({ affiches: [] });
@@ -44,7 +43,7 @@ export class LieuService {
 
   constructor() {
     if (isPlatformBrowser(this.platformId)) {
-      this.socket$ = webSocket(WS_BASE_URL);
+      this.socket$ = connexionPartagee();
       this.socket$.subscribe({
         next: (message) => {
           if (!message) return;

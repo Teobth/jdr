@@ -195,3 +195,5 @@ button.carac-case, button.jauge-bloc { transition: background-color 0.1s, box-sh
   button.carac-case.testable:hover .carac-label, button.jauge-bloc.testable:hover .jauge-label { color: var(--couleur-texte-clair); font-weight: 700; }
 }
 button.carac-case:focus-visible, button.jauge-bloc:focus-visible { background-color: rgba(201, 162, 74, 0.28); }
+
+.competence-cochee { margin-left: 6px; color: var(--couleur-accent-or); font-weight: 700; }

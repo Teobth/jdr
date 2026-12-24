@@ -1,8 +1,7 @@
 import { isPlatformBrowser } from '@angular/common';
 import { computed, inject, Inject, Injectable, PLATFORM_ID } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
-import { webSocket, WebSocketSubject } from 'rxjs/webSocket';
-import { WS_BASE_URL } from '../constante';
+import { Connexion, connexionPartagee } from './socketPartage';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ImageBuilderService } from './imageBuilderService';
 
@@ -35,7 +34,7 @@ export class DocumentService {
   private imageBuilder = inject(ImageBuilderService)
 
   private documentsDataSource: Doc[] = [];
-  private socket$: WebSocketSubject<any> | null = null
+  private socket$: Connexion | null = null
   private documentsSubject = new BehaviorSubject<Doc[]>([]);
 
   documents$ = this.documentsSubject.asObservable();
@@ -51,7 +50,7 @@ export class DocumentService {
 
   constructor(@Inject(PLATFORM_ID) private platformId: Object) {
     if (isPlatformBrowser(this.platformId)) {
-      this.socket$ = webSocket(WS_BASE_URL);
+      this.socket$ = connexionPartagee();
       this.socket$.subscribe({
         next: (message) => {
           let newDocumentsData: Doc[] | undefined;

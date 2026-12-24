@@ -2,9 +2,8 @@
 import { isPlatformBrowser } from '@angular/common';
 import { computed, inject, Injectable, PLATFORM_ID } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
-import { webSocket, WebSocketSubject } from 'rxjs/webSocket';
+import { Connexion, connexionPartagee } from './socketPartage';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { WS_BASE_URL } from '../constante';
 
 export interface Son {
   id: number;
@@ -17,7 +16,7 @@ export interface Son {
 @Injectable({ providedIn: 'root' })
 export class SonsService {
   private platformId = inject(PLATFORM_ID);
-  private socket$: WebSocketSubject<any> | null = null;
+  private socket$: Connexion | null = null;
 
   private sonsSubject     = new BehaviorSubject<Son[]>([]);
   private sonActifSubject = new BehaviorSubject<number | null>(null);
@@ -48,7 +47,7 @@ export class SonsService {
 
   constructor() {
     if (isPlatformBrowser(this.platformId)) {
-      this.socket$ = webSocket(WS_BASE_URL);
+      this.socket$ = connexionPartagee();
       this.socket$.subscribe({
         next: (msg) => {
           if (msg.type === 'INITIAL_STATE') {

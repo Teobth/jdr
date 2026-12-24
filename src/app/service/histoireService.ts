@@ -1,13 +1,14 @@
 import { isPlatformBrowser } from '@angular/common';
 import { computed, inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
-import { webSocket, WebSocketSubject } from 'rxjs/webSocket';
-import { WS_BASE_URL } from '../constante';
+import { Connexion, connexionPartagee } from './socketPartage';
 
 export interface HistoireDisponible {
   id: number;
   nom: string;
   /** Le dossier de l'histoire existe bien sur le disque du serveur. */
   existe: boolean;
+  /** Date de l'état de départ enregistré (ISO), ou null. */
+  depart?: string | null;
 }
 
 interface InfosHistoire {
@@ -25,7 +26,7 @@ export interface OptionsDuplication {
 @Injectable({ providedIn: 'root' })
 export class HistoireService {
   private platformId = inject(PLATFORM_ID);
-  private socket$: WebSocketSubject<any> | null = null;
+  private socket$: Connexion | null = null;
 
   private readonly infos = signal<InfosHistoire | null>(null);
 
@@ -41,7 +42,7 @@ export class HistoireService {
 
   constructor() {
     if (isPlatformBrowser(this.platformId)) {
-      this.socket$ = webSocket(WS_BASE_URL);
+      this.socket$ = connexionPartagee();
       this.socket$.subscribe({
         next: (msg) => {
           if (msg.type === 'INITIAL_STATE' && msg.payload?.histoire) this.infos.set(msg.payload.histoire);
@@ -50,7 +51,7 @@ export class HistoireService {
             this.changementEnCours.set(false);
           }
           if (msg.type === 'UPDATE_HISTOIRES' && msg.payload) this.infos.set(msg.payload);
-          if (msg.type === 'NOTIFICATION' && msg.payload) this.retour.set(msg.payload);
+          if (msg.type === 'NOTIFICATION' && msg.payload?.origine === 'histoire') this.retour.set(msg.payload);
         },
         error: (err) => console.error('WS Histoire:', err)
       });
@@ -79,6 +80,16 @@ export class HistoireService {
   renommer(histoireId: number, nom: string): void {
     this.retour.set(null);
     this.socket$?.next({ type: 'MJ_RENOMMER_HISTOIRE_COMMAND', histoireId, nom });
+  }
+
+  figerDepart(histoireId: number): void {
+    this.retour.set(null);
+    this.socket$?.next({ type: 'MJ_FIGER_DEPART_COMMAND', histoireId });
+  }
+
+  revenirDepart(histoireId: number): void {
+    this.retour.set(null);
+    this.socket$?.next({ type: 'MJ_REVENIR_DEPART_COMMAND', histoireId });
   }
 
   supprimer(histoireId: number): void {

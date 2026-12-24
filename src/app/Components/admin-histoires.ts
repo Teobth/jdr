@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { HistoireService } from '../service/histoireService';
+import { DatePipe } from '@angular/common';
+import { HistoireDisponible, HistoireService } from '../service/histoireService';
 
 /** Gestion des histoires : créer, dupliquer, renommer, supprimer (la suppression passe par une corbeille côté serveur). */
 @Component({
   standalone: true,
   selector: 'app-admin-histoires',
-  imports: [FormsModule],
+  imports: [FormsModule, DatePipe],
   templateUrl: '../html/admin-histoires.html',
   styleUrls: ['../css/admin-histoires.css'],
   changeDetection: ChangeDetectionStrategy.Eager
@@ -49,6 +50,17 @@ export class AdminHistoiresComponent {
     if (a.genre === 'renommer') this.service.renommer(a.id, nom);
     else this.service.dupliquer(a.id, nom, { copierMedias: this.copierMedias, remiseAZero: this.remiseAZero });
     this.action.set(null);
+  }
+
+  protected figerDepart(h: HistoireDisponible): void {
+    if (h.depart && !confirm(`Remplacer l'état de départ de « ${h.nom} » par son état actuel ?\n\nL'ancien état de départ sera perdu.`)) return;
+    this.service.figerDepart(h.id);
+  }
+
+  protected revenirDepart(h: HistoireDisponible): void {
+    if (confirm(`Remettre « ${h.nom} » à son état de départ ?\n\nTout ce qui s'est passé depuis est annulé et les joueurs sont déconnectés. L'état actuel est gardé dans _sauvegardes.`)) {
+      this.service.revenirDepart(h.id);
+    }
   }
 
   protected supprimer(id: number, nom: string): void {

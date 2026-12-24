@@ -385,6 +385,10 @@ class PersonnagesStore {
         if (pvFinal !== f.pv) changements.pv = [f.pv, pvFinal];
         if (pmFinal !== f.pm) changements.pm = [f.pm, pmFinal];
         if (sanFinal !== f.santeMentale) changements.san = [f.santeMentale, sanFinal];
+        if (changements.pv) {
+            const blessure = this._suivreBlessure(personnageNom, f, pvFinal);
+            if (blessure) changements.blessure = blessure;
+        }
 
         f.pv = pvFinal;
         f.pm = pmFinal;
@@ -426,6 +430,61 @@ class PersonnagesStore {
         if (!fiche) return;
         Object.assign(fiche, changements);
         saveAndBroadcast(this.wss, FILES.PERSONNAGES, 'UPDATE_PERSONNAGES', this.data);
+    }
+
+    /**
+     * Blessure grave : la moitié des PV max ou plus perdue d'un seul coup. Les clics rapprochés
+     * (« − − − ») comptent comme un seul coup, et se corriger dans la foulée annule l'alerte.
+     * @returns {string|null} ce qu'il faut annoncer à la table
+     */
+    _suivreBlessure(nom, f, pv, maintenant = Date.now()) {
+        this.coups ??= new Map();
+        let coup = this.coups.get(nom);
+        if (!coup || maintenant - coup.t > 5000) coup = { depart: f.pv, grave: !!f.blessureGrave };
+        coup.t = maintenant;
+        this.coups.set(nom, coup);
+
+        const seuil = Math.ceil((f.pvMax || 0) / 2);
+        if (seuil <= 0) return null;
+        const avant = !!f.blessureGrave;
+        if (coup.depart - pv >= seuil) f.blessureGrave = true;
+        else if (pv > coup.depart && pv >= seuil) f.blessureGrave = false;   // soigné
+        else f.blessureGrave = coup.grave;
+
+        if (pv === 0 && f.pv > 0) return f.blessureGrave ? 'à 0 PV avec une blessure grave : MOURANT' : 'à 0 PV : inconscient';
+        if (f.blessureGrave && !avant) return 'BLESSURE GRAVE : jet de CON pour rester conscient';
+        return null;
+    }
+
+    /** Coche une compétence réussie pour le jet d'expérience (jamais Mythe de Cthulhu ni Crédit). */
+    cocherCompetence(nom, competence) {
+        const c = this.getParNom(nom)?.fiche?.competences?.find(x => x.nom === competence);
+        if (!c || c.cochee || /^(mythe de cthulhu|cr[ée]dit)$/i.test(c.nom)) return;
+        c.cochee = true;
+        saveAndBroadcast(this.wss, FILES.PERSONNAGES, 'UPDATE_PERSONNAGES', this.data);
+    }
+
+    /** Retire des points de Chance. Renvoie ce qui reste, ou null s'il n'y en a pas assez. */
+    depenserChance(nom, cout) {
+        const f = this.getParNom(nom)?.fiche;
+        if (!f || !Number.isFinite(f.chance) || cout <= 0 || f.chance < cout) return null;
+        f.chance -= cout;
+        saveAndBroadcast(this.wss, FILES.PERSONNAGES, 'UPDATE_PERSONNAGES', this.data);
+        return f.chance;
+    }
+
+    /** Jets d'expérience sur les compétences cochées. Renvoie [{nom, gain, valeur}]. */
+    faireExperience(nom, { d100, d10 }) {
+        const cochees = (this.getParNom(nom)?.fiche?.competences || []).filter(c => c.cochee);
+        const bilan = cochees.map(c => {
+            const jet = d100();
+            const gain = jet > c.valeur || jet > 95 ? Math.min(d10(), Math.max(0, 99 - c.valeur)) : 0;
+            c.valeur += gain;
+            delete c.cochee;
+            return { nom: c.nom, gain, valeur: c.valeur };
+        });
+        if (bilan.length) saveAndBroadcast(this.wss, FILES.PERSONNAGES, 'UPDATE_PERSONNAGES', this.data);
+        return bilan;
     }
 
     /**

@@ -22,3 +22,5 @@ input[type='text'] { padding: 6px 8px; font: inherit; border-radius: 4px; border
 .retour { padding: 8px 12px; border-radius: 6px; background: rgba(46,93,52,0.5); margin: 0 0 12px; }
 .retour-erreur { background: rgba(127,29,29,0.6); }
 .aide { font-size: 0.85em; opacity: 0.7; }
+.depart { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; font-size: 0.85em; }
+.depart-info { flex: 1 1 12rem; opacity: 0.7; }

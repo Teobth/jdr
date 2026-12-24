@@ -1,4 +1,4 @@
-import { Component, computed, ElementRef, inject, signal, ViewChild } from '@angular/core';
+import { Component, computed, ElementRef, HostListener, inject, signal, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DragDropModule, CdkDragEnd } from '@angular/cdk/drag-drop';
 import { PersonnageService, Personnage } from '../service/personnageService';
@@ -41,6 +41,8 @@ export class CarteBoardComponent {
   protected readonly CLE_CARNET = CLE_CARNET;
 
   @ViewChild('boardZone') boardZoneRef!: ElementRef<HTMLDivElement>;
+
+  @ViewChild('panneau') panneauRef?: ElementRef<HTMLDivElement>;
 
   private largeurBoard = signal(900);
 
@@ -143,6 +145,34 @@ export class CarteBoardComponent {
     return this.toutesLesCartes().find(c => this.cle(c.type, c.id) === cle) ?? null;
   });
 
+  // --- Détail affiché dans le panneau ---
+
+  readonly detailPersonnage = computed<Personnage | null>(() => {
+    const carte = this.carteSelectionnee();
+    if (carte?.type !== 'personnage') return null;
+    return this.personnageService.personnagesSignal().find(p => p.nom === carte.id) ?? null;
+  });
+
+  /** Uniquement ce que le MJ a débloqué. */
+  readonly secretsReveles = computed(() => this.detailPersonnage()?.secrets.filter(s => s.debloque) ?? []);
+
+  readonly detailDocument = computed<Doc | null>(() => {
+    const carte = this.carteSelectionnee();
+    if (carte?.type !== 'document') return null;
+    return this.documentService.documentsSignal().find(d => d.id === carte.id) ?? null;
+  });
+
+  readonly imageAgrandie = signal<{ url: string; titre: string } | null>(null);
+
+  agrandir(carte: CarteBoardJoueur): void {
+    this.imageAgrandie.set({ url: carte.imageUrl, titre: carte.titre });
+  }
+
+  @HostListener('document:keydown.escape')
+  fermerImage(): void {
+    this.imageAgrandie.set(null);
+  }
+
   readonly carteEnAttenteDeLien = signal<CarteBoardJoueur | null>(null);
 
   readonly carteEnAttenteCle = computed(() => {
@@ -163,6 +193,8 @@ export class CarteBoardComponent {
     }
 
     this.carteSelectionneeCle.set(this.cle(carte.type, carte.id));
+    // Une nouvelle fiche se lit depuis le début.
+    if (this.panneauRef) this.panneauRef.nativeElement.scrollTop = 0;
   }
 
   demarrerLien(carte: CarteBoardJoueur, event: Event): void {

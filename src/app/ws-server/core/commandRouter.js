@@ -15,7 +15,7 @@ const MJ_SANS_PREFIXE = new Set([
 ]);
 
 /** Commandes ouvertes à un visiteur qui n'est pas encore connecté. */
-const PUBLIQUES = new Set(['LOGIN_COMMAND', 'LOGIN_PERSONNAGE_COMMAND']);
+const PUBLIQUES = new Set(['LOGIN_COMMAND', 'LOGIN_PERSONNAGE_COMMAND', 'DEMANDER_ETAT_COMMAND', 'DECONNEXION_COMMAND']);
 
 /** Commandes d'un joueur sur SON personnage : le nom vient de la session, jamais du message. */
 const DU_JOUEUR = new Set([
@@ -23,7 +23,9 @@ const DU_JOUEUR = new Set([
     'DEPLACER_PION_COMMAND',
     'JOUEUR_NOTE_PRIVEE_COMMAND',
     'JOUEUR_AJOUTER_OBJET_COMMAND',
-    'JOUEUR_RETIRER_OBJET_COMMAND'
+    'JOUEUR_RETIRER_OBJET_COMMAND',
+    'JOUEUR_DEPENSER_CHANCE_COMMAND',
+    'JOUEUR_REDOUBLER_COMMAND'
 ]);
 
 /** Commandes ouvertes au joueur (sur son personnage) ET au MJ (sur le personnage nommé dans le message). */
@@ -49,10 +51,10 @@ function refus(type, session) {
 }
 
 /** Envoie un message d'information (succès ou erreur) au seul client qui a envoyé la commande. */
-function notifier(ws, resultat) {
+function notifier(ws, resultat, origine) {
     ws.send(JSON.stringify({
         type: 'NOTIFICATION',
-        payload: { niveau: resultat.ok ? 'succes' : 'erreur', message: resultat.message }
+        payload: { niveau: resultat.ok ? 'succes' : 'erreur', message: resultat.message, origine }
     }));
 }
 
@@ -149,6 +151,7 @@ function buildCommandHandlers(stores, ws, contexte) {
             if (changes.pv) morceaux.push(`PV ${changes.pv[0]} → ${changes.pv[1]}`);
             if (changes.pm) morceaux.push(`PM ${changes.pm[0]} → ${changes.pm[1]}`);
             if (changes.san) morceaux.push(`SAN ${changes.san[0]} → ${changes.san[1]}`);
+            if (changes.blessure) morceaux.push(changes.blessure);
             if (morceaux.length) journal.ajouter({ type: 'stats', texte: `${nom} : ${morceaux.join(', ')}` });
         },
 
@@ -204,6 +207,10 @@ function buildCommandHandlers(stores, ws, contexte) {
         },
         MJ_CREER_LIEU_COMMAND: (data) => lieu.creerLieu(data),
 
+        // --- Connexion ---
+        DEMANDER_ETAT_COMMAND: () => contexte.envoyerEtat?.(),
+        DECONNEXION_COMMAND: () => { ws.session = null; },
+
         // --- Authentification ---
         LOGIN_COMMAND: (data) => {
             if (!sessions.tentativeAutorisee(ws.ip)) return echec('Trop de tentatives : réessayez dans une minute.');
@@ -242,6 +249,30 @@ function buildCommandHandlers(stores, ws, contexte) {
         MJ_AJOUTER_NOTE_JOURNAL_COMMAND: (data) => journal.ajouterNoteMJ(data.texte, data.visibilite),
         MJ_SUPPRIMER_ENTREE_JOURNAL_COMMAND: (data) => journal.supprimer(data.id),
 
+        JOUEUR_DEPENSER_CHANCE_COMMAND: (data) => {
+            const r = des.depenserChance(session, data.entreeId);
+            if (!r.ok) notifier(ws, r);
+        },
+        JOUEUR_REDOUBLER_COMMAND: (data) => {
+            const r = des.redoubler(session, data.entreeId);
+            if (!r.ok) notifier(ws, r);
+        },
+        // Le même test demandé d'un coup à tous les personnages-joueurs.
+        MJ_JET_GROUPE_COMMAND: (data) => {
+            const jet = String(data.jet ?? '').trim();
+            if (!jet) return;
+            const echecs = [];
+            let faits = 0;
+            for (const nomPersonnage of auth.getNomsJoueurs()) {
+                if (!personnages.getParNom(nomPersonnage)?.fiche) continue;
+                const r = des.lancer(session, { jet, nomPersonnage, secret: !!data.secret });
+                if (r.ok) faits++; else echecs.push(r.message);
+            }
+            notifier(ws, echecs.length ? { ok: false, message: echecs.join(' ') }
+                : { ok: faits > 0, message: faits ? `Jet « ${jet} » lancé pour ${faits} joueur(s) : voir le journal.` : 'Aucun joueur avec une fiche.' });
+        },
+        MJ_EXPERIENCE_COMMAND: () => notifier(ws, des.experience(auth.getNomsJoueurs())),
+
         // --- Cartes (joueur) ---
         DEPLACER_PION_COMMAND: (data) => cartes.deplacerPionJoueur(session.nomPersonnage, data.q, data.r),
 
@@ -272,13 +303,15 @@ function buildCommandHandlers(stores, ws, contexte) {
 
         // --- Histoires (choisie par le MJ, et gérées depuis l'admin) ---
         MJ_CHOISIR_HISTOIRE_COMMAND: (data) => histoire.choisir(data.histoireId),
-        MJ_CREER_HISTOIRE_COMMAND: (data) => notifier(ws, histoire.creer(data.nom)),
+        MJ_CREER_HISTOIRE_COMMAND: (data) => notifier(ws, histoire.creer(data.nom), 'histoire'),
         MJ_DUPLIQUER_HISTOIRE_COMMAND: (data) => notifier(ws, histoire.dupliquer(data.histoireId, data.nom, {
             copierMedias: data.copierMedias !== false,
             remiseAZero: !!data.remiseAZero
-        })),
-        MJ_RENOMMER_HISTOIRE_COMMAND: (data) => notifier(ws, histoire.renommer(data.histoireId, data.nom)),
-        MJ_SUPPRIMER_HISTOIRE_COMMAND: (data) => notifier(ws, histoire.supprimer(data.histoireId)),
+        }), 'histoire'),
+        MJ_RENOMMER_HISTOIRE_COMMAND: (data) => notifier(ws, histoire.renommer(data.histoireId, data.nom), 'histoire'),
+        MJ_SUPPRIMER_HISTOIRE_COMMAND: (data) => notifier(ws, histoire.supprimer(data.histoireId), 'histoire'),
+        MJ_FIGER_DEPART_COMMAND: (data) => notifier(ws, histoire.figerDepart(data.histoireId), 'histoire'),
+        MJ_REVENIR_DEPART_COMMAND: (data) => notifier(ws, histoire.revenirDepart(data.histoireId), 'histoire'),
 
         // --- Sons ---
         MJ_JOUER_SON_COMMAND:    (data) => sons.jouerSon(data.id),

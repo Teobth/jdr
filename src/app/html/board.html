@@ -67,7 +67,7 @@
     }
   </div>
 
-  <div class="board-panneau">
+  <div class="board-panneau" #panneau [class.panneau-ouvert]="carteSelectionnee()">
     @if (carteSelectionnee(); as carte) {
       <div class="panneau-entete">
         <span class="panneau-type">{{ carte.type === 'personnage' ? 'Personnage' : 'Document' }}</span>
@@ -75,10 +75,31 @@
       </div>
 
       <h3 class="panneau-titre">{{ carte.titre }}</h3>
-      <p class="panneau-sous-info">{{ carte.sousTitre }}</p>
-      <a [href]="carte.type === 'personnage' ? '/personnages/' + carte.id : '/documents/' + carte.id">
-        Voir le détail
-      </a>
+
+      @if (carte.imageUrl) {
+        <button type="button" class="detail-image-bouton" (click)="agrandir(carte)" title="Agrandir l'image">
+          <img [src]="carte.imageUrl" [alt]="carte.titre" class="detail-image">
+        </button>
+      }
+
+      @if (detailPersonnage(); as p) {
+        <dl class="detail-stats">
+          <dt>Âge</dt><dd>{{ p.age }}</dd>
+          <dt>Rôle</dt><dd>{{ p.profession }}</dd>
+          <dt>Statut</dt><dd>{{ p.mort ? 'Mort' : 'En vie' }}</dd>
+        </dl>
+
+        <h4>Informations révélées</h4>
+        @for (secret of secretsReveles(); track secret.cle) {
+          <p class="detail-secret"><strong>{{ secret.cle }}</strong>{{ secret.valeur }}</p>
+        } @empty {
+          <p class="texte-vide">Aucune information supplémentaire n'a été découverte.</p>
+        }
+      }
+
+      @if (detailDocument(); as d) {
+        <p class="detail-contenu">{{ d.contenu }}</p>
+      }
 
       <hr class="separateur-panneau">
 
@@ -127,3 +148,10 @@
   </div>
 
 </div>
+
+@if (imageAgrandie(); as image) {
+  <div class="visionneuse" role="dialog" aria-modal="true" [attr.aria-label]="image.titre" (click)="fermerImage()">
+    <button type="button" class="visionneuse-fermer" title="Fermer">&times;</button>
+    <img [src]="image.url" [alt]="image.titre">
+  </div>
+}

@@ -1,15 +1,14 @@
 import { isPlatformBrowser } from '@angular/common';
 import { inject, Injectable, PLATFORM_ID } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
-import { webSocket, WebSocketSubject } from 'rxjs/webSocket';
+import { Connexion, connexionPartagee } from './socketPartage';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { WS_BASE_URL } from '../constante';
 import { TypeEntiteBoard, PositionsBrutes } from './positionsService';
 
 @Injectable({ providedIn: 'root' })
 export class PositionsJoueursService {
   private platformId = inject(PLATFORM_ID);
-  private socket$: WebSocketSubject<any> | null = null;
+  private socket$: Connexion | null = null;
 
   private positionsSubject = new BehaviorSubject<PositionsBrutes>({});
   positions$ = this.positionsSubject.asObservable();
@@ -18,7 +17,7 @@ export class PositionsJoueursService {
 
   constructor() {
     if (isPlatformBrowser(this.platformId)) {
-      this.socket$ = webSocket(WS_BASE_URL);
+      this.socket$ = connexionPartagee();
       this.socket$.subscribe({
         next: (message) => {
           let nouvellesPositions: PositionsBrutes | undefined;

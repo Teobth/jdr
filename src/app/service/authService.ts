@@ -1,7 +1,6 @@
 import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { webSocket, WebSocketSubject } from 'rxjs/webSocket';
-import { WS_BASE_URL } from '../constante';
+import { Connexion, connexionPartagee } from './socketPartage';
 import { CLE_JETON, lireJeton } from './sessionWs';
 
 const SESSION_STORAGE_KEY = 'jdr_nomPersonnage';
@@ -12,7 +11,7 @@ export type Role = 'joueur' | 'mj';
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private platformId = inject(PLATFORM_ID);
-  private socket$: WebSocketSubject<any> | null = null;
+  private socket$: Connexion | null = null;
 
   // Nom du personnage actuellement connecté (null si MJ ou déconnecté)
   readonly nomPersonnage = signal<string | null>(this.getStoredNom());
@@ -34,7 +33,7 @@ export class AuthService {
 
   constructor() {
     if (isPlatformBrowser(this.platformId)) {
-      this.socket$ = webSocket(WS_BASE_URL);
+      this.socket$ = connexionPartagee();
       this.socket$.subscribe({
         next: (msg) => this.dispatchMessage(msg),
         error: (err) => console.error('Erreur WebSocket (Auth):', err),

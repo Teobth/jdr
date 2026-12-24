@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, injec
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../service/authService';
 import { DesService, EntreeJournal } from '../service/desService';
+import { PersonnageService } from '../service/personnageService';
 
 type Onglet = 'des' | 'journal';
 
@@ -26,6 +27,25 @@ const LIBELLES_NIVEAU: Record<string, string> = {
 export class TableDeJeuComponent {
   protected auth = inject(AuthService);
   protected des = inject(DesService);
+  private personnages = inject(PersonnageService);
+
+  /**
+   * Le jet que le joueur peut encore rattraper : son dernier d100, s'il est raté (le serveur revérifie).
+   * `cout` = points de Chance manquants, null si la Chance ne suffit pas.
+   */
+  protected readonly rattrapage = computed(() => {
+    const nom = this.auth.nomPersonnage();
+    if (!nom || this.auth.estMJ()) return null;
+    const siens = this.des.entrees().filter(e => e.jet?.genre === 'd100' && e.jet.perso === nom && e.visibilite === 'tous');
+    const e = siens[siens.length - 1];
+    const j = e?.jet;
+    if (!e || !j || j.niveau !== 'echec' || j.pousse || j.origine !== undefined) return null;
+    if (j.label === 'Chance' || j.label === 'Santé mentale') return null;
+    const chance = this.personnages.personnagesSignal().find(p => p.nom === nom)?.fiche?.chance ?? 0;
+    const cout = (j.valeur ?? 0) - (j.cible ?? 0);
+    const combat = /^(esquive|combat|corps [aà] corps|bagarre|armes? [aà] feu)/i.test(j.label ?? '');
+    return { id: e.id, cout: cout > 0 && cout <= chance ? cout : null, redoublable: !combat };
+  });
 
   protected readonly ouvert = signal(false);
   protected readonly onglet = signal<Onglet>('des');

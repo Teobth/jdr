@@ -164,6 +164,21 @@
 <!-- ───────────── Joueurs ───────────── -->
 <h2>Tableau des Joueurs</h2>
 
+<div class="outils-table">
+  <form (ngSubmit)="lancerJetGroupe()">
+    <label for="jet-groupe">Jet pour tout le groupe</label>
+    <input id="jet-groupe" name="jetGroupe" list="choix-jets" [(ngModel)]="jetGroupe" (focus)="$any($event.target).select()">
+    <datalist id="choix-jets">
+      @for (c of choixJets(); track c) { <option [value]="c"></option> }
+    </datalist>
+    <label class="case"><input type="checkbox" name="jetSecret" [(ngModel)]="jetSecret"> Secret</label>
+    <button type="submit" [disabled]="!jetGroupe.trim()">Lancer</button>
+  </form>
+  <button type="button" (click)="faireExperience()" [disabled]="competencesCochees() === 0">
+    Jets d'expérience ({{ competencesCochees() }})
+  </button>
+</div>
+
 @if (joueurs().length === 0) {
   <p class="vide">Aucun joueur n'a encore de fiche complète.</p>
 } @else {

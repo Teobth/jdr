@@ -35,7 +35,6 @@ const ENCRE = '#4a3622';
 
 /**
  * Filtres SVG (bords irréguliers, grain, trait tremblé) : très beaux mais coûteux sur une grande carte.
- * Réglé à l'exécution par QualiteCarteService (qualité « légère » = sans filtres).
  * Les composants appellent reglerFiltres(...) avant de générer le SVG, et vident leurs caches quand la qualité change.
  */
 let filtresActifs = true;

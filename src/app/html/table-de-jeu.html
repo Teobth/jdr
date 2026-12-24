@@ -3,7 +3,7 @@
   <!-- Dernier jet, en toast -->
   @if (des.dernierJet(); as jet) {
     <div class="toast-jet" [class]="'toast-jet ' + classeNiveau(jet)" role="status" (click)="des.fermerToast()">
-      <span class="toast-auteur">{{ jet.auteur }}@if (jet.visibilite === 'mj') { <em> · secret</em> }</span>
+      <span class="toast-auteur">{{ jet.jet?.perso || jet.auteur }}@if (jet.visibilite === 'mj') { <em> · secret</em> }</span>
       @if (jet.jet; as j) {
         @if (j.genre === 'expression') {
           <span class="toast-gros">{{ j.total }}</span>
@@ -19,6 +19,16 @@
         }
       }
     </div>
+  }
+
+  <!-- Rattraper son dernier jet raté -->
+  @if (rattrapage(); as r) {
+    @if (des.dernierJet()?.id === r.id && !ouvert()) {
+      <div class="rattrapage rattrapage-flottant">
+        @if (r.cout !== null) { <button type="button" (click)="des.depenserChance(r.id)">Chance −{{ r.cout }}</button> }
+        @if (r.redoublable) { <button type="button" (click)="des.redoubler(r.id)">Redoubler</button> }
+      </div>
+    }
   }
 
   <button type="button" class="table-bouton" (click)="basculer()" [attr.aria-expanded]="ouvert()" aria-label="Dés et journal de séance">
@@ -96,6 +106,14 @@
                 <span class="entree-heure">{{ heure(e) }}</span>
                 <span class="entree-texte">{{ e.texte }}</span>
                 @if (e.visibilite === 'mj') { <span class="etiquette-mj">MJ</span> }
+                @if (rattrapage(); as r) {
+                  @if (r.id === e.id) {
+                    <span class="rattrapage">
+                      @if (r.cout !== null) { <button type="button" (click)="des.depenserChance(r.id)">Dépenser {{ r.cout }} de Chance</button> }
+                      @if (r.redoublable) { <button type="button" (click)="des.redoubler(r.id)">Redoubler</button> }
+                    </span>
+                  }
+                }
                 @if (estMJ()) {
                   <button type="button" class="entree-suppr" (click)="supprimer(e)" aria-label="Supprimer cette entrée">&times;</button>
                 }

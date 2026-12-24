@@ -1,8 +1,10 @@
 import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { PersonnageService, Personnage, Competence, Pouvoir } from '../service/personnageService';
 import { AuthService } from '../service/authService';
+import { DesService } from '../service/desService';
 
 /** Jauges modifiables rapidement par le MJ : points de vie, points de magie, santé mentale. */
 type Jauge = 'pv' | 'pm' | 'sm';
@@ -10,7 +12,7 @@ type Jauge = 'pv' | 'pm' | 'sm';
 @Component({
   standalone: true,
   selector: 'app-admin-joueurs',
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: '../html/admin-joueurs.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['../css/admin-joueurs.css']
@@ -18,6 +20,29 @@ type Jauge = 'pv' | 'pm' | 'sm';
 export class AdminJoueursComponent {
   private personnageService = inject(PersonnageService);
   private authService = inject(AuthService);
+  private des = inject(DesService);
+
+  // --- Jet de groupe et expérience ---
+  jetGroupe = 'Trouver Objet Caché';
+  jetSecret = false;
+
+  /** Ce qu'on peut demander : caractéristiques, Chance et compétences des joueurs. */
+  readonly choixJets = computed(() => {
+    const noms = new Set(this.joueurs().flatMap(p => p.fiche?.competences.map(c => c.nom) ?? []));
+    return ['FOR', 'CON', 'DEX', 'APP', 'POU', 'TAI', 'INT', 'EDU', 'Chance', ...[...noms].sort((a, b) => a.localeCompare(b, 'fr'))];
+  });
+
+  readonly competencesCochees = computed(() =>
+    this.joueurs().reduce((n, p) => n + (p.fiche?.competences.filter(c => c.cochee).length ?? 0), 0));
+
+  lancerJetGroupe(): void {
+    const jet = this.jetGroupe.trim();
+    if (jet) this.des.mjJetGroupe(jet, this.jetSecret);
+  }
+
+  faireExperience(): void {
+    if (window.confirm(`Lancer les jets d'expérience (${this.competencesCochees()} compétence(s) cochée(s)) ?`)) this.des.mjExperience();
+  }
 
   /** Tous les personnages qui ont une fiche complète (joueurs et PNJ confondus). */
   private readonly avecFiche = computed(() =>

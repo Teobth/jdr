@@ -71,14 +71,14 @@ function definirTransformateur(fn) {
 }
 
 /** Envoie un message à UN client, après filtrage par son rôle. */
-function envoyerA(client, type, payload) {
+function envoyerA(client, type, payload, nomEnvoye = type) {
     if (client.readyState !== WebSocket.OPEN) return;
     let vue = payload;
     if (transformateur) {
         vue = transformateur(client.session || null, type, payload);
         if (vue === undefined) return;
     }
-    client.send(JSON.stringify({ type, payload: vue }));
+    client.send(JSON.stringify({ type: nomEnvoye, payload: vue }));
 }
 
 /**

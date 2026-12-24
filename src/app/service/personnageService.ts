@@ -1,8 +1,7 @@
 import { isPlatformBrowser } from '@angular/common';
 import { computed, inject, Inject, Injectable, PLATFORM_ID } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
-import { webSocket, WebSocketSubject } from 'rxjs/webSocket';
-import { WS_BASE_URL } from '../constante';
+import { Connexion, connexionPartagee } from './socketPartage';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ImageBuilderService } from './imageBuilderService';
 
@@ -33,6 +32,8 @@ export interface Caracteristiques {
 
 /** Une compétence de la fiche, avec son score de base et le score développé par le personnage. */
 export interface Competence {
+  /** Réussie pendant la séance : un jet d'expérience l'attend. */
+  cochee?: boolean;
   nom: string;
   /** Score de base entre parenthèses sur la fiche papier, ex: 20 pour "Discrétion (20 %)". */
   base: number;
@@ -145,7 +146,7 @@ export class PersonnageService {
   private imageBuilder = inject(ImageBuilderService);
   
   private personnagesDataSource: Personnage[] = [];
-  private socket$: WebSocketSubject<any> | null = null;
+  private socket$: Connexion | null = null;
   private personnagesSubject = new BehaviorSubject<Personnage[]>([]);
 
   personnages$ = this.personnagesSubject.asObservable();
@@ -161,7 +162,7 @@ export class PersonnageService {
 
   constructor(@Inject(PLATFORM_ID) private platformId: Object) {
     if (isPlatformBrowser(this.platformId)) {
-      this.socket$ = webSocket(WS_BASE_URL);
+      this.socket$ = connexionPartagee();
       this.socket$.subscribe({
         next: (message) => {
           let newPersonnagesData: Personnage[] | undefined;

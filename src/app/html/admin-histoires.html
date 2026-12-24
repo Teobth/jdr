@@ -19,6 +19,16 @@
           </span>
         </div>
 
+        <div class="depart">
+          <span class="depart-info">
+            @if (h.depart) { État de départ du {{ h.depart | date:'dd/MM/yyyy à HH:mm' }} } @else { Pas d'état de départ }
+          </span>
+          <span class="actions">
+            <button type="button" (click)="figerDepart(h)" [disabled]="!h.existe">Enregistrer comme état de départ</button>
+            <button type="button" (click)="revenirDepart(h)" [disabled]="!h.existe || !h.depart">Revenir à l'état de départ</button>
+          </span>
+        </div>
+
         @if (action(); as a) {
           @if (a.id === h.id) {
             <form class="formulaire" (ngSubmit)="valider()">

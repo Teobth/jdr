@@ -7,6 +7,7 @@ const { broadcast, envoyerA, definirTransformateur } = require('./core/persisten
 const { handleMessage } = require('./core/commandRouter');
 const { Sessions } = require('./core/sessions');
 const { creerTransformateur } = require('./core/vues');
+const { sauvegarder } = require('./core/sauvegardes');
 
 const { ScenarioStore } = require('./domains/scenarioStore');
 const { PersonnagesStore } = require('./domains/personnagesStore');
@@ -85,6 +86,13 @@ function creerStores() {
     return s;
 }
 
+/** Copie de sécurité AVANT que les stores ne touchent aux fichiers. */
+function sauvegarderHistoire() {
+    const dossier = sauvegarder(config.BASE_DONNEES, config.dossier);
+    if (dossier) console.log(`Sauvegarde : ${dossier}`);
+}
+
+sauvegarderHistoire();
 const stores = creerStores();
 
 // Ce que chaque client a le droit de voir : toute diffusion passe par ce filtre (voir core/vues.js).
@@ -101,6 +109,29 @@ const histoiresStore = new HistoiresStore(config, () => stores.auth.getEntreesMJ
 function apresModification(resultat) {
     if (resultat.ok) broadcast(wss, 'UPDATE_HISTOIRES', infosHistoire());
     return resultat;
+}
+
+/** Écrit sur le disque ce qui attend encore en mémoire. */
+function ecrireEnAttente() {
+    stores.cartes.sauvegarderMaintenant();
+    stores.journal.sauvegarderMaintenant();
+}
+
+/** Recrée les stores depuis le disque et renvoie l'état complet à tout le monde ; les joueurs sont déconnectés. */
+function rechargerHistoire() {
+    sauvegarderHistoire();
+    Object.assign(stores, creerStores());
+    demarrerServeurImages();
+
+    // Les personnages des joueurs ne sont plus les mêmes : leurs sessions tombent, celle du MJ reste.
+    sessions.revoquerJoueurs();
+    wss.clients.forEach(client => {
+        if (client.session && client.session.role === 'joueur') client.session = null;
+    });
+
+    // Les clients rechargent tout (INITIAL_STATE) ; HISTOIRE_CHANGEE sert à déconnecter les joueurs.
+    wss.clients.forEach(client => envoyerA(client, 'INITIAL_STATE', getInitialState()));
+    broadcast(wss, 'HISTOIRE_CHANGEE', infosHistoire());
 }
 
 /**
@@ -122,18 +153,21 @@ stores.histoire = {
         }
         console.log(`Histoire choisie : ${config.dossier}`);
 
-        Object.assign(stores, creerStores());
-        demarrerServeurImages();
-
-        // Les personnages des joueurs n'existent plus : leurs sessions tombent, celle du MJ reste.
-        sessions.revoquerJoueurs();
-        wss.clients.forEach(client => {
-            if (client.session && client.session.role === 'joueur') client.session = null;
-        });
-
-        // Les clients rechargent tout (INITIAL_STATE) ; HISTOIRE_CHANGEE sert à déconnecter les joueurs.
-        wss.clients.forEach(client => envoyerA(client, 'INITIAL_STATE', getInitialState()));
-        broadcast(wss, 'HISTOIRE_CHANGEE', infosHistoire());
+        rechargerHistoire();
+    },
+    figerDepart(id) {
+        if (Number(id) === config.histoire) ecrireEnAttente();
+        return apresModification(histoiresStore.figerDepart(id));
+    },
+    revenirDepart(id) {
+        if (Number(id) !== config.histoire) return apresModification(histoiresStore.revenirDepart(id));
+        // Rien de ce qui attend en mémoire ne doit réécrire les fichiers après le retour.
+        stores.cartes.fermer();
+        stores.journal.fermer();
+        const resultat = histoiresStore.revenirDepart(id);
+        // Rechargé même en cas d'échec : les stores viennent d'être fermées.
+        rechargerHistoire();
+        return resultat;
     },
     infos: infosHistoire,
     creer: (nom) => apresModification(histoiresStore.creer(nom)),
@@ -187,5 +221,9 @@ wss.on('connection', (ws, req) => {
     // Un jeton qui ne correspond à rien (serveur réinitialisé, histoire changée) : le navigateur doit se reconnecter.
     if (jeton && !ws.session) ws.send(JSON.stringify({ type: 'SESSION_INVALIDE', payload: {} }));
 
-    ws.on('message', (rawMessage) => handleMessage(rawMessage, stores, ws, { sessions }));
+    ws.on('message', (rawMessage) => handleMessage(rawMessage, stores, ws, {
+        sessions,
+        // Un écran ouvert après la connexion redemande l'état : la réponse ne va qu'à ce client.
+        envoyerEtat: () => envoyerA(ws, 'INITIAL_STATE', getInitialState(), 'ETAT_ACTUEL')
+    }));
 });
