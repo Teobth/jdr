@@ -20,6 +20,17 @@ scénarios et événements d'une campagne de jeu de rôle.
 | Temps réel | WebSocket |
 | Outillage | Angular CLI, TypeScript 6 |
 
+## Organisation
+
+```
+server/              serveur Node (WebSocket et images) et ses tests
+src/styles/          styles partagés entre plusieurs écrans
+src/app/core/        authentification, services, configuration
+src/app/shared/      éléments réutilisés par plusieurs écrans
+src/app/layout/      éléments présents sur toutes les pages joueur
+src/app/features/    un dossier par écran (.ts, .html, .css ensemble)
+```
+
 ## Lancer le projet en local
 
 ### Prérequis

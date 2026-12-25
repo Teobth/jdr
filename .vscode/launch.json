@@ -6,8 +6,8 @@
       "name": "Serveur Node",
       "type": "node",
       "request": "launch",
-      "program": "${workspaceFolder}/src/app/ws-server/server.js",
-      "cwd": "${workspaceFolder}/src/app/ws-server",
+      "program": "${workspaceFolder}/server/server.js",
+      "cwd": "${workspaceFolder}/server",
       "console": "integratedTerminal"
     },
     {

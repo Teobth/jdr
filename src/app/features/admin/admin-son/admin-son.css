@@ -1,0 +1,345 @@
+/* src/app/features/admin/admin-son/admin-son.css */
+
+.sons-page {
+  padding: 10px 0 40px;
+}
+
+/* Icône SVG générique (même logique que l'icône power de la nav) */
+.icone-svg {
+  width: 1.1em;
+  height: 1.1em;
+  flex-shrink: 0;
+  display: block;
+}
+
+.sons-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.sons-toolbar h2 {
+  margin: 0;
+}
+
+/* --- Bouton « Ajouter un son » (pilule dorée, comme les onglets de chapitres) --- */
+
+.sons-toolbar .btn-ajout-son {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 20px;
+  background-color: transparent;
+  color: var(--couleur-accent-or);
+  border: 1px solid var(--couleur-accent-or);
+  border-radius: var(--rayon-pilule);
+  font-weight: bold;
+  font-size: 0.9em;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s, transform 0.15s, box-shadow 0.2s;
+}
+
+.sons-toolbar .btn-ajout-son:hover {
+  background-color: var(--couleur-accent-or);
+  color: var(--couleur-fond-primaire);
+  opacity: 1;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+}
+
+.sons-toolbar .btn-ajout-son:active {
+  transform: translateY(0);
+}
+
+/* --- Bandeau lecture en cours --- */
+
+.bandeau-lecture {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background-color: #1b3d1b;
+  border: 1px solid var(--couleur-succes);
+  color: #c8f0c8;
+  padding: 10px 18px;
+  border-radius: var(--rayon-moyen);
+  margin-bottom: 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.bandeau-icone {
+  width: 1.4em;
+  height: 1.4em;
+  flex-shrink: 0;
+  color: var(--couleur-succes-clair);
+}
+
+/* Petites ondes qui pulsent pour montrer que ça joue */
+.bandeau-icone .onde {
+  animation: onde-pulse 1.4s ease-in-out infinite;
+}
+.bandeau-icone .onde-2 { animation-delay: 0.25s; }
+
+@keyframes onde-pulse {
+  0%, 100% { opacity: 0.25; }
+  50%      { opacity: 1; }
+}
+
+.bandeau-nom { flex: 1; font-size: 0.95em; }
+
+.btn-arreter {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 16px;
+  background-color: transparent;
+  color: #ff8a8a;
+  border: 1px solid var(--couleur-danger-clair);
+  border-radius: var(--rayon-pilule);
+  cursor: pointer;
+  font-weight: bold;
+  font-size: 0.85em;
+  transition: background-color 0.2s, color 0.2s, transform 0.15s;
+}
+
+.btn-arreter:hover {
+  background-color: var(--couleur-danger);
+  color: var(--couleur-blanc);
+  transform: translateY(-1px);
+}
+
+/* --- Disposition catalogue + formulaire --- */
+
+.sons-layout {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 30px;
+  align-items: start;
+}
+
+/* --- Catalogue --- */
+
+.groupe-categorie { margin-bottom: 28px; }
+
+.categorie-titre {
+  color: var(--couleur-accent-or);
+  font-family: var(--font-titre);
+  font-size: 1.1em;
+  letter-spacing: 1px;
+  border-bottom: 1px solid var(--couleur-bordure);
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+}
+
+.sons-grille {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.son-carte {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  background-color: var(--couleur-surface);
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon-moyen);
+  padding: 6px 8px;
+  transition: border-color 0.2s, transform 0.15s, background-color 0.2s;
+}
+
+.son-carte:hover {
+  border-color: var(--couleur-accent-or);
+  transform: translateY(-2px);
+}
+
+.son-carte.son-actif {
+  border-color: var(--couleur-succes);
+  background-color: #1b2d1b;
+}
+
+/* --- Bouton lecture / arrêt --- */
+
+.btn-play {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--couleur-accent-or);
+  background-color: var(--couleur-fond-primaire);
+  color: var(--couleur-accent-or);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
+  transition: background-color 0.2s, color 0.2s, transform 0.15s, box-shadow 0.2s;
+}
+
+.btn-play .icone-svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Le triangle « play » paraît décentré : on le décale optiquement */
+.btn-play .icone-play { margin-left: 2px; }
+
+.btn-play:hover {
+  background-color: var(--couleur-accent-or);
+  color: var(--couleur-fond-primaire);
+  transform: scale(1.08);
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.08), 0 3px 8px rgba(0, 0, 0, 0.5);
+}
+
+.btn-play:active { transform: scale(0.97); }
+
+.son-actif .btn-play {
+  background-color: var(--couleur-succes);
+  border-color: var(--couleur-succes);
+  color: #0c1e0c;
+  animation: play-halo 1.8s ease-out infinite;
+}
+
+.son-actif .btn-play:hover {
+  background-color: var(--couleur-succes-clair);
+  border-color: var(--couleur-succes-clair);
+}
+
+@keyframes play-halo {
+  0%   { box-shadow: 0 0 0 0 rgba(92, 184, 92, 0.55); }
+  70%  { box-shadow: 0 0 0 10px rgba(92, 184, 92, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(92, 184, 92, 0); }
+}
+
+.son-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  min-width: 0;
+}
+
+.son-nom {
+  font-weight: bold;
+  font-size: 0.9em;
+  color: var(--couleur-texte-clair);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.son-volume {
+  font-size: 0.72em;
+  color: var(--couleur-texte-faible);
+}
+
+.son-actions {
+  display: flex;
+  gap: 0;
+  flex-shrink: 0;
+}
+
+/* --- Boutons modifier / supprimer --- */
+
+.btn-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  color: var(--couleur-texte-faible);
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.btn-icon .icone-svg {
+  width: 16px;
+  height: 16px;
+}
+
+.btn-icon:hover {
+  background-color: var(--couleur-surface-haute);
+  border-color: var(--couleur-accent-or);
+  color: var(--couleur-accent-or);
+}
+
+.btn-danger-icon:hover {
+  background-color: #4a1010;
+  border-color: var(--couleur-danger-clair);
+  color: #ff8a8a;
+}
+
+/* --- Formulaire --- */
+
+.formulaire-panneau {
+  background-color: var(--couleur-surface);
+  border: 1px solid var(--couleur-bordure-forte);
+  border-radius: var(--rayon-moyen);
+  padding: 20px;
+  position: sticky;
+  top: 20px;
+}
+
+.panneau-entete {
+    margin-bottom: 16px;
+}
+
+
+.btn-fermer-panneau {
+    line-height: normal;
+}
+
+
+
+.volume-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.volume-row input[type="range"] { flex: 1; }
+
+.volume-label {
+  width: 44px;
+  text-align: right;
+  color: var(--couleur-accent-or);
+  font-weight: bold;
+  font-size: 0.9em;
+}
+
+.texte-vide {
+    font-size: 1em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .son-actif .btn-play,
+  .bandeau-icone .onde { animation: none; }
+}
+
+@media (max-width: 1250px) {
+  .sons-grille {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .sons-grille {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 800px) {
+  .sons-layout {
+    grid-template-columns: 1fr;
+  }
+  .formulaire-panneau {
+    position: static;
+  }
+}
