@@ -7,11 +7,32 @@ export interface DescriptionItem {
   contenu: string;
 }
 
+export interface Indice {
+  id: number;
+  titre: string;
+  texte: string;
+  competence?: string;
+  documentId: number | null;
+  /** null tant que personne ne l'a trouvé ; `par` vaut null quand c'est le MJ qui l'a révélé. */
+  trouve: { par: string | null } | null;
+}
+
 export interface Lieu {
   id: number;
   nom: string;
   imageUrl?: string;
   description?: DescriptionItem[];
+  /** Pour un joueur : uniquement les indices trouvés. */
+  indices?: Indice[];
+  presents?: string[];
+  /** Joueur : compétences de fouille proposées, et celles qu'il a déjà tentées ici. */
+  competences?: string[];
+  tentees?: string[];
+  /** MJ : essais de fouille déjà faits. */
+  essais?: { nom: string; competence: string }[];
+  sonId?: number | null;
+  carteId?: string | number | null;
+  visite?: boolean;
   [key: string]: any;
 }
 
@@ -86,6 +107,34 @@ export class LieuService {
     const affiches = this.donneesServeur().affiches ?? [];
     const trouve = affiches.find((a) => Number(a.id) === Number(id)) ?? affiches[0] ?? null;
     this.lieuActuel.set(trouve);
+  }
+
+  fouiller(lieuId: number, competence: string): void {
+    this.socket$?.next({ type: 'JOUEUR_FOUILLER_COMMAND', lieuId, competence });
+  }
+
+  reglerLieu(lieuId: number, sonId: number | null, carteId: string | number | null): void {
+    this.socket$?.next({ type: 'MJ_REGLER_LIEU_COMMAND', lieuId, sonId, carteId });
+  }
+
+  definirPresence(lieuId: number, nom: string, present: boolean): void {
+    this.socket$?.next({ type: 'MJ_PRESENCE_LIEU_COMMAND', lieuId, nom, present });
+  }
+
+  enregistrerIndice(lieuId: number, indice: Partial<Indice>): void {
+    this.socket$?.next({ type: 'MJ_ENREGISTRER_INDICE_COMMAND', lieuId, indice });
+  }
+
+  supprimerIndice(lieuId: number, indiceId: number): void {
+    this.socket$?.next({ type: 'MJ_SUPPRIMER_INDICE_COMMAND', lieuId, indiceId });
+  }
+
+  revelerIndice(lieuId: number, indiceId: number, revele: boolean): void {
+    this.socket$?.next({ type: 'MJ_REVELER_INDICE_COMMAND', lieuId, indiceId, revele });
+  }
+
+  effacerFouilles(lieuId: number): void {
+    this.socket$?.next({ type: 'MJ_EFFACER_FOUILLES_COMMAND', lieuId });
   }
 
   sendDisplayChoice(payload: any): void {

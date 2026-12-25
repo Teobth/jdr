@@ -162,8 +162,9 @@ button.competence-ligne {
 .equipement-liste li span { overflow-wrap: anywhere; }
 .objet-retirer { flex: none; min-width: 36px; min-height: 36px; border: 1px solid currentColor; border-radius: 6px; background: transparent; color: inherit; font-size: 1.2rem; cursor: pointer; }
 .objet-ajout { display: flex; gap: 8px; margin-top: 10px; }
-.objet-ajout input { flex: 1; min-width: 0; min-height: 40px; padding: 4px 8px; font: inherit; font-size: 16px; }
-.objet-ajout button { min-height: 40px; padding: 4px 12px; font: inherit; cursor: pointer; }
+.objet-ajout input { flex: 1; min-width: 0; min-height: 40px; padding: 4px 10px; font: inherit; font-size: 16px; color: var(--couleur-texte-clair); background: var(--couleur-fond-primaire); border: 1px solid var(--couleur-bordure-forte); border-radius: var(--rayon-petit); }
+.objet-ajout input:focus { outline: none; border-color: var(--couleur-accent-or); }
+.objet-ajout button { min-height: 40px; padding: 4px 14px; font: inherit; cursor: pointer; color: var(--couleur-accent-or); background: var(--couleur-fond-primaire); border: 1px solid var(--couleur-accent-or); border-radius: var(--rayon-petit); }
 .objet-ajout button:disabled { opacity: 0.4; cursor: default; }
 
 /* Folie en cours */

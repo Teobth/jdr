@@ -382,6 +382,11 @@ export class AdminCarteComponent {
     }
   }
 
+  /** Infobulle d'une case : le personnage qui s'y trouve, puis le décor. */
+  titreCase(c: CaseAffichee): string {
+    return [c.nomPersonnageSurCase, c.label].filter(Boolean).join(' — ');
+  }
+
   getNomAffiche(nomPersonnage: string | null): string {
     if (!nomPersonnage) return '';
     return nomPersonnage

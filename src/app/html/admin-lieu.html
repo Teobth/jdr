@@ -1,0 +1,92 @@
+<section class="prepa">
+  <button type="button" class="prepa-titre" (click)="ouvert.set(!ouvert())" [attr.aria-expanded]="ouvert()">
+    {{ ouvert() ? '▾' : '▸' }} Préparer les lieux : indices, personnes, ambiance
+  </button>
+
+  @if (ouvert()) {
+    @if (lieu(); as l) {
+      <div class="prepa-corps">
+        <label>Lieu préparé
+          <select [ngModel]="l.id" (ngModelChange)="choisir($event)">
+            @for (a of lieux(); track a.id) {
+              <option [ngValue]="a.id">{{ a.nom }}{{ a.id === lieuService.displayId() ? ' (affiché)' : '' }}</option>
+            }
+          </select>
+        </label>
+
+        <div class="rangee">
+          <label>Ambiance à l'arrivée
+            <select [ngModel]="l.sonId ?? null" (ngModelChange)="regler(l, { sonId: $event })">
+              <option [ngValue]="null">Aucune</option>
+              @for (s of sonsService.sonsSignal(); track s.id) { <option [ngValue]="s.id">{{ s.nom }}</option> }
+            </select>
+          </label>
+          <label>Carte du lieu
+            <select [ngModel]="l.carteId ?? null" (ngModelChange)="regler(l, { carteId: $event })">
+              <option [ngValue]="null">Aucune</option>
+              @for (c of carteService.cartesSignal(); track c.id) { <option [ngValue]="c.id">{{ c.nom }}{{ c.active ? ' (active)' : '' }}</option> }
+            </select>
+          </label>
+          @if (l.carteId != null) {
+            <button type="button" (click)="activerCarte(l.carteId)">Activer cette carte</button>
+          }
+        </div>
+
+        <h4>Personnes présentes</h4>
+        <div class="rangee">
+          @for (nom of l.presents ?? []; track nom) {
+            <span class="puce">{{ nom }} <button type="button" (click)="lieuService.definirPresence(l.id, nom, false)" [attr.aria-label]="'Retirer ' + nom">&times;</button></span>
+          }
+          <select #liste (change)="ajouterPersonne(l, liste)" aria-label="Faire venir un personnage">
+            <option value="">+ Faire venir…</option>
+            @for (nom of absents(); track nom) { <option [value]="nom">{{ nom }}</option> }
+          </select>
+        </div>
+
+        <h4>Indices à trouver</h4>
+        @for (i of l.indices ?? []; track i.id) {
+          <div class="indice" [class.trouve]="i.trouve">
+            <span class="indice-nom"><strong>{{ i.titre }}</strong> · {{ i.competence }}
+              @if (i.trouve) { <em>trouvé{{ i.trouve.par ? ' par ' + i.trouve.par : '' }}</em> }
+            </span>
+            <button type="button" (click)="lieuService.revelerIndice(l.id, i.id, !i.trouve)">{{ i.trouve ? 'Recacher' : 'Révéler' }}</button>
+            <button type="button" (click)="modifier(i)">Modifier</button>
+            <button type="button" (click)="supprimer(l, i)">Supprimer</button>
+          </div>
+        } @empty {
+          <p class="aide">Aucun indice : les joueurs ne voient pas de bouton « Fouiller ».</p>
+        }
+
+        @if (brouillon(); as b) {
+          <form class="formulaire" (ngSubmit)="enregistrer(l)">
+            <label>Titre <input type="text" name="titre" [(ngModel)]="b.titre" maxlength="100" required></label>
+            <label>Compétence qui permet de le trouver
+              <input type="text" name="competence" [(ngModel)]="b.competence" list="competences-fouille" maxlength="60" required>
+            </label>
+            <datalist id="competences-fouille">
+              @for (c of competences(); track c) { <option [value]="c"></option> }
+            </datalist>
+            <label>Ce que le groupe apprend <textarea name="texte" [(ngModel)]="b.texte" rows="4" maxlength="4000"></textarea></label>
+            <label>Document ajouté à l'enquête
+              <select name="documentId" [(ngModel)]="b.documentId">
+                <option [ngValue]="null">Aucun</option>
+                @for (d of documentService.documentsSignal(); track d.id) { <option [ngValue]="d.id">{{ d.titre }}</option> }
+              </select>
+            </label>
+            <div class="rangee">
+              <button type="submit" [disabled]="!b.titre.trim() || !b.competence.trim()">Enregistrer</button>
+              <button type="button" (click)="brouillon.set(null)">Annuler</button>
+            </div>
+          </form>
+        } @else {
+          <div class="rangee">
+            <button type="button" (click)="nouveau()">+ Ajouter un indice</button>
+            @if (l.essais?.length) {
+              <button type="button" (click)="lieuService.effacerFouilles(l.id)">Autoriser de nouvelles fouilles ({{ l.essais?.length }} essai(s))</button>
+            }
+          </div>
+        }
+      </div>
+    }
+  }
+</section>

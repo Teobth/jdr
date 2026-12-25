@@ -5,7 +5,7 @@ const MAX_NOTES_PAR_JOUEUR = 500;
 const MAX_CARACTERES = 4000;
 
 /** Une clé de note : « personnage:Nom », « document:3 » ou le carnet général du joueur. */
-const CLE_VALIDE = /^(?:personnage|document):[^\n]{1,100}$|^carnet:general$/;
+const CLE_VALIDE = /^(?:personnage|document|lieu):[^\n]{1,100}$|^carnet:general$/;
 
 /**
  * Notes privées des joueurs sur le tableau d'enquête.

@@ -205,6 +205,15 @@ class HistoiresStore {
 
         ecrire('actes.json', []);
 
+        const lieux = lire('affiche.json', []);
+        for (const a of lieux) {
+            a.visite = false;
+            delete a.essais;
+            for (const i of a.indices || []) i.trouve = null;
+        }
+        ecrire('affiche.json', lieux);
+        fs.rmSync(path.join(dossier, 'lieuActuel.json'), { force: true });
+
         const scenario = lire('scenario.json', []);
         for (const e of scenario) e.status = 'BLOQUÉ';
         ecrire('scenario.json', scenario);

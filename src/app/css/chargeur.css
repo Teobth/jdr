@@ -1,0 +1,15 @@
+:host { display: block; }
+.chargeur { padding: 10px 12px; text-align: left; border: 1px solid var(--couleur-bordure-forte); border-radius: var(--rayon-moyen); background: var(--couleur-surface-basse); }
+.chargeur.a-sec { border-color: #a33; }
+.entete { display: flex; justify-content: space-between; gap: 10px; color: var(--couleur-texte-clair); }
+.compte { font-variant-numeric: tabular-nums; color: var(--couleur-accent-or); }
+.a-sec .compte { color: #e06060; font-weight: 700; }
+.balles { display: flex; flex-wrap: wrap; gap: 2px; margin: 8px 0; }
+.balle { padding: 2px 3px; background: none; border: none; cursor: pointer; border-radius: var(--rayon-petit); }
+.balle:hover { background: rgba(255, 255, 255, 0.1); }
+.balle svg { display: block; fill: var(--couleur-accent-or); stroke: var(--couleur-accent-or); stroke-width: 1.2; }
+.tiree svg { fill: none; opacity: 0.45; }
+.actions { display: flex; gap: 8px; }
+.action { min-height: 2.4rem; padding: 6px 16px; font: inherit; cursor: pointer; color: var(--couleur-texte-clair); background: var(--couleur-fond-primaire); border: 1px solid var(--couleur-bordure-forte); border-radius: var(--rayon-petit); }
+.action:disabled { opacity: 0.4; cursor: default; }
+.a-sec .recharger { border-color: var(--couleur-accent-or); background: var(--couleur-accent-or); color: #111; font-weight: 700; }

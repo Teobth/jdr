@@ -21,7 +21,6 @@
       <img [src]="p.fullImageUrl" [alt]="p.nom" class="joueur-portrait">
       <div class="joueur-identite">
         <h3>{{ p.nom }}</h3>
-        <span class="joueur-profession">{{ p.profession }}</span>
         @if (p.mort) { <span class="badge-mort">Mort</span> }
       </div>
       <a class="btn-modifier-fiche"
@@ -96,10 +95,18 @@
         {label:'INT', val: p.fiche!.caracteristiques.INT},
         {label:'MVT', val: p.fiche!.caracteristiques.MVT}
       ]; track c.label) {
-        <div class="carac-case-admin">
-          <span class="carac-label-admin">{{ c.label }}</span>
-          <span class="carac-val-admin">{{ c.val }}</span>
-        </div>
+        @if (pnj && c.label !== 'MVT') {
+          <button type="button" class="carac-case-admin carac-jet" (click)="lancerPourPnj(p, c.label)"
+                  [title]="'Lancer ' + c.label + ' pour ' + p.nom">
+            <span class="carac-label-admin">{{ c.label }}</span>
+            <span class="carac-val-admin">{{ c.val }}</span>
+          </button>
+        } @else {
+          <div class="carac-case-admin">
+            <span class="carac-label-admin">{{ c.label }}</span>
+            <span class="carac-val-admin">{{ c.val }}</span>
+          </div>
+        }
       }
     </div>
 
@@ -108,6 +115,20 @@
       <span class="combat-item"><strong>Impact</strong> {{ p.fiche!.impact }}</span>
       <span class="combat-item"><strong>Carrure</strong> {{ p.fiche!.carrure }}</span>
       <span class="combat-item"><strong>Esquive</strong> {{ p.fiche!.esquive }} %</span>
+      @for (a of p.fiche!.armes; track $index) {
+        @if (capaciteDe(a); as capacite) {
+          <span class="combat-item munitions" [title]="a.nom + ' : ' + restantes(a) + ' / ' + capacite">
+            <strong>{{ a.nom }}</strong>
+            @if (capacite <= 30) {
+              <span class="barres" role="img" [attr.aria-label]="restantes(a) + ' balles sur ' + capacite">
+                @for (pleine of barres(a); track $index) { <i [class.tiree]="!pleine"></i> }
+              </span>
+            } @else {
+              {{ restantes(a) }} / {{ capacite }}
+            }
+          </span>
+        }
+      }
     </div>
 
     <!-- Habiletés et pouvoirs (PNJ uniquement, seulement s'il y en a) -->
@@ -191,6 +212,9 @@
 
 <!-- ───────────── PNJ ───────────── -->
 <h2 class="titre-pnj">PNJ</h2>
+<label class="jets-pnj">
+  <input type="checkbox" [(ngModel)]="jetsPnjVisibles"> Montrer aux joueurs les jets des PNJ
+</label>
 
 @if (pnj().length === 0) {
   <p class="vide">Aucun PNJ n'a encore de fiche renseignée.</p>

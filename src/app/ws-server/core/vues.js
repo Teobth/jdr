@@ -36,6 +36,26 @@ function creerTransformateur(getStores) {
     const documentsVisibles = (liste) => liste.filter(d => d.accessible);
     const cartesJoueur = (liste) => liste.filter(c => c.active).map(brouillard.vueJoueur);
 
+    /**
+     * Les lieux d'un joueur : celui affiché et ceux déjà visités, avec les seuls indices trouvés.
+     * Pour le lieu affiché : les compétences de fouille, SES essais et les personnes présentes.
+     */
+    function lieuxVisibles(session, liste, courant = getStores().lieu.getCurrentDisplayId()) {
+        const moi = session?.nomPersonnage || null;
+        return liste
+            .filter(a => a.visite || Number(a.id) === Number(courant))
+            .map(({ indices = [], essais = [], presents = [], sonId, ...publics }) => {
+                const ici = Number(publics.id) === Number(courant);
+                return {
+                    ...publics,
+                    indices: indices.filter(i => i.trouve).map(({ id, titre, texte, documentId, trouve }) => ({ id, titre, texte, documentId, trouve })),
+                    competences: ici ? [...new Set(indices.map(i => i.competence))] : [],
+                    tentees: ici ? essais.filter(e => e.nom === moi).map(e => e.competence) : [],
+                    presents: ici ? presents : []
+                };
+            });
+    }
+
     function etatInitial(session, etat) {
         if (estMJ(session)) {
             return { ...etat, cartes: etat.cartes.map(brouillard.vueMJ), notesPrivees: {} };
@@ -44,6 +64,7 @@ function creerTransformateur(getStores) {
         return {
             ...etat,
             personnages: personnagesVisibles(session, etat.personnages),
+            affiches: lieuxVisibles(session, etat.affiches, etat.displayId),
             documents: documentsVisibles(etat.documents),
             scenario: [],
             cartes: cartesJoueur(etat.cartes),
@@ -74,6 +95,7 @@ function creerTransformateur(getStores) {
             case 'INITIAL_STATE': return etatInitial(session, payload);
             case 'UPDATE_PERSONNAGES': return personnagesVisibles(session, payload);
             case 'UPDATE_DOCUMENTS': return documentsVisibles(payload);
+            case 'UPDATE_AFFICHES': return lieuxVisibles(session, payload);
             case 'UPDATE_CARTES': return cartesJoueur(payload);
             case 'UPDATE_CARTE': return payload.active ? brouillard.vueJoueur(payload) : undefined;
             case 'JOURNAL_ENTREE': return payload.visibilite === 'mj' ? undefined : payload;

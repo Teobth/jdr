@@ -2,11 +2,12 @@ import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { LieuService } from '../service/lieuService';
+import { AdminLieuComponent } from './admin-lieu';
 
 @Component({
   standalone: true,
   selector: 'app-admin-affiche',
-  imports: [RouterModule, FormsModule],
+  imports: [RouterModule, FormsModule, AdminLieuComponent],
   templateUrl: '../html/admin-affiche.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../css/admin.css']

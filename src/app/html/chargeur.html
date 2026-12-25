@@ -1,0 +1,23 @@
+<div class="chargeur" [class.a-sec]="restantes() === 0">
+  <div class="entete">
+    <strong>{{ arme().nom }}</strong>
+    <span class="compte" aria-live="polite">{{ restantes() === 0 ? 'Vide' : restantes() + ' / ' + capacite() }}</span>
+  </div>
+
+  <div class="balles">
+    @for (pleine of balles(); track $index) {
+      <button type="button" class="balle" [class.tiree]="!pleine" (click)="agir(pleine ? 'tirer' : 'remettre')"
+              [attr.aria-label]="pleine ? 'Tirer une balle' : 'Douille vide : remettre la balle'"
+              [title]="pleine ? 'Tirer' : 'Remettre (en cas d\'erreur)'">
+        <svg viewBox="0 0 12 32" width="12" height="32" aria-hidden="true">
+          <path d="M1 31 V13 C1 7 3.5 1 6 1 C8.5 1 11 7 11 13 V31 Z" />
+        </svg>
+      </button>
+    }
+  </div>
+
+  <div class="actions">
+    <button type="button" class="action" (click)="agir('tirer')" [disabled]="restantes() === 0">Tirer</button>
+    <button type="button" class="action recharger" (click)="agir('recharger')" [disabled]="restantes() === capacite()">Recharger</button>
+  </div>
+</div>

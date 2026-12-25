@@ -424,6 +424,28 @@ class PersonnagesStore {
         return retire;
     }
 
+    /**
+     * Munitions d'une arme à feu (celle dont la capacité est un nombre).
+     * `restantes` absent = arme pleine. `nom` évite de toucher la mauvaise arme si la liste a changé.
+     * @param {'tirer'|'remettre'|'recharger'} action
+     * @returns {{arme: string, restantes: number, capacite: number}|null} null si rien n'a changé
+     */
+    munitions(personnageNom, index, nom, action) {
+        const armes = this.getParNom(personnageNom)?.fiche?.armes;
+        const arme = Array.isArray(armes) ? (armes[index]?.nom === nom ? armes[index] : armes.find(a => a.nom === nom)) : null;
+        const capacite = Math.min(parseInt(arme?.capacite, 10) || 0, 200);
+        if (capacite <= 0) return null;
+        const avant = Math.min(Number.isInteger(arme.restantes) ? arme.restantes : capacite, capacite);
+        const apres = action === 'recharger' ? capacite
+            : action === 'tirer' ? Math.max(0, avant - 1)
+            : action === 'remettre' ? Math.min(capacite, avant + 1)
+            : avant;
+        if (apres === avant) return null;
+        arme.restantes = apres;
+        saveAndBroadcast(this.wss, FILES.PERSONNAGES, 'UPDATE_PERSONNAGES', this.data);
+        return { arme: arme.nom, restantes: apres, capacite };
+    }
+
     /** Enregistre l'état de folie calculé après un jet de SAN (voir folie.js). */
     appliquerFolie(nom, changements) {
         const fiche = this.getParNom(nom)?.fiche;

@@ -380,3 +380,14 @@
 .outils-table input:not([type='checkbox']), .outils-table button { font: inherit; padding: 6px 10px; border-radius: var(--rayon-petit); border: 1px solid var(--couleur-bordure-forte); background: var(--couleur-fond-primaire); color: var(--couleur-texte-clair); }
 .outils-table button { cursor: pointer; }
 .outils-table button:disabled { opacity: 0.4; cursor: default; }
+
+/* Balles restantes, sur la ligne d'esquive */
+.combat-ligne { flex-wrap: wrap; }
+.barres { display: inline-flex; flex-wrap: wrap; gap: 2px; margin-left: 4px; vertical-align: -2px; }
+.barres i { width: 3px; height: 14px; border-radius: 1px; background: var(--couleur-accent-or); }
+.barres i.tiree { opacity: 0.22; }
+
+/* Caractéristiques des PNJ : un clic lance le jet */
+.carac-jet { font: inherit; background: none; border: 1px solid var(--couleur-bordure-forte); border-radius: var(--rayon-petit); padding: 2px 0; cursor: pointer; }
+.carac-jet:hover, .carac-jet:focus-visible { border-color: var(--couleur-accent-or); background: rgba(255, 255, 255, 0.06); }
+.jets-pnj { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 12px; font-size: 0.9em; cursor: pointer; }

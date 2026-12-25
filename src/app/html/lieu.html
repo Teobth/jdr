@@ -39,3 +39,85 @@
     <p>Chargement de l'ambiance...</p>
   }
 </article>
+
+@if (detailsAffiche(); as lieu) {
+  <div class="scene">
+    @if (!estIci()) {
+      <p class="rappel">Vous relisez un lieu déjà visité.</p>
+    }
+
+    @if (carteDisponible()) {
+      <a class="scene-bouton" routerLink="/carte">🗺️ Voir la carte</a>
+    }
+
+    @if (presents().length) {
+      <section class="scene-bloc">
+        <h3>Personnes présentes</h3>
+        <div class="personnes">
+          @for (p of presents(); track p.nom) {
+            <button type="button" class="personne" [class.ouverte]="personneOuverte() === p.nom" [attr.aria-expanded]="personneOuverte() === p.nom" (click)="basculerPersonne(p.nom)">
+              @if (p.fullImageUrl) { <img [src]="p.fullImageUrl" [alt]="''"> }
+              <span>{{ p.nom }}</span>
+            </button>
+          }
+        </div>
+        @if (fiche(); as p) {
+          <div class="personne-fiche">
+            <p><strong>{{ p.nom }}</strong> · {{ p.profession }} · {{ p.age }} ans · {{ p.mort ? 'Mort' : 'En vie' }}</p>
+            @for (secret of p.secrets; track secret.cle) {
+              @if (secret.debloque) { <p class="secret"><strong>{{ secret.cle }}</strong>{{ secret.valeur }}</p> }
+            }
+          </div>
+        }
+      </section>
+    }
+
+    @if (estJoueur() && estIci() && lieu.competences?.length) {
+      <section class="scene-bloc">
+        <h3>Fouiller</h3>
+        <div class="fouilles">
+          @for (c of lieu.competences; track c) {
+            <button type="button" class="scene-bouton" [disabled]="lieu.tentees?.includes(c)" (click)="fouiller(lieu, c)">
+              {{ c }} @if (lieu.tentees?.includes(c)) { <small>(tenté)</small> }
+            </button>
+          }
+        </div>
+        <p class="aide">Un essai par compétence. Après un échec, le bouton 🎲 permet de dépenser de la Chance ou de redoubler.</p>
+      </section>
+    }
+
+    @if (trouvailles().length) {
+      <section class="scene-bloc">
+        <h3>Indices découverts</h3>
+        @for (i of trouvailles(); track i.id) {
+          <article class="indice">
+            <h4>{{ i.titre }}</h4>
+            @if (i.texte) { <p class="indice-texte">{{ i.texte }}</p> }
+            <p class="aide">
+              @if (i.trouve?.par) { Trouvé par {{ i.trouve?.par }}. }
+              @if (i.documentId !== null) { <a routerLink="/enquete">Un document a rejoint l'enquête.</a> }
+            </p>
+          </article>
+        }
+      </section>
+    }
+
+    @if (estJoueur()) {
+      <section class="scene-bloc">
+        <h3>Mes notes sur ce lieu</h3>
+        <app-notes-privees [cle]="'lieu:' + lieu.id" [lignes]="3" />
+      </section>
+    }
+
+    @if (visites().length > 1) {
+      <section class="scene-bloc">
+        <h3>Lieux visités</h3>
+        <div class="fouilles">
+          @for (v of visites(); track v.id) {
+            <button type="button" class="scene-bouton" [class.actif]="v.id === lieu.id" (click)="consulter(v.id)">{{ v.nom }}</button>
+          }
+        </div>
+      </section>
+    }
+  </div>
+}

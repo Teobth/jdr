@@ -1,4 +1,5 @@
 const { broadcast: envoyerATous } = require('./persistence');
+const scene = require('../domains/scene');
 
 /**
  * Commandes réservées au MJ qui n'ont pas le préfixe « MJ_ » (les autres sont reconnues à leur préfixe).
@@ -25,11 +26,12 @@ const DU_JOUEUR = new Set([
     'JOUEUR_AJOUTER_OBJET_COMMAND',
     'JOUEUR_RETIRER_OBJET_COMMAND',
     'JOUEUR_DEPENSER_CHANCE_COMMAND',
-    'JOUEUR_REDOUBLER_COMMAND'
+    'JOUEUR_REDOUBLER_COMMAND',
+    'JOUEUR_FOUILLER_COMMAND'
 ]);
 
 /** Commandes ouvertes au joueur (sur son personnage) ET au MJ (sur le personnage nommé dans le message). */
-const JOUEUR_OU_MJ = new Set(['JOUEUR_MODIFIER_STATS_COMMAND']);
+const JOUEUR_OU_MJ = new Set(['JOUEUR_MODIFIER_STATS_COMMAND', 'MUNITIONS_COMMAND']);
 
 /**
  * Vérifie qu'une session a le droit d'envoyer cette commande.
@@ -122,6 +124,14 @@ function buildCommandHandlers(stores, ws, contexte) {
             const objet = personnages.retirerObjet(session.nomPersonnage, data.index, data.objet);
             if (objet) journal.ajouter({ type: 'stats', visibilite: 'mj', texte: `${session.nomPersonnage} retire de son inventaire : ${objet}` });
         },
+        // Munitions : le joueur sur son arme, le MJ sur celle du personnage nommé.
+        MUNITIONS_COMMAND: (data) => {
+            const nom = session.role === 'mj' ? data.personnageNom : session.nomPersonnage;
+            const r = personnages.munitions(nom, data.index, data.arme, data.action);
+            if (!r) return;
+            if (data.action === 'recharger') journal.ajouter({ type: 'stats', visibilite: 'tous', texte: `${nom} recharge : ${r.arme}` });
+            else if (r.restantes === 0) journal.ajouter({ type: 'stats', visibilite: 'tous', texte: `${nom} n'a plus de munitions : ${r.arme}` });
+        },
         MJ_CREER_PERSONNAGE_COMMAND: (data) => personnages.creerPersonnage(data),
         MJ_MODIFIER_PROFESSION_COMMAND: (data) => personnages.modifierProfession(data.nom, data.profession),
         MJ_MODIFIER_PORTRAIT_COMMAND: (data) => personnages.modifierPortrait(data.nom, data.portraitUrl),
@@ -133,6 +143,7 @@ function buildCommandHandlers(stores, ws, contexte) {
             liensJoueurs.supprimerLiensDe('personnage', data.nom);
             positionsJoueurs.supprimerPosition('personnage', data.nom);
             notes.supprimerEntite('personnage', data.nom);
+            lieu.oublierPersonnage(data.nom);
         },
         // Débloque / rebloque un personnage (PNJ) pour l'écran de connexion, et prévient les écrans de connexion ouverts.
         MJ_BASCULER_JOUABLE_COMMAND: (data) => {
@@ -200,12 +211,15 @@ function buildCommandHandlers(stores, ws, contexte) {
         },
 
         // --- Lieu / Affiche ---
-        UPDATE_DISPLAY_ID_COMMAND: (data) => {
-            lieu.updateDisplayId(data.displayId);
-            const a = lieu.getAffiches().find(x => Number(x.id) === Number(data.displayId));
-            if (a) journal.ajouter({ type: 'lieu', texte: `Lieu : ${a.nom}` });
-        },
+        UPDATE_DISPLAY_ID_COMMAND: (data) => scene.afficher(stores, data.displayId),
         MJ_CREER_LIEU_COMMAND: (data) => lieu.creerLieu(data),
+        MJ_REGLER_LIEU_COMMAND: (data) => lieu.reglages(data.lieuId, data),
+        MJ_PRESENCE_LIEU_COMMAND: (data) => scene.presence(stores, data.lieuId, data.nom, !!data.present),
+        MJ_ENREGISTRER_INDICE_COMMAND: (data) => notifier(ws, lieu.enregistrerIndice(data.lieuId, data.indice)),
+        MJ_SUPPRIMER_INDICE_COMMAND: (data) => lieu.supprimerIndice(data.lieuId, data.indiceId),
+        MJ_REVELER_INDICE_COMMAND: (data) => scene.reveler(stores, data.lieuId, data.indiceId, !!data.revele),
+        MJ_EFFACER_FOUILLES_COMMAND: (data) => lieu.effacerEssais(data.lieuId),
+        JOUEUR_FOUILLER_COMMAND: (data) => notifier(ws, scene.fouiller(stores, session, data.lieuId, data.competence)),
 
         // --- Connexion ---
         DEMANDER_ETAT_COMMAND: () => contexte.envoyerEtat?.(),
@@ -251,11 +265,15 @@ function buildCommandHandlers(stores, ws, contexte) {
 
         JOUEUR_DEPENSER_CHANCE_COMMAND: (data) => {
             const r = des.depenserChance(session, data.entreeId);
-            if (!r.ok) notifier(ws, r);
+            if (!r.ok) return notifier(ws, r);
+            const trouvaille = scene.conclure(stores, session.nomPersonnage);
+            if (trouvaille) notifier(ws, trouvaille);
         },
         JOUEUR_REDOUBLER_COMMAND: (data) => {
             const r = des.redoubler(session, data.entreeId);
-            if (!r.ok) notifier(ws, r);
+            if (!r.ok) return notifier(ws, r);
+            const trouvaille = scene.conclure(stores, session.nomPersonnage);
+            if (trouvaille) notifier(ws, trouvaille);
         },
         // Le même test demandé d'un coup à tous les personnages-joueurs.
         MJ_JET_GROUPE_COMMAND: (data) => {

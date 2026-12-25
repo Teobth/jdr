@@ -242,7 +242,7 @@ class DesStore {
      *  - { secret: true }                      : MJ seulement, le résultat reste dans le journal du MJ.
      * @returns {{ok: boolean, message?: string}}
      */
-    lancer(session, data) {
+    lancer(session, data, extra = {}) {
         if (!session) return { ok: false, message: 'Connexion requise.' };
         const mj = session.role === 'mj';
         const auteur = mj ? 'MJ' : session.nomPersonnage;
@@ -293,7 +293,8 @@ class DesStore {
             texte: `${auteur}${pour} — ${sujet} : ${tirage.valeur}${bonusTexte}${niveau ? ' — ' + LIBELLES_NIVEAU[niveau] : ''}`,
             jet: {
                 genre: 'd100', label, cible, valeur: tirage.valeur, niveau, bonus,
-                dizaines: tirage.dizaines, unites: tirage.unites, perso: persoVise
+                dizaines: tirage.dizaines, unites: tirage.unites, perso: persoVise,
+                ...extra
             }
         });
         // Progression : une compétence réussie (sans dé bonus, pas en secret) est cochée.
@@ -351,7 +352,7 @@ class DesStore {
             type: 'jet', auteur: perso.nom, visibilite: 'tous',
             texte: `${perso.nom} redouble — ${label} (${cible}) : ${tirage.valeur} — ${LIBELLES_NIVEAU[niveau]}`
                 + (reussi ? '' : ' · le Gardien impose une conséquence grave'),
-            jet: { genre: 'd100', label, cible, valeur: tirage.valeur, niveau, bonus, dizaines: tirage.dizaines, unites: tirage.unites, perso: perso.nom, pousse: true, origine: entree.id }
+            jet: { genre: 'd100', label, cible, valeur: tirage.valeur, niveau, bonus, dizaines: tirage.dizaines, unites: tirage.unites, perso: perso.nom, pousse: true, origine: entree.id, ...(entree.jet.fouille && { fouille: entree.jet.fouille }) }
         });
         if (reussi && bonus <= 0) this.personnages.cocherCompetence?.(perso.nom, label);
         return { ok: true };

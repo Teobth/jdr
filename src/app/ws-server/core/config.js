@@ -118,7 +118,8 @@ function appliquer(id) {
         POSITIONS_JOUEURS: path.join(r, 'positionsJoueurs.json'),
         SONS: path.join(r, 'sons.json'),
         JOURNAL: path.join(r, 'journal.json'),
-        NOTES_PRIVEES: path.join(r, 'notesPrivees.json')
+        NOTES_PRIVEES: path.join(r, 'notesPrivees.json'),
+        LIEU_ACTUEL: path.join(r, 'lieuActuel.json')
     });
 }
 

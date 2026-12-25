@@ -1,0 +1,27 @@
+.scene { max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.scene-bloc { padding: 18px 22px; background: var(--couleur-boite-info); border: 1px solid var(--couleur-bordure-forte); }
+.scene-bloc h3 { margin: 0 0 12px; color: var(--couleur-accent-or); font-family: var(--font-titre); }
+.rappel { margin: 0; text-align: center; font-style: italic; color: var(--couleur-texte-secondaire); }
+.aide { margin: 8px 0 0; font-size: 0.85em; color: var(--couleur-texte-secondaire); }
+.aide a { color: var(--couleur-accent-or); }
+.fouilles { display: flex; flex-wrap: wrap; gap: 8px; }
+.scene-bouton {
+  min-height: 2.6rem; padding: 8px 16px; font: inherit; text-align: center; text-decoration: none; cursor: pointer;
+  color: var(--couleur-texte-clair); background: var(--couleur-surface-basse); border: 1px solid var(--couleur-accent-or);
+}
+.scene-bouton:disabled { opacity: 0.45; cursor: default; }
+.scene-bouton.actif { background: var(--couleur-accent-or); color: #111; }
+.personnes { display: flex; flex-wrap: wrap; gap: 12px; }
+.personne {
+  width: 110px; padding: 6px; font: inherit; font-size: 0.85em; cursor: pointer;
+  color: var(--couleur-texte-clair); background: var(--couleur-surface-basse); border: 1px solid var(--couleur-bordure-forte);
+}
+.personne.ouverte { border-color: var(--couleur-accent-or); }
+.personne img { display: block; width: 100%; height: 110px; object-fit: cover; object-position: top; margin-bottom: 4px; }
+.personne-fiche { margin-top: 12px; }
+.secret, .indice-texte { white-space: pre-line; overflow-wrap: anywhere; }
+.secret strong { display: block; color: var(--couleur-accent-or); }
+.indice { padding: 10px 0; border-top: 1px solid var(--couleur-bordure); }
+.indice:first-of-type { border-top: none; padding-top: 0; }
+.indice h4 { margin: 0 0 4px; color: var(--couleur-texte-clair); }
+.indice-texte { margin: 0; line-height: 1.55; }

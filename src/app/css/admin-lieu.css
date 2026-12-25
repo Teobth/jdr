@@ -1,0 +1,19 @@
+.prepa { margin-top: 12px; text-align: left; }
+.prepa button, .prepa select, .prepa input, .prepa textarea {
+  font: inherit; color: var(--couleur-texte-clair); background: var(--couleur-fond-primaire);
+  border: 1px solid var(--couleur-bordure-forte); border-radius: var(--rayon-petit); padding: 6px 10px; max-width: 100%;
+}
+.prepa button { cursor: pointer; }
+.prepa button:disabled { opacity: 0.4; cursor: default; }
+.prepa .prepa-titre { border-color: var(--couleur-accent-or); color: var(--couleur-accent-or); }
+.prepa-corps { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; padding: 14px; border: 1px solid var(--couleur-bordure); border-radius: var(--rayon-moyen); }
+label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9em; }
+h4 { margin: 8px 0 0; color: var(--couleur-accent-or); }
+.rangee { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.puce { display: inline-flex; align-items: center; gap: 6px; padding: 2px 4px 2px 12px; border: 1px solid var(--couleur-bordure-forte); border-radius: var(--rayon-pilule); }
+.prepa .puce button { border: none; background: none; padding: 2px 8px; }
+.indice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--couleur-bordure); }
+.indice-nom { flex: 1 1 14rem; }
+.indice em { margin-left: 8px; color: var(--couleur-accent-or); font-size: 0.85em; }
+.formulaire { display: flex; flex-direction: column; gap: 8px; padding: 10px; background: rgba(0,0,0,0.25); border-radius: var(--rayon-petit); }
+.aide { font-size: 0.85em; opacity: 0.7; margin: 0; }

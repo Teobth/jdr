@@ -2,9 +2,10 @@ import { Component, computed, inject, ChangeDetectionStrategy } from '@angular/c
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { PersonnageService, Personnage, Competence, Pouvoir } from '../service/personnageService';
+import { PersonnageService, Personnage, Competence, Pouvoir, Arme } from '../service/personnageService';
 import { AuthService } from '../service/authService';
 import { DesService } from '../service/desService';
+import { capaciteDe } from './chargeur';
 
 /** Jauges modifiables rapidement par le MJ : points de vie, points de magie, santé mentale. */
 type Jauge = 'pv' | 'pm' | 'sm';
@@ -18,6 +19,21 @@ type Jauge = 'pv' | 'pm' | 'sm';
   styleUrls: ['../css/admin-joueurs.css']
 })
 export class AdminJoueursComponent {
+  protected readonly capaciteDe = capaciteDe;
+  /** Les jets des PNJ restent entre les mains du MJ, sauf s'il coche la case. */
+  jetsPnjVisibles = false;
+
+  protected restantes(a: Arme): number {
+    return Math.min(a.restantes ?? capaciteDe(a), capaciteDe(a));
+  }
+
+  protected barres(a: Arme): boolean[] {
+    return Array.from({ length: capaciteDe(a) }, (_, i) => i < this.restantes(a));
+  }
+
+  protected lancerPourPnj(p: Personnage, carac: string): void {
+    this.des.lancer({ jet: carac, nomPersonnage: p.nom, secret: !this.jetsPnjVisibles });
+  }
   private personnageService = inject(PersonnageService);
   private authService = inject(AuthService);
   private des = inject(DesService);

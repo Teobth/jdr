@@ -128,6 +128,7 @@
       } @else if (pionSelectionne()) {
         <p class="info-selection">
           Pion sélectionné : <strong>{{ pionSelectionne() }}</strong> — cliquez une case libre pour le déplacer.
+          <button (click)="onRetirerPion(pionSelectionne()!)" class="btn-danger">Retirer de la carte</button>
           <button (click)="annulerSelection()" class="btn-annuler">Annuler</button>
         </p>
       } @else if (modeReveler()) {
@@ -184,8 +185,8 @@
 
         @for (c of cases(); track c.q + '_' + c.r) {
           <g (click)="onClickCase(c)" (mouseenter)="onSurvolCase(c)" class="case-cliquable">
-            @if (c.label) {
-              <title>{{ c.label }}</title>
+            @if (c.nomPersonnageSurCase || c.label) {
+              <title>{{ titreCase(c) }}</title>
             }
             <polygon
               [attr.points]="c.points"
@@ -243,20 +244,6 @@
         [(rayonReveler)]="rayonReveler"
         (placerPnj)="choisirPnjAPlacer($event)"
       />
-
-      <h4>Pions sur cette carte</h4>
-      @if (carteEditee()!.pions.length === 0) {
-        <p class="vide">Aucun pion sur cette carte.</p>
-      } @else {
-        <ul class="liste-pions">
-          @for (pion of carteEditee()!.pions; track pion.nomPersonnage) {
-            <li>
-              {{ pion.nomPersonnage }} ({{ pion.q }}, {{ pion.r }})
-              <button (click)="onRetirerPion(pion.nomPersonnage)" class="btn-danger">Retirer</button>
-            </li>
-          }
-        </ul>
-      }
     } @else {
       <p class="vide">Sélectionnez une carte à gauche pour l'éditer.</p>
     }
