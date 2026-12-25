@@ -89,6 +89,11 @@ export class DocumentService {
     }
   }
 
+  /** MJ : affiche un document (par id) ou un portrait (par nom) en grand chez tous les joueurs. */
+  montrer(genre: 'document' | 'personnage', id: number | string): void {
+    this.socket$?.next({ type: 'MJ_MONTRER_COMMAND', genre, id });
+  }
+
   /** Crée un nouveau document vierge (accessible=false par défaut). */
   creerDocument(champs: NouveauDocument): void {
     if (this.socket$) {

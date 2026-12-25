@@ -3,6 +3,9 @@ import { computed, inject, Injectable, PLATFORM_ID, signal } from '@angular/core
 import { Connexion, connexionPartagee } from './socketPartage';
 
 export interface JetJournal {
+  /** Attaque : arme utilisée, et si elle s'est enrayée. */
+  arme?: string;
+  enraye?: boolean;
   genre: 'd100' | 'expression' | 'san';
   label?: string;
   cible?: number | null;
@@ -145,6 +148,12 @@ export class DesService {
 
   redoubler(entreeId: number | string): void {
     this.envoyer({ type: 'JOUEUR_REDOUBLER_COMMAND', entreeId });
+  }
+
+  /** Attaque avec une arme de sa fiche (jet, balle et panne gérés par le serveur). */
+  attaquer(index: number, arme: string): void {
+    this.envoyer({ type: 'JOUEUR_ATTAQUER_COMMAND', index, arme, bonus: this.bonusCourant() });
+    this.bonusCourant.set(0);
   }
 
   mjJetGroupe(jet: string, secret: boolean): void {

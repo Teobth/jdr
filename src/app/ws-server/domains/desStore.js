@@ -305,6 +305,44 @@ class DesStore {
     }
 
     /**
+     * Attaque en un geste avec une arme de SA fiche : d100 contre la valeur « Ord. » de l'arme ; une arme à
+     * feu perd une balle, ou s'enraye si le jet atteint sa valeur de panne.
+     * @returns {{ok: boolean, message?: string}}
+     */
+    attaquer(session, data) {
+        if (!session || session.role !== 'joueur') return { ok: false, message: 'Réservé au joueur.' };
+        const perso = this.personnages.getParNom(session.nomPersonnage);
+        const armes = perso?.fiche?.armes || [];
+        const arme = armes[data.index]?.nom === data.arme ? armes[data.index] : armes.find(a => a.nom === data.arme);
+        if (!arme) return { ok: false, message: 'Arme introuvable.' };
+        const cible = parseInt(arme.ordinaire, 10);
+        if (!(cible >= 1 && cible <= 100)) return { ok: false, message: `${arme.nom} n'a pas de valeur « Ord. » sur ta fiche : demande au Gardien de la renseigner.` };
+
+        const capacite = Math.min(parseInt(arme.capacite, 10) || 0, 200);
+        if (capacite > 0 && arme.enrayee) return { ok: false, message: `${arme.nom} est enrayée.` };
+        if (capacite > 0 && arme.restantes === 0) return { ok: false, message: `${arme.nom} est vide : recharge.` };
+
+        const bonus = entier(data.bonus, -2, 2, 0);
+        const tirage = lancerD100(bonus);
+        const panne = parseInt(arme.panne, 10);
+        const enraye = capacite > 0 && panne > 0 && tirage.valeur >= panne;
+        const niveau = enraye ? 'echec' : niveauDe(tirage.valeur, cible);
+        if (enraye) this.personnages.enrayer(perso.nom, arme.nom);
+        else if (capacite > 0) this.personnages.munitions(perso.nom, data.index, arme.nom, 'tirer');
+
+        const label = `Combat — ${arme.nom}`.slice(0, 60);
+        this.journal.ajouter({
+            type: 'jet', auteur: perso.nom, visibilite: 'tous',
+            texte: `${perso.nom} attaque — ${arme.nom} (${cible}) : ${tirage.valeur} — ${enraye ? 'Arme enrayée !' : LIBELLES_NIVEAU[niveau]}`,
+            jet: { genre: 'd100', label, cible, valeur: tirage.valeur, niveau, bonus, dizaines: tirage.dizaines, unites: tirage.unites, perso: perso.nom, arme: arme.nom, ...(enraye && { enraye: true }) }
+        });
+        // Progression : on coche la compétence de combat correspondante, quand une seule a cette valeur.
+        const competences = (perso.fiche.competences || []).filter(c => /^(combat|corps a corps|bagarre|armes? a feu)/.test(normaliser(c.nom)) && Number(c.valeur) === cible);
+        if (competences.length === 1 && estReussite(niveau) && bonus <= 0) this.personnages.cocherCompetence?.(perso.nom, competences[0].nom);
+        return { ok: true };
+    }
+
+    /**
      * Le jet raté qu'un joueur veut rattraper : le SIEN, son dernier d100, ni maladresse,
      * ni Chance/SAN, ni déjà rattrapé ou redoublé.
      * @returns {{entree: object, perso: object}|{erreur: string}}
@@ -316,7 +354,7 @@ class DesStore {
         const perso = this.personnages.getParNom(session.nomPersonnage);
         if (!perso || !entree || entree.id !== entreeId) return { erreur: 'Seul ton dernier jet peut être rattrapé.' };
         const j = entree.jet;
-        if (j.niveau !== 'echec' || j.pousse || j.origine !== undefined || SANS_SECONDE_TENTATIVE.has(normaliser(j.label))) {
+        if (j.niveau !== 'echec' || j.enraye || j.pousse || j.origine !== undefined || SANS_SECONDE_TENTATIVE.has(normaliser(j.label))) {
             return { erreur: 'Ce jet ne peut pas être rattrapé.' };
         }
         return { entree, perso };

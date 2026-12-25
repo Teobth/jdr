@@ -2,14 +2,14 @@
   <nav class="main-nav" [class.nav-joueur]="authService.estConnecte() && !authService.estMJ()">
     @if (authService.estConnecte()) {
       <ul>
-        <li><a routerLink="/lieu" routerLinkActive="active-tab">Lieu</a></li>
+        <li><a routerLink="/lieu" routerLinkActive="active-tab">Lieu@if (nouveautes.lieu()) {<span class="pastille" title="Du nouveau"></span>}</a></li>
 
         @if (!authService.estMJ()) {
           <li><a routerLink="/carte" routerLinkActive="active-tab">Carte</a></li>
           <li><a routerLink="/" routerLinkActive="active-tab" [routerLinkActiveOptions]="{ exact: true }">Mon Perso</a></li>
         }
 
-        <li><a routerLink="/enquete" routerLinkActive="active-tab">Enquête</a></li>
+        <li><a routerLink="/enquete" routerLinkActive="active-tab">Enquête@if (nouveautes.enquete()) {<span class="pastille" title="Du nouveau"></span>}</a></li>
 
         @if (authService.estMJ()) {
           <li><a routerLink="/admin" routerLinkActive="active-tab">Admin</a></li>
@@ -35,5 +35,6 @@
 </main>
 
 <app-table-de-jeu />
+<app-montrer />
 
 <footer></footer>

@@ -1,0 +1,13 @@
+@if (montre(); as m) {
+  <div class="voile" role="dialog" aria-modal="true" [attr.aria-label]="m.titre">
+    <div class="piece">
+      <h2>{{ m.titre }}</h2>
+      @if (m.imageUrl) { <img [src]="m.imageUrl" [alt]="m.titre"> }
+      @if (m.texte) { <p>{{ m.texte }}</p> }
+      <div class="boutons">
+        <button type="button" (click)="fermer()">Fermer</button>
+        <a routerLink="/enquete" (click)="fermer()">Voir l'enquête</a>
+      </div>
+    </div>
+  </div>
+}

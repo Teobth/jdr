@@ -39,7 +39,7 @@ export class TableDeJeuComponent {
     const siens = this.des.entrees().filter(e => e.jet?.genre === 'd100' && e.jet.perso === nom && e.visibilite === 'tous');
     const e = siens[siens.length - 1];
     const j = e?.jet;
-    if (!e || !j || j.niveau !== 'echec' || j.pousse || j.origine !== undefined) return null;
+    if (!e || !j || j.niveau !== 'echec' || j.enraye || j.pousse || j.origine !== undefined) return null;
     if (j.label === 'Chance' || j.label === 'Santé mentale') return null;
     const chance = this.personnages.personnagesSignal().find(p => p.nom === nom)?.fiche?.chance ?? 0;
     const cout = (j.valeur ?? 0) - (j.cible ?? 0);

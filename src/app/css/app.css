@@ -46,3 +46,6 @@
   .main-nav.nav-joueur .nav-deconnexion { margin-left: auto; }
   .main-nav.nav-joueur .nav-deconnexion a { display: inline-block; padding: 8px 0; }
 }
+
+/* Du nouveau dans un onglet */
+.pastille { display: inline-block; width: 9px; height: 9px; margin-left: 6px; vertical-align: top; border-radius: 50%; background: #e0524a; box-shadow: 0 0 6px #e0524a; }

@@ -5,7 +5,7 @@ import { Router } from '@angular/router';
 import { PersonnageService, FicheCthulhu, Competence } from '../service/personnageService';
 import { AuthService } from '../service/authService';
 import { DesService } from '../service/desService';
-import { ChargeurComponent, capaciteDe } from './chargeur';
+import { ChargeurComponent } from './chargeur';
 import { ficheACompleter } from './creationFiche';
 
 /** Sections de la fiche, pour la navigation rapide (collante) sur téléphone. */
@@ -35,7 +35,6 @@ export class MonPersonnageComponent {
   protected des = inject(DesService);
 
   protected readonly sections = SECTIONS_FICHE;
-  protected readonly capaciteDe = capaciteDe;
 
   /** Bascule entre la vue résumé (existante) et la fiche complète. */
   readonly afficherFicheComplete = signal(true);

@@ -435,6 +435,12 @@ class PersonnagesStore {
         const arme = Array.isArray(armes) ? (armes[index]?.nom === nom ? armes[index] : armes.find(a => a.nom === nom)) : null;
         const capacite = Math.min(parseInt(arme?.capacite, 10) || 0, 200);
         if (capacite <= 0) return null;
+        if (action === 'debloquer') {
+            if (!arme.enrayee) return null;
+            delete arme.enrayee;
+            saveAndBroadcast(this.wss, FILES.PERSONNAGES, 'UPDATE_PERSONNAGES', this.data);
+            return { arme: arme.nom, restantes: arme.restantes ?? capacite, capacite };
+        }
         const avant = Math.min(Number.isInteger(arme.restantes) ? arme.restantes : capacite, capacite);
         const apres = action === 'recharger' ? capacite
             : action === 'tirer' ? Math.max(0, avant - 1)
@@ -444,6 +450,14 @@ class PersonnagesStore {
         arme.restantes = apres;
         saveAndBroadcast(this.wss, FILES.PERSONNAGES, 'UPDATE_PERSONNAGES', this.data);
         return { arme: arme.nom, restantes: apres, capacite };
+    }
+
+    /** Une arme enrayée ne tire plus tant qu'elle n'est pas débloquée. */
+    enrayer(personnageNom, nom) {
+        const arme = this.getParNom(personnageNom)?.fiche?.armes?.find(a => a.nom === nom);
+        if (!arme) return;
+        arme.enrayee = true;
+        saveAndBroadcast(this.wss, FILES.PERSONNAGES, 'UPDATE_PERSONNAGES', this.data);
     }
 
     /** Enregistre l'état de folie calculé après un jet de SAN (voir folie.js). */

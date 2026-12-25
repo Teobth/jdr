@@ -31,6 +31,17 @@ export class AdminJoueursComponent {
     return Array.from({ length: capaciteDe(a) }, (_, i) => i < this.restantes(a));
   }
 
+  /** Les compétences de combat d'abord (même à leur valeur de base), puis celles qu'il a travaillées. */
+  protected competencesPnj(p: Personnage): Competence[] {
+    const combat = (p.fiche?.competences ?? []).filter(c => /^(combat|corps [aà] corps|bagarre|armes? [aà] feu|esquive)/i.test(c.nom));
+    return [...combat, ...this.habiletes(p).filter(c => !combat.includes(c))];
+  }
+
+  protected lancerAutre(p: Personnage, liste: HTMLSelectElement): void {
+    if (liste.value) this.lancerPourPnj(p, liste.value);
+    liste.value = '';
+  }
+
   protected lancerPourPnj(p: Personnage, carac: string): void {
     this.des.lancer({ jet: carac, nomPersonnage: p.nom, secret: !this.jetsPnjVisibles });
   }

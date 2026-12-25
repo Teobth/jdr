@@ -391,3 +391,7 @@
 .carac-jet { font: inherit; background: none; border: 1px solid var(--couleur-bordure-forte); border-radius: var(--rayon-petit); padding: 2px 0; cursor: pointer; }
 .carac-jet:hover, .carac-jet:focus-visible { border-color: var(--couleur-accent-or); background: rgba(255, 255, 255, 0.06); }
 .jets-pnj { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 12px; font-size: 0.9em; cursor: pointer; }
+
+.pastille-jet, .autre-jet { font: inherit; color: inherit; cursor: pointer; }
+.pastille-jet:hover, .pastille-jet:focus-visible { border-color: var(--couleur-accent-or); }
+.autre-jet { background: var(--couleur-fond-primaire); border: 1px solid var(--couleur-bordure-forte); border-radius: var(--rayon-pilule); padding: 3px 8px; font-size: 0.85em; max-width: 100%; }

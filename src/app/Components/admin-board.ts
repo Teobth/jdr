@@ -373,6 +373,16 @@ export class AdminBoardComponent implements OnDestroy {
     this.personnageService.toggleSecretDebloque(String(carte.id), secretCle);
   }
 
+  montrer(carte: CarteBoard): void {
+    if (carte.type === 'personnage') {
+      const p = this.getPersonnageDetail(carte);
+      if (p) this.documentService.montrer('personnage', p.nom);
+    } else {
+      const d = this.getDocumentDetail(carte);
+      if (d) this.documentService.montrer('document', d.id);
+    }
+  }
+
   toggleAccesDocument(carte: CarteBoard): void {
     const d = this.documentService.documentsSignal().find(dd => dd.id === carte.id);
     if (d) this.documentService.toggleAcces(d);

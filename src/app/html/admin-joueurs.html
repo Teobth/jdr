@@ -132,7 +132,7 @@
     </div>
 
     <!-- Habiletés et pouvoirs (PNJ uniquement, seulement s'il y en a) -->
-    @if (pnj && aDesHabiletes(p)) {
+    @if (pnj && (aDesHabiletes(p) || competencesPnj(p).length > 0)) {
       <div class="habiletes-bloc">
 
         @if (pouvoirs(p).length > 0) {
@@ -150,15 +150,20 @@
           </div>
         }
 
-        @if (habiletes(p).length > 0) {
+        @if (competencesPnj(p).length > 0) {
           <div class="habiletes-section">
-            <span class="habiletes-titre">Habiletés</span>
+            <span class="habiletes-titre">Compétences (clic = jet)</span>
             <div class="pastilles-comp">
-              @for (c of habiletes(p); track c.nom) {
-                <span class="pastille-comp" [class.pastille-mythe]="c.nom === 'Mythe de Cthulhu'">
+              @for (c of competencesPnj(p); track c.nom) {
+                <button type="button" class="pastille-comp pastille-jet" [class.pastille-mythe]="c.nom === 'Mythe de Cthulhu'"
+                        (click)="lancerPourPnj(p, c.nom)" [title]="'Lancer ' + c.nom + ' pour ' + p.nom">
                   {{ c.nom }} <strong>{{ c.valeur }} %</strong>
-                </span>
+                </button>
               }
+              <select class="autre-jet" (change)="lancerAutre(p, $any($event.target))" [attr.aria-label]="'Autre jet pour ' + p.nom">
+                <option value="">Autre compétence…</option>
+                @for (c of p.fiche!.competences; track c.nom) { <option [value]="c.nom">{{ c.nom }} ({{ c.valeur }} %)</option> }
+              </select>
             </div>
           </div>
         }

@@ -197,6 +197,9 @@
         <h3 class="panneau-titre">{{ carte.titre }}</h3>
       </a>
 
+      <button type="button" class="btn-toggle-statut actif" (click)="montrer(carte)"
+        title="S'affiche en grand chez tous les joueurs, et rejoint leur enquête">Montrer aux joueurs</button>
+
       <label class="champ-image-board">
         Chemin de l'image
         <input

@@ -27,7 +27,8 @@ const DU_JOUEUR = new Set([
     'JOUEUR_RETIRER_OBJET_COMMAND',
     'JOUEUR_DEPENSER_CHANCE_COMMAND',
     'JOUEUR_REDOUBLER_COMMAND',
-    'JOUEUR_FOUILLER_COMMAND'
+    'JOUEUR_FOUILLER_COMMAND',
+    'JOUEUR_ATTAQUER_COMMAND'
 ]);
 
 /** Commandes ouvertes au joueur (sur son personnage) ET au MJ (sur le personnage nommé dans le message). */
@@ -218,6 +219,11 @@ function buildCommandHandlers(stores, ws, contexte) {
         MJ_ENREGISTRER_INDICE_COMMAND: (data) => notifier(ws, lieu.enregistrerIndice(data.lieuId, data.indice)),
         MJ_SUPPRIMER_INDICE_COMMAND: (data) => lieu.supprimerIndice(data.lieuId, data.indiceId),
         MJ_REVELER_INDICE_COMMAND: (data) => scene.reveler(stores, data.lieuId, data.indiceId, !!data.revele),
+        MJ_MONTRER_COMMAND: (data) => notifier(ws, scene.montrer(stores, data.genre, data.id)),
+        JOUEUR_ATTAQUER_COMMAND: (data) => {
+            const r = des.attaquer(session, data);
+            if (!r.ok) notifier(ws, r);
+        },
         MJ_EFFACER_FOUILLES_COMMAND: (data) => lieu.effacerEssais(data.lieuId),
         JOUEUR_FOUILLER_COMMAND: (data) => notifier(ws, scene.fouiller(stores, session, data.lieuId, data.competence)),
 

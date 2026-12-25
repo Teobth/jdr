@@ -256,9 +256,7 @@
                             </table>
                             <div class="chargeurs">
                                 @for (arme of f.armes; track $index) {
-                                    @if (capaciteDe(arme) > 0) {
-                                        <app-chargeur [personnage]="personnage()!.nom" [arme]="arme" [index]="$index" />
-                                    }
+                                    <app-chargeur [personnage]="personnage()!.nom" [arme]="arme" [index]="$index" />
                                 }
                             </div>
                         </section>

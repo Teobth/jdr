@@ -3,6 +3,8 @@
  * quelqu'un, révéler un indice.
  */
 
+const { broadcast } = require('../core/persistence');
+
 const RATES = new Set(['echec', 'maladresse']);
 
 /** Les personnes présentes dans le lieu affiché deviennent « rencontrées » : les joueurs les voient. */
@@ -71,4 +73,26 @@ function fouiller(stores, session, lieuId, competence) {
     return conclure(stores, nom);
 }
 
-module.exports = { afficher, presence, reveler, fouiller, conclure };
+/**
+ * Le MJ montre un document ou un portrait en grand à tous les joueurs ; il devient du même coup
+ * consultable dans l'enquête.
+ * @returns {{ok: boolean, message: string}}
+ */
+function montrer(stores, genre, id) {
+    let contenu;
+    if (genre === 'document') {
+        const doc = stores.documents.getAll().find(d => d.id === id);
+        if (!doc) return { ok: false, message: 'Document introuvable.' };
+        if (!doc.accessible) stores.documents.toggleAcces(doc.titre);
+        contenu = { titre: doc.titre, texte: doc.contenu || '', imageUrl: doc.imageUrl || '' };
+    } else {
+        const p = stores.personnages.getParNom(id);
+        if (!p) return { ok: false, message: 'Personnage introuvable.' };
+        rencontrer(stores, [p.nom]);
+        contenu = { titre: p.nom, texte: '', imageUrl: p.portraitUrl || '' };
+    }
+    broadcast(stores.documents.wss, 'MONTRER', contenu);
+    return { ok: true, message: `« ${contenu.titre} » affiché chez les joueurs.` };
+}
+
+module.exports = { afficher, presence, reveler, fouiller, conclure, montrer };

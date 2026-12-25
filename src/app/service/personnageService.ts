@@ -53,6 +53,7 @@ export interface Arme {
   panne: string;
   /** Balles restantes d'une arme à feu ; absent = chargeur plein. */
   restantes?: number;
+  enrayee?: boolean;
 }
 
 /** Un pouvoir, sort ou capacité spéciale. Un personnage peut en avoir plusieurs. */
@@ -312,7 +313,7 @@ export class PersonnageService {
   }
 
   /** Tire, remet ou recharge les balles d'une arme. */
-  munitions(personnageNom: string, index: number, arme: string, action: 'tirer' | 'remettre' | 'recharger'): void {
+  munitions(personnageNom: string, index: number, arme: string, action: 'tirer' | 'remettre' | 'recharger' | 'debloquer'): void {
     this.socket$?.next({ type: 'MUNITIONS_COMMAND', personnageNom, index, arme, action });
   }
 
