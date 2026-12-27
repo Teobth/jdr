@@ -112,5 +112,15 @@ export function rendreMurs(segments: SegmentMur[], options: OptionsRenduMurs = {
     }
   }
 
-  return (mur ? `<path class="mur-trait" fill="none" d="${mur}"/>` : '') + dessus;
+  // Muraille de pierre : ombre portée, contour sombre, moellons clairs puis joints.
+  const trace = (couleur: string, largeur: number, extra = ''): string =>
+    `<path d="${mur}" fill="none" stroke="${couleur}" stroke-width="${largeur}" stroke-linecap="round" pointer-events="none"${extra}/>`;
+  const muraille = mur
+    ? trace('#000', 9, ' stroke-opacity="0.4" transform="translate(2 3)"') +
+      trace('#1d150d', 8.5) +
+      trace('#b9ad94', 5.5) +
+      trace('#5d5341', 5.5, ' stroke-dasharray="1.2 6.3" stroke-opacity="0.85"') +
+      trace('#e6dcc4', 1.2, ' stroke-opacity="0.6" transform="translate(-0.8 -1)"')
+    : '';
+  return muraille + dessus;
 }

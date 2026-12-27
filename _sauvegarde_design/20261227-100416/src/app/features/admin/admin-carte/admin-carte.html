@@ -1,0 +1,252 @@
+<h2>Gestion des Cartes</h2>
+
+<div class="admin-carte-layout">
+
+  <!-- Colonne de gauche : liste des cartes + création -->
+  <div class="panneau-cartes">
+    <h3>Cartes existantes</h3>
+
+    @if (cartes().length === 0) {
+      <p class="vide">Aucune carte créée pour le moment.</p>
+    }
+
+    <ul class="liste-cartes">
+      @for (c of cartes(); track c.id) {
+        <li [class.carte-editee]="carteEditee()?.id === c.id">
+          <div class="ligne-carte" (click)="selectionnerCarteEditee(c.id)">
+            <span class="nom-carte">{{ c.nom }}</span>
+            <span class="rayon-carte">rayon {{ c.rayon }}</span>
+            @if (c.active) {
+              <span class="badge-active">ACTIVE</span>
+            }
+          </div>
+          <div class="actions-carte">
+            <button (click)="onActiverCarte(c.id)" [disabled]="c.active">
+              Rendre active
+            </button>
+            <button (click)="onSupprimerCarte(c.id)" class="btn-danger">
+              Supprimer
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+
+    <hr>
+
+    <h3>Créer une carte</h3>
+    <div class="formulaire-creation">
+      <input
+        type="text"
+        placeholder="Nom de la carte"
+        [(ngModel)]="nouveauNomCarte"
+        name="nouveauNomCarte"
+      />
+      <input
+        type="number"
+        min="1"
+        max="15"
+        [(ngModel)]="nouveauRayonCarte"
+        name="nouveauRayonCarte"
+      />
+      <button (click)="onCreerCarte()">Créer</button>
+    </div>
+  </div>
+
+  <!-- Colonne de droite : édition de la carte sélectionnée -->
+  <div class="panneau-edition">
+    @if (carteEditee()) {
+      <h3>{{ carteEditee()!.nom }}</h3>
+
+      <div class="formulaire-pion">
+        <select [ngModel]="personnageAAjouter()" (ngModelChange)="choisirPersonnageAAjouter($event)" name="personnageAAjouter">
+          <option value="" disabled>Ajouter un personnage joueur...</option>
+          @for (p of personnagesDisponibles(); track p.nom) {
+            <option [value]="p.nom">{{ p.nom }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="palette-decors">
+        @for (groupe of categoriesDecors(); track groupe.categorie) {
+          <div class="groupe-decor">
+            <span class="palette-label">{{ groupe.label }} :</span>
+            @for (d of groupe.decors; track d.id) {
+              <button
+                type="button"
+                class="pinceau-btn"
+                [class.pinceau-actif]="decorSelectionne() === d.id"
+                [style.borderColor]="d.couleur"
+                (click)="choisirPinceau(d.id)"
+                [title]="d.label"
+              >
+                {{ d.label }}
+              </button>
+            }
+          </div>
+        }
+        <button
+          type="button"
+          class="pinceau-btn pinceau-gomme"
+          [class.pinceau-actif]="decorSelectionne() === 'GOMME'"
+          (click)="choisirGomme()"
+          title="Effacer le décor"
+        >
+          Gomme
+        </button>
+        <button
+          type="button"
+          class="pinceau-btn pinceau-mur"
+          [class.pinceau-actif]="modeMur()"
+          (click)="toggleModeMur()"
+          title="Poser/retirer des murs sur les bords des cases"
+        >
+          Mode Murs
+        </button>
+        <button
+          type="button"
+          class="pinceau-btn pinceau-survol"
+          [class.pinceau-actif]="peintureSurvol()"
+          [attr.aria-pressed]="peintureSurvol()"
+          (click)="togglePeintureSurvol()"
+          title="Peindre en passant la souris sur les cases, sans cliquer"
+        >
+          Peinture au survol
+        </button>
+      </div>
+
+      @if (personnageAAjouter()) {
+        <p class="info-selection">
+          Placement de <strong>{{ personnageAAjouter() }}</strong> — cliquez la case libre où le poser.
+          <button (click)="choisirPersonnageAAjouter('')" class="btn-annuler">Annuler</button>
+        </p>
+      } @else if (pnjAPlacer()) {
+        <p class="info-selection">
+          Placement de <strong>{{ pnjAPlacer()!.nom }}</strong> (PNJ) — cliquez la case libre où le poser.
+          <button (click)="choisirPnjAPlacer(null)" class="btn-annuler">Annuler</button>
+        </p>
+      } @else if (pionSelectionne()) {
+        <p class="info-selection">
+          Pion sélectionné : <strong>{{ pionSelectionne() }}</strong> — cliquez une case libre pour le déplacer.
+          <button (click)="onRetirerPion(pionSelectionne()!)" class="btn-danger">Retirer de la carte</button>
+          <button (click)="annulerSelection()" class="btn-annuler">Annuler</button>
+        </p>
+      } @else if (modeReveler()) {
+        <p class="info-selection info-revelation">
+          Révélation du brouillard — cliquez une case pour dévoiler une zone de rayon {{ rayonReveler() }} aux joueurs.
+        </p>
+      } @else if (modeMur()) {
+        <div class="palette-murs">
+          <span class="palette-label">Bord :</span>
+          @for (t of typesMur; track t.id) {
+            <button
+              type="button"
+              class="pinceau-btn"
+              [class.pinceau-actif]="murSelectionne() === t.id"
+              [style.borderColor]="t.couleur"
+              (click)="choisirTypeMur(t.id)"
+            >{{ t.label }}</button>
+          }
+        </div>
+        <p class="info-selection">
+          Mode Murs actif — cliquez un bord d'hexagone, ou <strong>glissez le long des bords</strong> pour en poser
+          plusieurs d'un coup. Si le premier bord touché ne porte pas ce type, le glissé pose (ou remplace) ;
+          s'il le porte déjà, il retire. Une porte ouverte laisse passer les pions, les autres bords les bloquent.
+        </p>
+      } @else if (decorSelectionne()) {
+        <p class="info-selection">
+          Pinceau actif : <strong>{{ decorSelectionne() === 'GOMME' ? 'Gomme' : decorSelectionne() }}</strong> —
+          @if (decorSelectionne() === 'GOMME') {
+            @if (peintureSurvol()) { passez la souris sur les cases pour les vider. } @else { cliquez une case pour la vider (terrain et objets). }
+          } @else {
+            @if (peintureSurvol()) { passez la souris sur les cases pour les peindre. } @else { cliquez une case pour l'appliquer (cliquez à nouveau pour retirer cet objet). }
+            Un terrain par case, jusqu'à 4 objets par-dessus.
+          }
+        </p>
+      } @else {
+        <p class="info-selection">Cliquez sur un pion pour le sélectionner, ou choisissez un décor à peindre.</p>
+      }
+
+      <div class="zone-carte">
+      <svg
+        [attr.viewBox]="'0 0 ' + dimensionsSvg().largeur + ' ' + dimensionsSvg().hauteur"
+        [attr.width]="dimensionsSvg().largeur"
+        [attr.height]="dimensionsSvg().hauteur"
+        class="grille-hex"
+        [class.mode-mur]="modeMur()"
+        (pointerdown)="onPointerDownCarte($event)"
+        (pointermove)="onPointerMoveCarte($event)"
+        (pointerup)="onPointerFinCarte()"
+        (pointercancel)="onPointerFinCarte()"
+        (pointerleave)="onPointerSortieCarte()"
+      >
+        <!-- Filtres, dégradés et parchemin (style aquarelle) -->
+        <g [innerHTML]="calques()"></g>
+
+        @for (c of cases(); track c.q + '_' + c.r) {
+          <g (click)="onClickCase(c)" (mouseenter)="onSurvolCase(c)" class="case-cliquable">
+            @if (c.nomPersonnageSurCase || c.label) {
+              <title>{{ titreCase(c) }}</title>
+            }
+            <polygon
+              [attr.points]="c.points"
+              class="hexagone"
+              [class.hexagone-occupee]="!!c.nomPersonnageSurCase"
+              [class.hexagone-selectionnee]="c.nomPersonnageSurCase === pionSelectionne()"
+            />
+
+            @if (c.decorSvg) {
+              <g [innerHTML]="c.decorSvg"></g>
+            }
+
+            <!-- Contour de sélection par-dessus le décor -->
+            @if (c.nomPersonnageSurCase && c.nomPersonnageSurCase === pionSelectionne()) {
+              <polygon [attr.points]="c.points" class="hexagone-selection-overlay" />
+            }
+
+            @if (c.nomPersonnageSurCase && c.pion) {
+              <circle
+                [attr.cx]="c.pion.cx" [attr.cy]="c.pion.cy" [attr.r]="c.pion.r" class="pion"
+                [class.pion-pnj]="c.pnj" [class.pion-pnj-cache]="c.pnjCache"
+                (click)="onClickPion($event, c.nomPersonnageSurCase)"
+              />
+              <text
+                [attr.x]="c.pion.cx" [attr.y]="c.pion.cy" [style.font-size.px]="c.pion.police" class="pion-label"
+                (click)="onClickPion($event, c.nomPersonnageSurCase)"
+              >{{ getNomAffiche(c.nomPersonnageSurCase) }}</text>
+            }
+          </g>
+        }
+
+        <!-- Murs déjà posés (toujours visibles) : un seul tracé -->
+        <g [innerHTML]="mursSvg()"></g>
+
+        <!-- Brouillard vu du MJ : ce que les joueurs n'ont pas encore découvert -->
+        @if (brumeMJ()) {
+          <path [attr.d]="brumeMJ()" class="brume-mj" />
+        }
+
+        <!-- Aperçu du bord sous le pointeur (mode Murs) : vert = sera posé, rouge = sera retiré -->
+        @if (modeMur() && areteSurvol(); as a) {
+          <line
+            [attr.x1]="a.x1" [attr.y1]="a.y1" [attr.x2]="a.x2" [attr.y2]="a.y2"
+            class="arete-survol"
+            [class.arete-survol-retrait]="a.actif"
+          />
+        }
+      </svg>
+      </div>
+
+      <!-- PNJ, combat et brouillard de guerre -->
+      <app-admin-combat
+        [carte]="carteEditee()!"
+        [(modeReveler)]="modeReveler"
+        [(rayonReveler)]="rayonReveler"
+        (placerPnj)="choisirPnjAPlacer($event)"
+      />
+    } @else {
+      <p class="vide">Sélectionnez une carte à gauche pour l'éditer.</p>
+    }
+  </div>
+
+</div>

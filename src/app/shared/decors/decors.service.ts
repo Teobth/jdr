@@ -114,108 +114,97 @@ export function calquesCarte(largeur: number, hauteur: number): string {
       <filter id="aq-flou" x="-30%" y="-30%" width="160%" height="160%">
         <feGaussianBlur stdDeviation="1.4"/>
       </filter>
-      <!-- Granulation du pigment -->
-      <filter id="aq-grain" x="0%" y="0%" width="100%" height="100%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" result="b"/>
-        <feColorMatrix in="b" type="matrix" values="0 0 0 0 0.3  0 0 0 0 0.22  0 0 0 0 0.12  2.6 0 0 0 -0.95" result="g"/>
-        <feComposite in="g" in2="SourceGraphic" operator="in"/>
-      </filter>
-      <!-- Taches du papier -->
-      <filter id="aq-papier" x="0%" y="0%" width="100%" height="100%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.014" numOctaves="3" seed="12" result="b"/>
-        <feColorMatrix in="b" type="matrix" values="0 0 0 0 0.55  0 0 0 0 0.4  0 0 0 0 0.2  1.9 0 0 0 -0.7" result="t"/>
-        <feComposite in="t" in2="SourceGraphic" operator="in"/>
-      </filter>
-      <!-- Pigment qui s'accumule au bord d'un lavis -->
-      <radialGradient id="aq-bordure" cx="50%" cy="50%" r="55%">
-        <stop offset="62%" stop-color="#3b2a16" stop-opacity="0"/>
-        <stop offset="100%" stop-color="#3b2a16" stop-opacity="0.34"/>
-      </radialGradient>
       <!-- Ombre douce sous un objet et pastille claire sous un objet posé sur un terrain :
            de simples dégradés, bien moins coûteux qu'un flou gaussien répété sur chaque case. -->
       <radialGradient id="aq-ombre">
-        <stop offset="0%" stop-color="#4a3622" stop-opacity="0.42"/>
-        <stop offset="60%" stop-color="#4a3622" stop-opacity="0.22"/>
-        <stop offset="100%" stop-color="#4a3622" stop-opacity="0"/>
-      </radialGradient>
-      <radialGradient id="aq-pastille">
-        <stop offset="0%" stop-color="#f3e8c8" stop-opacity="0.9"/>
-        <stop offset="65%" stop-color="#f3e8c8" stop-opacity="0.78"/>
-        <stop offset="100%" stop-color="#f3e8c8" stop-opacity="0"/>
+        <stop offset="0%" stop-color="#0c0803" stop-opacity="0.6"/>
+        <stop offset="60%" stop-color="#0c0803" stop-opacity="0.32"/>
+        <stop offset="100%" stop-color="#0c0803" stop-opacity="0"/>
       </radialGradient>
       <radialGradient id="aq-coins" cx="50%" cy="50%" r="75%">
-        <stop offset="60%" stop-color="#5a3f1c" stop-opacity="0"/>
-        <stop offset="100%" stop-color="#5a3f1c" stop-opacity="0.32"/>
+        <stop offset="52%" stop-color="#2a1b08" stop-opacity="0"/>
+        <stop offset="100%" stop-color="#2a1b08" stop-opacity="0.55"/>
       </radialGradient>
-      <!-- Pavage de la zone pavée (motif unique, remplace des dizaines de rectangles par case) -->
-      <pattern id="aq-pave" width="20" height="14" patternUnits="userSpaceOnUse">
-        <rect width="20" height="14" fill="#a8946f"/>
-        <rect x="0.6" y="0.6" width="8.8" height="5.8" rx="1.6" fill="#d3c29f" stroke="#7d6a48" stroke-width="0.7"/>
-        <rect x="10.6" y="0.6" width="8.8" height="5.8" rx="1.6" fill="#cdbb97" stroke="#7d6a48" stroke-width="0.7"/>
-        <rect x="-4.4" y="7.6" width="8.8" height="5.8" rx="1.6" fill="#cdbb97" stroke="#7d6a48" stroke-width="0.7"/>
-        <rect x="5.6" y="7.6" width="8.8" height="5.8" rx="1.6" fill="#d6c6a4" stroke="#7d6a48" stroke-width="0.7"/>
-        <rect x="15.6" y="7.6" width="8.8" height="5.8" rx="1.6" fill="#cdbb97" stroke="#7d6a48" stroke-width="0.7"/>
-      </pattern>
+      <!-- Textures vues de dessus, raccordables : deux cases voisines de même terrain se fondent. -->
+      ${TEXTURES.map(motifTexture).join('')}
     </defs>
-    <rect width="${f(largeur)}" height="${f(hauteur)}" fill="#e3d3a9"/>
-    <rect width="${f(largeur)}" height="${f(hauteur)}" fill="#000"${flt('aq-papier')}/>
-    <rect width="${f(largeur)}" height="${f(hauteur)}" fill="#000" opacity="0.45"${flt('aq-grain')}/>
+    <rect width="${f(largeur)}" height="${f(hauteur)}" fill="url(#tx-parchemin)"/>
+    <rect width="${f(largeur)}" height="${f(hauteur)}" fill="#3a2710" opacity="0.22"/>
+    <rect width="${f(largeur)}" height="${f(hauteur)}" fill="#3a2710" opacity="0.22"/>
     <rect width="${f(largeur)}" height="${f(hauteur)}" fill="url(#aq-coins)"/>
   `;
 }
 
-/** Rayon du lavis : un peu plus grand que la case pour que les bords se recouvrent. */
-const rayonLavis = (e: number): number => e * 1.63;
-
 /** Détails à l'encre : groupe légèrement « tremblé » pour un rendu dessiné à la main. */
 const details = (contenu: string): string => `<g${flt('aq-trait')}>${contenu}</g>`;
 
-/** Contour de case très discret (garde la grille lisible malgré le lavis). */
-function contourCase(cx: number, cy: number, e: number): string {
-  return `<polygon points="${hexPoints(cx, cy, e * 1.58)}" fill="none" stroke="${ENCRE}" stroke-opacity="0.3" stroke-width="1"${flt('aq-trait')}/>`;
+/**
+ * Contour légèrement déchiqueté autour de la case (rayon de case = e / 0,6) :
+ * la frontière entre deux terrains différents paraît naturelle.
+ */
+function contourIrregulier(cx: number, cy: number, e: number, rnd: Alea): string {
+  const R = e / 0.6;
+  const coins = [0, 1, 2, 3, 4, 5, 6].map(i => {
+    const a = (Math.PI / 3) * i;
+    return [cx + R * Math.cos(a), cy + R * Math.sin(a)];
+  });
+  const pts: string[] = [];
+  for (let i = 0; i < 6; i++) {
+    const [ax, ay] = coins[i];
+    const [bx, by] = coins[i + 1];
+    for (let k = 0; k < 4; k++) {
+      const t = k / 4;
+      const ecart = k === 0 ? 1 : 1 + (rnd() - 0.42) * 0.14;
+      pts.push(`${f(cx + (ax + (bx - ax) * t - cx) * ecart)},${f(cy + (ay + (by - ay) * t - cy) * ecart)}`);
+    }
+  }
+  return pts.join(' ');
 }
 
-/**
- * Aplat aquarellé qui remplit la case : fond + flaque plus claire décalée + pigment
- * accumulé sur les bords + granulation, le tout aux bords déformés.
- * `motif` : id d'un <pattern> à utiliser à la place de la couleur unie.
- */
-function lavis(cx: number, cy: number, e: number, rnd: Alea, base: string, clair: string, motif?: string): string {
-  const R = rayonLavis(e);
-  const pts = hexPoints(cx, cy, R);
-  const dx = (rnd() - 0.5) * e * 0.8;
-  const dy = (rnd() - 0.5) * e * 0.8;
-  const fond = motif ? `url(#${motif})` : varier(base, rnd, 7);
+/** Sol texturé d'une case : bord fondu, texture, puis un fin liseré qui garde la grille lisible. */
+function sol(cx: number, cy: number, e: number, rnd: Alea, texture: Texture): string {
+  const pts = contourIrregulier(cx, cy, e, rnd);
+  const motif = `url(#tx-${texture})`;
   return `
-    <g${flt('aq-bord')}>
-      <polygon points="${pts}" fill="${fond}"/>
-      <polygon points="${hexPoints(cx + dx, cy + dy, R * 0.66)}" fill="${clair}" opacity="${motif ? 0.18 : 0.55}"${flt('aq-flaque')}/>
-      <polygon points="${pts}" fill="url(#aq-bordure)"/>
-      <polygon points="${pts}" fill="#000" opacity="0.5"${flt('aq-grain')}/>
-    </g>
-    ${contourCase(cx, cy, e)}
+    <polygon points="${pts}" fill="none" stroke="${motif}" stroke-width="${f(e * 0.34)}" stroke-opacity="0.45" stroke-linejoin="round"/>
+    <polygon points="${pts}" fill="${motif}"/>
+    <polygon points="${hexPoints(cx, cy, e / 0.6 - 0.8)}" fill="none" stroke="#0d0905" stroke-opacity="0.32" stroke-width="1"/>
   `;
 }
 
-/** Fond de parchemin nu, derrière les structures et objets. */
-const papier = (cx: number, cy: number, e: number, rnd: Alea): string =>
-  lavis(cx, cy, e, rnd, '#e6d7ae', '#f3e8c8');
+/** Image d'un élément de décor (relief, toit, arbre) centrée sur (x, y), éventuellement tournée. */
+const image = (nom: string, x: number, y: number, l: number, h: number, angle = 0): string =>
+  `<image href="textures/${nom}.webp" x="${f(x - l / 2)}" y="${f(y - h / 2)}" width="${f(l)}" height="${f(h)}"${angle ? ` transform="rotate(${f(angle)} ${f(x)} ${f(y)})"` : ''}/>`;
+
+/** Fond de parchemin nu, derrière les structures et objets sans terrain. */
+const papier = (cx: number, cy: number, e: number, rnd: Alea): string => sol(cx, cy, e, rnd, 'parchemin');
 
 /** Ombre portée douce sous un objet. */
 const ombre = (cx: number, cy: number, rx: number, ry: number): string =>
   `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(rx * 1.25)}" ry="${f(ry * 1.5)}" fill="url(#aq-ombre)"/>`;
 
-/** Disque clair et doux sous un objet posé sur un terrain (lisibilité, sans filtre). */
+/** Jeton de parchemin cerclé de laiton sous un objet posé sur un terrain (lisibilité, sans filtre). */
 const pastille = (cx: number, cy: number, e: number): string =>
-  `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(e * 0.9)}" fill="url(#aq-pastille)"/>`;
+  `<ellipse cx="${f(cx + e * 0.1)}" cy="${f(cy + e * 0.16)}" rx="${f(e * 1.16)}" ry="${f(e * 1.16)}" fill="url(#aq-ombre)"/>
+   <circle cx="${f(cx)}" cy="${f(cy)}" r="${f(e * 0.96)}" fill="url(#tx-parchemin)" stroke="#2b1d0c" stroke-width="${f(e * 0.16)}"/>
+   <circle cx="${f(cx)}" cy="${f(cy)}" r="${f(e * 0.96)}" fill="none" stroke="#c9a353" stroke-width="${f(e * 0.09)}"/>`;
 
 /** Enveloppe commune des structures et objets : parchemin + ombre + dessin. */
 function surPapier(cx: number, cy: number, e: number, q: number, r: number, dessin: string, sur = false): string {
   // Les dessins sont agrandis de 25 % autour du centre pour mieux remplir la case.
   const agrandi = `<g transform="translate(${f(cx)} ${f(cy)}) scale(1.25) translate(${f(-cx)} ${f(-cy)})">${dessin}</g>`;
-  // Posé sur un terrain : pas de parchemin, une pastille claire détache l'objet du terrain.
+  // Posé sur un terrain : pas de fond, un jeton détache l'objet du terrain.
   return (sur ? pastille(cx, cy, e) : papier(cx, cy, e, alea(q, r, 99))) + details(agrandi);
 }
+
+/* ─────────────── Textures ─────────────── */
+
+const TEXTURES = ['herbe', 'foret', 'eau', 'marais', 'roche', 'sable', 'neige', 'lave', 'paves', 'terre', 'parquet', 'dalles', 'parchemin'] as const;
+type Texture = typeof TEXTURES[number];
+
+/** Une image de 512 px couvre 256 unités de la carte (environ six cases). */
+const motifTexture = (nom: Texture): string =>
+  `<pattern id="tx-${nom}" width="256" height="256" patternUnits="userSpaceOnUse"><image href="textures/${nom}.webp" width="256" height="256" preserveAspectRatio="none"/></pattern>`;
 
 /* ─────────────── Éléments de dessin réutilisables ─────────────── */
 
@@ -278,21 +267,12 @@ export const TYPES_DECOR: TypeDecor[] = [
     couleur: '#8fa862',
     rendu: (cx, cy, e, q = 0, r = 0) => {
       const rnd = alea(q, r, 1);
-      let d = '';
-      const n = 9 + Math.floor(rnd() * 6);
-      for (let i = 0; i < n; i++) {
-        const [x, y] = pointDansDisque(rnd, cx, cy + e * 0.15, e * 1.05);
-        d += touffe(x, y, e * entre(rnd, 0.17, 0.33), choisir(rnd, ['#6e8f45', '#7da052', '#5d7d3c']), e * 0.05 + 0.4);
-      }
-      // quelques fleurs, une case sur trois
-      if (rnd() < 0.35) {
-        const col = choisir(rnd, ['#e3c75e', '#d98f8f', '#f1ecd9']);
-        for (let i = 0; i < 3; i++) {
-          const [x, y] = pointDansDisque(rnd, cx, cy, e * 0.9);
-          d += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(e * 0.07)}" fill="${col}" stroke="${ENCRE}" stroke-opacity="0.4" stroke-width="0.5"/>`;
-        }
-      }
-      return lavis(cx, cy, e, rnd, '#a9bb74', '#c6d28f') + details(d);
+      const fond = sol(cx, cy, e, rnd, 'herbe');
+      // un buisson isolé, une case sur six
+      if (rnd() > 0.17) return fond;
+      const [x, y] = pointDansDisque(rnd, cx, cy, e * 0.8);
+      const t = e * entre(rnd, 0.7, 0.95);
+      return fond + image(`arbre${Math.floor(rnd() * 3)}`, x, y, t, t);
     }
   },
 
@@ -303,18 +283,7 @@ export const TYPES_DECOR: TypeDecor[] = [
     categorie: 'terrain',
     couleur: '#5d7f4e',
     rendu: (cx, cy, e, q = 0, r = 0) => {
-      const rnd = alea(q, r, 2);
-      const emplacements: [number, number][] = [[-0.62, 0.05], [0.62, 0.05], [0, 0.62], [-0.3, -0.28], [0.34, -0.3]];
-      const nb = 4 + Math.floor(rnd() * 2);
-      const retenus = emplacements
-        .map(p => [p[0] + (rnd() - 0.5) * 0.24, p[1] + (rnd() - 0.5) * 0.2] as [number, number])
-        .slice(0, nb)
-        .sort((a, b) => a[1] - b[1]); // les arbres du fond d'abord
-      let d = '';
-      for (const [px, py] of retenus) {
-        d += arbre(cx + px * e, cy + py * e + e * 0.45, e * entre(rnd, 0.34, 0.44), rnd);
-      }
-      return lavis(cx, cy, e, rnd, '#86a068', '#9db67b') + details(d);
+      return sol(cx, cy, e, alea(q, r, 2), 'foret');
     }
   },
 
@@ -326,18 +295,14 @@ export const TYPES_DECOR: TypeDecor[] = [
     couleur: '#6fa3b5',
     rendu: (cx, cy, e, q = 0, r = 0) => {
       const rnd = alea(q, r, 3);
-      let d = '';
-      const vague = (x: number, y: number, w: number, col: string, op: number, ep: number): string =>
-        `<path d="M${f(x)} ${f(y)} q${f(w * 0.25)} ${f(-w * 0.18)} ${f(w * 0.5)} 0 t${f(w * 0.5)} 0" stroke="${col}" stroke-width="${f(ep)}" stroke-opacity="${op}" fill="none" stroke-linecap="round"/>`;
-      for (let i = 0; i < 4; i++) {
-        const [x, y] = pointDansDisque(rnd, cx, cy, e * 0.8);
-        d += vague(x - e * 0.4, y, e * entre(rnd, 0.6, 1.0), '#5f93a6', 0.55, 1.3);
+      const fond = sol(cx, cy, e, rnd, 'eau');
+      let reflets = '';
+      for (let i = 0; i < 3; i++) {
+        const [x, y] = pointDansDisque(rnd, cx, cy, e * 0.9);
+        const w = e * entre(rnd, 0.3, 0.6);
+        reflets += `<path d="M${f(x - w / 2)} ${f(y)} q${f(w / 2)} ${f(-w * 0.22)} ${f(w)} 0" stroke="#d6f0ee" stroke-opacity="0.3" stroke-width="1" fill="none" stroke-linecap="round"/>`;
       }
-      for (let i = 0; i < 4; i++) {
-        const [x, y] = pointDansDisque(rnd, cx, cy, e * 0.8);
-        d += vague(x - e * 0.35, y - 3, e * entre(rnd, 0.5, 0.9), '#eef7f8', 0.8, 1.4);
-      }
-      return lavis(cx, cy, e, rnd, '#8cb9c8', '#b3d7e1') + details(d);
+      return fond + reflets;
     }
   },
 
@@ -348,27 +313,7 @@ export const TYPES_DECOR: TypeDecor[] = [
     categorie: 'terrain',
     couleur: '#7d8a5b',
     rendu: (cx, cy, e, q = 0, r = 0) => {
-      const rnd = alea(q, r, 4);
-      let d = '';
-      // mares d'eau stagnante
-      for (let i = 0; i < 3; i++) {
-        const [x, y] = pointDansDisque(rnd, cx, cy, e * 0.7);
-        d += `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(e * entre(rnd, 0.3, 0.55))}" ry="${f(e * entre(rnd, 0.14, 0.24))}" fill="#6f9693" opacity="0.6"${flt('aq-flou')}/>`;
-      }
-      // nénuphars
-      for (let i = 0; i < 3; i++) {
-        const [x, y] = pointDansDisque(rnd, cx, cy, e * 0.8);
-        d += `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(e * 0.11)}" ry="${f(e * 0.07)}" fill="#6e8f4a" stroke="${ENCRE}" stroke-opacity="0.45" stroke-width="0.6"/>`;
-      }
-      // roseaux
-      for (let i = 0; i < 3; i++) {
-        const [x, y] = pointDansDisque(rnd, cx, cy + e * 0.2, e * 0.8);
-        const h = e * entre(rnd, 0.55, 0.85);
-        d += `<line x1="${f(x)}" y1="${f(y)}" x2="${f(x + h * 0.08)}" y2="${f(y - h)}" stroke="#5b6b3a" stroke-width="${f(e * 0.045 + 0.4)}" stroke-linecap="round"/>
-              <ellipse cx="${f(x + h * 0.08)}" cy="${f(y - h)}" rx="${f(e * 0.05)}" ry="${f(e * 0.13)}" fill="#8a6a3a" stroke="${ENCRE}" stroke-opacity="0.5" stroke-width="0.6"/>`;
-      }
-      d += touffe(cx - e * 0.5, cy + e * 0.55, e * 0.25, '#5d7a3c', e * 0.04 + 0.4);
-      return lavis(cx, cy, e, rnd, '#8e9a69', '#a7b080') + details(d);
+      return sol(cx, cy, e, alea(q, r, 4), 'marais');
     }
   },
 
@@ -380,46 +325,20 @@ export const TYPES_DECOR: TypeDecor[] = [
     couleur: '#9a9285',
     rendu: (cx, cy, e, q = 0, r = 0) => {
       const rnd = alea(q, r, 5);
-      const emplacements: [number, number][] = [
-              [-0.54, -0.16],
-              [0.52, -0.14],
-              [-0.04, 0.14],
-              [-0.62, 0.48],
-              [0.58, 0.52]
-            ];
-      const nb = 2 + Math.floor(rnd() * 3); // entre 2 et 4 sommets
-      const retenus = emplacements
-        .map(p => [p[0] + (rnd() - 0.5) * 0.2, p[1] + (rnd() - 0.5) * 0.16] as [number, number])
-        .slice(0, nb)
-        .sort((a, b) => a[1] - b[1]); // ceux de l'arrière en premier
-
-      const sommet = (x: number, y: number, t: number, avecNeige: boolean): string => {
-        const w = t * 1.32;
-        const h = t * 1.15;
-        const picY = y - h;
-        const neigeH = h * 0.34;
-        const neigeW = w * 0.25;
-
-        return `
-          ${ombre(x + w * 0.08, y + 1, w * 0.55, t * 0.14)}
-          <polygon points="${f(x)},${f(picY)} ${f(x - w * 0.5)},${f(y)} ${f(x + w * 0.5)},${f(y)}"
-                   fill="#beb5a6" stroke="${ENCRE}" stroke-opacity="0.72" stroke-width="0.95" stroke-linejoin="round"/>
-          <polygon points="${f(x)},${f(picY)} ${f(x + w * 0.5)},${f(y)} ${f(x + w * 0.05)},${f(y)}"
-                   fill="#8f8677" opacity="0.45"/>
-          ${avecNeige ? `
-            <polygon points="${f(x)},${f(picY)} ${f(x - neigeW)},${f(picY + neigeH)} ${f(x)},${f(picY + neigeH * 0.78)} ${f(x + neigeW)},${f(picY + neigeH)}"
-                     fill="#f6f3ec" stroke="${ENCRE}" stroke-opacity="0.48" stroke-width="0.75" stroke-linejoin="round"/>
-          ` : ''}
-        `;
-      };
-
-      let d = '';
-      for (const [px, py] of retenus) {
-        const taille = e * entre(rnd, 0.68, 1.25);
-        d += sommet(cx + px * e, cy + py * e + e * 0.3, taille, rnd() < 0.7);
+      let d = sol(cx, cy, e, rnd, 'roche');
+      // un grand sommet, parfois flanqué d'un ou deux plus petits
+      const principal = e * entre(rnd, 2.3, 2.8);
+      const px = cx + (rnd() - 0.5) * e * 0.4;
+      const py = cy + (rnd() - 0.5) * e * 0.4;
+      const pic = (x: number, y: number, t: number): string =>
+        ombre(x + t * 0.14, y + t * 0.16, t * 0.34, t * 0.27) +
+        image(`pic${Math.floor(rnd() * 4)}`, x, y, t, t, rnd() * 30 - 15);
+      const nb = Math.floor(rnd() * 3);
+      for (let i = 0; i < nb; i++) {
+        const a = rnd() * Math.PI * 2;
+        d += pic(cx + Math.cos(a) * e * 0.95, cy + Math.sin(a) * e * 0.8, e * entre(rnd, 1.1, 1.5));
       }
-
-      return lavis(cx, cy, e, rnd, '#b3ab9c', '#cbc3b4') + details(d);
+      return d + pic(px, py, principal);
     }
   },
 
@@ -430,14 +349,7 @@ export const TYPES_DECOR: TypeDecor[] = [
     categorie: 'terrain',
     couleur: '#b7a582',
     rendu: (cx, cy, e, q = 0, r = 0) => {
-      const rnd = alea(q, r, 6);
-      // quelques pavés abîmés ou mousseux pour casser la régularité
-      let d = '';
-      for (let i = 0; i < 4; i++) {
-        const [x, y] = pointDansDisque(rnd, cx, cy, e * 0.95);
-        d += `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(e * entre(rnd, 0.1, 0.2))}" ry="${f(e * 0.08)}" fill="${choisir(rnd, ['#8a9a60', '#8b7a5a'])}" opacity="0.4"${flt('aq-flou')}/>`;
-      }
-      return lavis(cx, cy, e, rnd, '#c9b793', '#e0d2b1', 'aq-pave') + details(d);
+      return sol(cx, cy, e, alea(q, r, 6), 'paves');
     }
   },
 
@@ -448,20 +360,7 @@ export const TYPES_DECOR: TypeDecor[] = [
     categorie: 'terrain',
     couleur: '#d6bd7e',
     rendu: (cx, cy, e, q = 0, r = 0) => {
-      const rnd = alea(q, r, 7);
-      let d = '';
-      for (let i = 0; i < 3; i++) {
-        const y = cy + (i - 1) * e * 0.55 + (rnd() - 0.5) * e * 0.2;
-        const x = cx - e * 0.9 + (rnd() - 0.5) * e * 0.2;
-        const w = e * entre(rnd, 1.5, 1.8);
-        d += `<path d="M${f(x)} ${f(y)} q${f(w * 0.25)} ${f(-e * 0.3)} ${f(w * 0.5)} 0 t${f(w * 0.5)} 0" stroke="#c4a35c" stroke-width="${f(e * 0.07)}" stroke-opacity="0.55" fill="none" stroke-linecap="round"/>
-              <path d="M${f(x)} ${f(y - 3)} q${f(w * 0.25)} ${f(-e * 0.3)} ${f(w * 0.5)} 0 t${f(w * 0.5)} 0" stroke="#f7ebc9" stroke-width="${f(e * 0.04)}" stroke-opacity="0.8" fill="none" stroke-linecap="round"/>`;
-      }
-      for (let i = 0; i < 18; i++) {
-        const [x, y] = pointDansDisque(rnd, cx, cy, e * 1.1);
-        d += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(e * 0.025 + 0.2)}" fill="#a9873f" opacity="0.55"/>`;
-      }
-      return lavis(cx, cy, e, rnd, '#e4cf96', '#f1e2b8') + details(d);
+      return sol(cx, cy, e, alea(q, r, 7), 'sable');
     }
   },
 
@@ -473,33 +372,16 @@ export const TYPES_DECOR: TypeDecor[] = [
     couleur: '#9aa878',
     rendu: (cx, cy, e, q = 0, r = 0) => {
       const rnd = alea(q, r, 8);
-      const palettes = [
-        ['#99ad75', '#b3c38b'],
-        ['#8fa478', '#a9bc8f'],
-        ['#a5a976', '#c0c28e']
-      ];
-      const [colSombre, colClair] = choisir(rnd, palettes);
-      const collines: [number, number, number, number][] = [
-        [-0.55, 0.12, 0.85, 0.55],
-        [0.52, 0.18, 0.82, 0.52],
-        [-0.04, 0.55, 1.05, 0.62]
-      ];
-      let d = '';
-      for (const [dx, dy, rx, ry] of collines) {
-        const x = cx + (dx + (rnd() - 0.5) * 0.14) * e;
-        const y = cy + (dy + (rnd() - 0.5) * 0.08) * e;
-        const w = rx * e;
-        const h = ry * e;
-        d += `
-          ${ombre(x, y + h * 0.42, w * 0.72, h * 0.16)}
-          <path d="M${f(x - w)} ${f(y + h * 0.4)} Q${f(x)} ${f(y - h * 1.15)} ${f(x + w)} ${f(y + h * 0.4)} Z"
-                fill="${colClair}" stroke="${ENCRE}" stroke-opacity="0.65" stroke-width="0.95" stroke-linejoin="round"/>
-          <path d="M${f(x)} ${f(y - h * 0.55)} Q${f(x + w * 0.55)} ${f(y - h * 0.05)} ${f(x + w)} ${f(y + h * 0.4)} L${f(x)} ${f(y + h * 0.4)} Z"
-                fill="${colSombre}" opacity="0.42"/>
-        `;
+      let d = sol(cx, cy, e, rnd, 'herbe');
+      const places: [number, number, number][] = [[-0.45, -0.3, 1.5], [0.5, -0.05, 1.35], [-0.1, 0.45, 1.75]];
+      for (const [dx, dy, taille] of places) {
+        const t = e * taille * entre(rnd, 0.88, 1.1);
+        const x = cx + (dx + (rnd() - 0.5) * 0.2) * e;
+        const y = cy + (dy + (rnd() - 0.5) * 0.2) * e;
+        d += ombre(x + t * 0.14, y + t * 0.15, t * 0.36, t * 0.28) +
+          image(`colline${Math.floor(rnd() * 3)}`, x, y, t, t);
       }
-      d += touffe(cx - e * 0.35, cy + e * 0.42, e * 0.2, '#6b8848', 0.9);
-      return lavis(cx, cy, e, rnd, '#b4c08d', '#ced8a6') + details(d);
+      return d;
     }
   },
 
@@ -510,21 +392,7 @@ export const TYPES_DECOR: TypeDecor[] = [
     categorie: 'terrain',
     couleur: '#d3e1e8',
     rendu: (cx, cy, e, q = 0, r = 0) => {
-      const rnd = alea(q, r, 9);
-      let d = '';
-      // ombres bleutées des congères
-      for (let i = 0; i < 3; i++) {
-        const [x, y] = pointDansDisque(rnd, cx, cy + e * 0.2, e * 0.75);
-        d += `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(e * entre(rnd, 0.35, 0.6))}" ry="${f(e * 0.14)}" fill="#a9bfce" opacity="0.5"${flt('aq-flou')}/>`;
-        d += `<ellipse cx="${f(x - 2)}" cy="${f(y - e * 0.1)}" rx="${f(e * entre(rnd, 0.3, 0.5))}" ry="${f(e * 0.08)}" fill="#fff" opacity="0.9"/>`;
-      }
-      // éclats de givre
-      for (let i = 0; i < 4; i++) {
-        const [x, y] = pointDansDisque(rnd, cx, cy, e * 1.0);
-        const s = e * entre(rnd, 0.06, 0.12);
-        d += `<path d="M${f(x - s)} ${f(y)}H${f(x + s)}M${f(x)} ${f(y - s)}V${f(y + s)}" stroke="#8fb0c6" stroke-width="0.9" stroke-linecap="round"/>`;
-      }
-      return lavis(cx, cy, e, rnd, '#e6edf0', '#ffffff') + details(d);
+      return sol(cx, cy, e, alea(q, r, 9), 'neige');
     }
   },
 
@@ -535,26 +403,7 @@ export const TYPES_DECOR: TypeDecor[] = [
     categorie: 'terrain',
     couleur: '#b9502b',
     rendu: (cx, cy, e, q = 0, r = 0) => {
-      const rnd = alea(q, r, 10);
-      let lueur = '';
-      let coeur = '';
-      for (let i = 0; i < 2; i++) {
-        const pts: [number, number][] = [];
-        const a0 = rnd() * Math.PI * 2;
-        for (let k = 0; k < 5; k++) {
-          const a = a0 + k * 0.1 + (i ? Math.PI : 0);
-          const dist = e * (1.3 - k * 0.55 + (rnd() - 0.5) * 0.3);
-          pts.push([cx + Math.cos(a) * dist + (rnd() - 0.5) * e * 0.3, cy + Math.sin(a) * dist + (rnd() - 0.5) * e * 0.3]);
-        }
-        const chemin = 'M' + pts.map(([x, y]) => `${f(x)} ${f(y)}`).join(' L');
-        lueur += `<path d="${chemin}" stroke="#f08a3a" stroke-width="${f(e * 0.34)}" stroke-opacity="0.6" fill="none" stroke-linecap="round" stroke-linejoin="round"${flt('aq-flou')}/>`;
-        coeur += `<path d="${chemin}" stroke="#ffc46a" stroke-width="${f(e * 0.09)}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
-      }
-      for (let i = 0; i < 3; i++) {
-        const [x, y] = pointDansDisque(rnd, cx, cy, e * 0.8);
-        coeur += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(e * entre(rnd, 0.05, 0.1))}" fill="#ffb35a"/>`;
-      }
-      return lavis(cx, cy, e, rnd, '#4a2f27', '#6c3d2c') + lueur + details(coeur);
+      return sol(cx, cy, e, alea(q, r, 10), 'lave');
     }
   },
 
@@ -566,53 +415,25 @@ export const TYPES_DECOR: TypeDecor[] = [
     couleur: '#b89468',
     rendu: (cx, cy, e, q = 0, r = 0) => {
       const rnd = alea(q, r, 8);
-      const emplacements: [number, number][] = [
-        [-0.62, 0.05],
-        [0.62, 0.05],
-        [0, 0.62],
-        [-0.3, -0.28],
-        [0.34, -0.3]
-      ];
-      const nb = 3 + Math.floor(rnd() * 3); // entre 3 et 5 maisons
-      const retenus = emplacements
-        .map(p => [p[0] + (rnd() - 0.5) * 0.24, p[1] + (rnd() - 0.5) * 0.2] as [number, number])
-        .slice(0, nb)
-        .sort((a, b) => a[1] - b[1]); // les maisons du fond d'abord
-
-      const toits = ['#b85d43', '#9e4c38', '#8c6d46'];
-
-      const maison = (x: number, y: number, t: number, toitCol: string): string => {
-        const w = t * 1.15;
-        const h = t * 1.1;
-        const hw = w * 0.5;
-        const murHaut = y - h * 0.55;
-        const pic = y - h;
-        return `
-          ${ombre(x + w * 0.08, y + 1, hw * 1.15, h * 0.16)}
-          <rect x="${f(x - hw)}" y="${f(murHaut)}" width="${f(w)}" height="${f(h * 0.55)}"
-                fill="#ebd9b5" stroke="${ENCRE}" stroke-opacity="0.75" stroke-width="0.9" stroke-linejoin="round"/>
-          <rect x="${f(x)}" y="${f(murHaut)}" width="${f(hw)}" height="${f(h * 0.55)}"
-                fill="${ENCRE}" opacity="0.14"/>
-          <rect x="${f(x - hw * 0.22)}" y="${f(y - h * 0.28)}" width="${f(w * 0.22)}" height="${f(h * 0.28)}"
-                fill="#7c5636" stroke="${ENCRE}" stroke-opacity="0.65" stroke-width="0.7"/>
-          <polygon points="${f(x)},${f(pic)} ${f(x - hw * 1.18)},${f(murHaut + 1)} ${f(x + hw * 1.18)},${f(murHaut + 1)}"
-                   fill="${toitCol}" stroke="${ENCRE}" stroke-opacity="0.78" stroke-width="0.95" stroke-linejoin="round"/>
-          <polygon points="${f(x)},${f(pic)} ${f(x + hw * 1.18)},${f(murHaut + 1)} ${f(x)},${f(murHaut + 1)}"
-                   fill="${ENCRE}" opacity="0.18"/>
-        `;
-      };
-
-      let d = '';
-      for (const [px, py] of retenus) {
-        d += maison(
-          cx + px * e,
-          cy + py * e + e * 0.12,
-          e * entre(rnd, 0.45, 0.6),
-          choisir(rnd, toits)
-        );
-      }
-
-      return lavis(cx, cy, e, rnd, '#e6d7ae', '#f3e8c8') + details(d);
+      let d = sol(cx, cy, e, rnd, 'terre');
+      const places: [number, number][] = [[-0.55, -0.5], [0.6, -0.35], [-0.6, 0.5], [0.45, 0.6]];
+      const nb = 3 + Math.floor(rnd() * 2);
+      const libre = Math.floor(rnd() * 4);
+      places.forEach(([dx, dy], i) => {
+        const x = cx + (dx + (rnd() - 0.5) * 0.2) * e;
+        const y = cy + (dy + (rnd() - 0.5) * 0.2) * e;
+        if (nb === 3 && i === libre) {
+          d += image(`arbre${Math.floor(rnd() * 3)}`, x, y, e * 0.95, e * 0.95);
+          return;
+        }
+        const l = e * entre(rnd, 0.84, 1.02);
+        const h = l * 0.74;
+        const angle = (rnd() < 0.5 ? 0 : 90) + rnd() * 24 - 12;
+        d += `<rect x="${f(x - l / 2)}" y="${f(y - h / 2)}" width="${f(l)}" height="${f(h)}" fill="#0c0803" opacity="0.45"
+                transform="translate(${f(e * 0.16)} ${f(e * 0.2)}) rotate(${f(angle)} ${f(x)} ${f(y)})"/>` +
+          image(`toit${Math.floor(rnd() * 4)}`, x, y, l, h, angle);
+      });
+      return d;
     }
   },
 
@@ -627,17 +448,7 @@ export const TYPES_DECOR: TypeDecor[] = [
     categorie: 'terrain',
     couleur: '#b98a58',
     rendu: (cx, cy, e, q = 0, r = 0) => {
-      const rnd = alea(q, r, 11);
-      let d = '';
-      // lames horizontales + joints décalés
-      for (let k = -3; k <= 3; k++) {
-        const y = cy + k * e * 0.34;
-        const demi = Math.min(e * 1.45, e * 0.95 + (3 - Math.abs(k)) * e * 0.25);
-        d += `<line x1="${f(cx - demi)}" y1="${f(y)}" x2="${f(cx + demi)}" y2="${f(y)}" stroke="#7a5230" stroke-opacity="0.55" stroke-width="0.9"/>`;
-        const joint = cx + (rnd() - 0.5) * e * 1.2;
-        d += `<line x1="${f(joint)}" y1="${f(y)}" x2="${f(joint)}" y2="${f(y + e * 0.34)}" stroke="#7a5230" stroke-opacity="0.4" stroke-width="0.8"/>`;
-      }
-      return lavis(cx, cy, e, rnd, '#c79c68', '#dcb888') + details(d);
+      return sol(cx, cy, e, alea(q, r, 11), 'parquet');
     }
   },
 
@@ -648,20 +459,7 @@ export const TYPES_DECOR: TypeDecor[] = [
     categorie: 'terrain',
     couleur: '#cfc9bb',
     rendu: (cx, cy, e, q = 0, r = 0) => {
-      const rnd = alea(q, r, 12);
-      let d = '';
-      const pas = e * 0.55;
-      for (let k = -2; k <= 2; k++) {
-        d += `<line x1="${f(cx - e * 1.0)}" y1="${f(cy + k * pas)}" x2="${f(cx + e * 1.0)}" y2="${f(cy + k * pas)}" stroke="#8d877a" stroke-opacity="0.6" stroke-width="0.9"/>`;
-        d += `<line x1="${f(cx + k * pas)}" y1="${f(cy - e * 0.85)}" x2="${f(cx + k * pas)}" y2="${f(cy + e * 0.85)}" stroke="#8d877a" stroke-opacity="0.6" stroke-width="0.9"/>`;
-      }
-      // quelques dalles plus sombres, un damier irrégulier
-      for (let i = 0; i < 4; i++) {
-        const kx = Math.floor(rnd() * 4) - 2;
-        const ky = Math.floor(rnd() * 4) - 2;
-        d += `<rect x="${f(cx + kx * pas)}" y="${f(cy + ky * pas)}" width="${f(pas)}" height="${f(pas)}" fill="#8d877a" opacity="0.22"/>`;
-      }
-      return lavis(cx, cy, e, rnd, '#dcd7ca', '#efebe0') + details(d);
+      return sol(cx, cy, e, alea(q, r, 12), 'dalles');
     }
   },
 

@@ -192,7 +192,7 @@
               [attr.points]="c.points"
               class="hexagone"
               [class.hexagone-occupee]="!!c.nomPersonnageSurCase"
-              [class.hexagone-selectionnee]="c.nomPersonnageSurCase === pionSelectionne()"
+              [class.hexagone-selectionnee]="!!c.nomPersonnageSurCase && c.nomPersonnageSurCase === pionSelectionne()"
             />
 
             @if (c.decorSvg) {
