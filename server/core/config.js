@@ -119,7 +119,8 @@ function appliquer(id) {
         SONS: path.join(r, 'sons.json'),
         JOURNAL: path.join(r, 'journal.json'),
         NOTES_PRIVEES: path.join(r, 'notesPrivees.json'),
-        LIEU_ACTUEL: path.join(r, 'lieuActuel.json')
+        LIEU_ACTUEL: path.join(r, 'lieuActuel.json'),
+        ATMOSPHERE: path.join(r, 'atmosphere.json')
     });
 }
 

@@ -25,6 +25,7 @@ const { JournalStore } = require('./domains/journalStore');
 const { DesStore } = require('./domains/desStore');
 const { NotesPriveesStore } = require('./domains/notesPriveesStore');
 const { HistoiresStore } = require('./domains/histoiresStore');
+const { AtmosphereStore } = require('./domains/atmosphereStore');
 
 // --- SERVEUR HTTP D'IMAGES ---
 // Il suit l'histoire en cours : au changement d'histoire, on le relance sur le nouveau dossier et le nouveau port.
@@ -81,6 +82,7 @@ function creerStores() {
     s.liensJoueurs = new LiensJoueursStore(wss);
     s.positionsJoueurs = new PositionsJoueursStore(wss);
     s.sons = new SonsStore(wss);
+    s.atmosphere = new AtmosphereStore(wss);
     s.notes = new NotesPriveesStore(wss);
     s.des = new DesStore(s.personnages, s.journal);
     return s;
@@ -195,6 +197,7 @@ function getInitialState() {
         positionsJoueurs: stores.positionsJoueurs.getAll(),
         sons: stores.sons.getAll(),
         sonActifId: stores.sons.getSonActifId(),
+        niveauDeperissement: stores.atmosphere.getNiveau(),
         journal: stores.journal.getRecents(),
         notesPrivees: stores.notes.getAll(),
         // Personnages sélectionnables sur l'écran de connexion (noms uniquement, jamais les codes).

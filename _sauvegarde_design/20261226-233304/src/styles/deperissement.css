@@ -1,0 +1,180 @@
+/* ============================================================
+   DÉPÉRISSEMENT : <html data-deperissement="1..4">, choisi par le MJ.
+     1 intact · 2 trouble · 3 corruption · 4 ruine
+   Les couches .decor sont posées au-dessus de la page sans bloquer les clics,
+   et laissent le centre dégagé pour que le texte reste lisible.
+   ============================================================ */
+
+/* --- Variables typées : sans cela, un changement de niveau serait instantané --- */
+@property --couleur-accent-or { syntax: '<color>'; inherits: true; initial-value: #c9a45c; }
+@property --couleur-accent-sec { syntax: '<color>'; inherits: true; initial-value: #2b7672; }
+@property --couleur-titre-sec { syntax: '<color>'; inherits: true; initial-value: #7fb8ad; }
+@property --couleur-texte-primaire { syntax: '<color>'; inherits: true; initial-value: #ede4d0; }
+@property --couleur-texte-secondaire { syntax: '<color>'; inherits: true; initial-value: #b3a890; }
+@property --couleur-texte-clair { syntax: '<color>'; inherits: true; initial-value: #f3ebd8; }
+@property --couleur-fond-primaire { syntax: '<color>'; inherits: true; initial-value: #12100d; }
+@property --couleur-fond-profond { syntax: '<color>'; inherits: true; initial-value: #0a0908; }
+@property --couleur-surface { syntax: '<color>'; inherits: true; initial-value: #201c15; }
+@property --couleur-surface-basse { syntax: '<color>'; inherits: true; initial-value: #191611; }
+@property --couleur-surface-haute { syntax: '<color>'; inherits: true; initial-value: #29241b; }
+@property --couleur-boite-info { syntax: '<color>'; inherits: true; initial-value: #1b1813; }
+@property --couleur-bordure { syntax: '<color>'; inherits: true; initial-value: #4b4130; }
+@property --couleur-bordure-forte { syntax: '<color>'; inherits: true; initial-value: #665839; }
+@property --panneau-a { syntax: '<color>'; inherits: true; initial-value: #221e16; }
+@property --panneau-b { syntax: '<color>'; inherits: true; initial-value: #171410; }
+@property --panneau-c { syntax: '<color>'; inherits: true; initial-value: #12100d; }
+@property --voile-teinte { syntax: '<color>'; inherits: true; initial-value: #000000; }
+@property --halo { syntax: '<color>'; inherits: true; initial-value: rgba(201, 164, 92, 0.13); }
+@property --voile { syntax: '<number>'; inherits: true; initial-value: 0.45; }
+@property --grain { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --moisi { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --coulures { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --fissure-hg { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --fissure-hd { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --fissure-bg { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --fissure-bd { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --usure { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --tordu { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --echo { syntax: '<number>'; inherits: true; initial-value: 0; }
+@property --coulures-hauteur { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --fissure-taille { syntax: '<length>'; inherits: true; initial-value: 200px; }
+
+/* --- Fondu d'un niveau à l'autre (la durée se règle ici) --- */
+html:root { --duree-deperissement: 4s; }
+@media (prefers-reduced-motion: no-preference) {
+    html:root {
+        transition-property: --couleur-accent-or, --couleur-accent-sec, --couleur-titre-sec, --couleur-texte-primaire, --couleur-texte-secondaire, --couleur-texte-clair, --couleur-fond-primaire, --couleur-fond-profond, --couleur-surface, --couleur-surface-basse, --couleur-surface-haute, --couleur-boite-info, --couleur-bordure, --couleur-bordure-forte, --panneau-a, --panneau-b, --panneau-c, --voile-teinte, --halo, --voile, --grain, --moisi, --coulures, --fissure-hg, --fissure-hd, --fissure-bg, --fissure-bd, --usure, --tordu, --echo, --coulures-hauteur, --fissure-taille;
+        transition-duration: var(--duree-deperissement);
+        transition-timing-function: ease-in-out;
+    }
+    html:root :is(img, .perso-photo) { transition: filter var(--duree-deperissement) ease-in-out; }
+}
+
+/* --- Couches (réglées par niveau) --- */
+html:root {
+    --voile: 0.45; --voile-teinte: #000000;
+    --grain: 0; --moisi: 0; --coulures: 0; --coulures-hauteur: 0px;
+    --fissure-hg: 0; --fissure-hd: 0; --fissure-bg: 0; --fissure-bd: 0;
+    --fissure-taille: min(300px, 55vw);
+    --usure: 0; --tordu: 0; --echo: 0; --halo: rgba(201, 164, 92, 0.13);
+    --panneau-a: #221e16; --panneau-b: #171410; --panneau-c: #12100d;
+    --fond-panneau: linear-gradient(168deg, var(--panneau-a) 0%, var(--panneau-b) 55%, var(--panneau-c) 100%);
+}
+html[data-deperissement='2']:root {
+    --voile: 0.7; --grain: 0.1; --moisi: 0.25; --fissure-hd: 0.7; --halo: rgba(171, 148, 87, 0.11); --fissure-taille: min(230px, 45vw);
+    --couleur-accent-or: #ab9457; --couleur-titre-sec: #87a692; --couleur-texte-primaire: #e2dac4;
+    --couleur-fond-primaire: #10100c; --couleur-bordure: #443f2d; --couleur-bordure-forte: #5b5436;
+    --panneau-a: #1f1e15; --panneau-b: #161610; --panneau-c: #10100c;
+}
+html[data-deperissement='3']:root {
+    --voile: 0.85; --voile-teinte: #060c03; --grain: 0.18; --moisi: 0.5; --coulures: 0.55; --coulures-hauteur: 45px; --usure: 1; --tordu: 0.45; --echo: 0.6;
+    --halo: rgba(150, 141, 85, 0.1);
+    --fissure-hg: 0.75; --fissure-hd: 0.9; --fissure-bd: 0.8; --fissure-taille: min(340px, 58vw);
+    --couleur-accent-or: #968d55; --couleur-titre-sec: #8b9c6e; --couleur-texte-primaire: #dbd6bc;
+    --couleur-texte-clair: #e4dfc6; --couleur-accent-sec: #44592f;
+    --couleur-fond-primaire: #0d0f09; --couleur-fond-profond: #070804;
+    --couleur-surface: #1a1c11; --couleur-surface-basse: #14160d; --couleur-surface-haute: #222416;
+    --couleur-boite-info: #16180f; --couleur-bordure: #3c3e26; --couleur-bordure-forte: #545332;
+    --panneau-a: #1c1e12; --panneau-b: #14150d; --panneau-c: #0d0e09;
+}
+html[data-deperissement='4']:root {
+    --voile: 1; --voile-teinte: #1c0000; --grain: 0.28; --moisi: 0.62; --coulures: 0.95; --coulures-hauteur: 90px; --usure: 1; --tordu: 1; --echo: 0.6; --halo: rgba(130, 20, 10, 0.2);
+    --fissure-hg: 1; --fissure-hd: 1; --fissure-bg: 1; --fissure-bd: 1; --fissure-taille: min(460px, 70vw);
+    --couleur-accent-or: #bd664a; --couleur-titre-sec: #c4876f; --couleur-texte-primaire: #e0d3c2;
+    --couleur-texte-clair: #eadccb; --couleur-texte-secondaire: #b59e90; --couleur-accent-sec: #6b1f1a;
+    --couleur-fond-primaire: #0d0808; --couleur-fond-profond: #060303;
+    --couleur-surface: #1b1110; --couleur-surface-basse: #150d0c; --couleur-surface-haute: #241715;
+    --couleur-boite-info: #170f0e; --couleur-bordure: #43241f; --couleur-bordure-forte: #66372d;
+    --panneau-a: #1f1211; --panneau-b: #150c0c; --panneau-c: #0b0606;
+}
+
+.decor { position: fixed; inset: 0; z-index: 700; pointer-events: none; overflow: hidden; }
+.decor > div { position: absolute; inset: 0; }
+.decor-voile {
+    background: radial-gradient(ellipse at 50% 45%, transparent 48%, color-mix(in srgb, var(--voile-teinte) 88%, transparent) 115%);
+    opacity: var(--voile);
+}
+.decor-grain { background: url('/decor/grain.svg'); opacity: var(--grain); }
+.decor-moisissure {
+    background: url('/decor/moisissure.svg') center / 900px;
+    opacity: var(--moisi);
+    -webkit-mask-image: radial-gradient(ellipse at center, transparent 45%, #000 98%);
+    mask-image: radial-gradient(ellipse at center, transparent 45%, #000 98%);
+}
+.decor > .decor-coin {
+    inset: auto;
+    width: var(--fissure-taille);
+    aspect-ratio: 1;
+    background: url('/decor/fissures.svg') center / contain no-repeat;
+}
+.decor > .decor-coin-hg { top: 0; left: 0; opacity: var(--fissure-hg); }
+.decor > .decor-coin-hd { top: 0; right: 0; opacity: var(--fissure-hd); transform: scaleX(-1); }
+.decor > .decor-coin-bg { bottom: 0; left: 0; opacity: var(--fissure-bg); transform: scaleY(-1); }
+.decor > .decor-coin-bd { bottom: 0; right: 0; opacity: var(--fissure-bd); transform: scale(-1); }
+.decor > .decor-coulures { display: none; }
+
+/* Les coulures pendent sous l'en-tête, sans recouvrir le titre ni les onglets. */
+html:root header:not(.table-entete)::after,
+body:has(.main-nav:empty) .decor > .decor-coulures {
+    content: '';
+    display: block;
+    position: absolute;
+    inset: 100% 0 auto;
+    z-index: 5;
+    height: var(--coulures-hauteur);
+    background: url('/decor/coulures.svg') left top / 600px 100% repeat-x;
+    filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.7)) brightness(1.5);
+    opacity: var(--coulures);
+    pointer-events: none;
+}
+/* écran de connexion : pas d'en-tête, elles pendent du haut de la page */
+html:root body:has(.main-nav:empty) .decor > .decor-coulures { inset: 0 0 auto; }
+
+/* --- Ce qui s'abîme dans la page elle-même --- */
+html:root {
+    body {
+        background-image: radial-gradient(ellipse 90% 55% at 50% 0, var(--halo), transparent 70%), url('/decor/motif.svg');
+    }
+    /* cadres rongés par endroits, à mesure que --usure monte */
+    :is(.login-card, .adventure-intro, .lore-box, .scene-bloc, .fiche-section, .admin-content-area,
+        .detail-card, .creation-fiche .bloc, .personnage-card, .document-card, .step-card)::before {
+        --trou: rgb(0 0 0 / calc(1 - var(--usure)));
+        --entame: rgb(0 0 0 / calc(1 - var(--usure) * 0.85));
+        -webkit-mask-image: linear-gradient(115deg, #000 18%, var(--trou) 27%, #000 36%, #000 62%, var(--entame) 71%, #000 80%);
+        mask-image: linear-gradient(115deg, #000 18%, var(--trou) 27%, #000 36%, #000 62%, var(--entame) 71%, #000 80%);
+    }
+    :is(.personnage-card, .document-card):nth-child(odd) { rotate: calc(var(--tordu) * -1.4deg); }
+    :is(.personnage-card, .document-card):nth-child(even) { rotate: calc(var(--tordu) * 1deg); }
+    :is(.personnage-card, .document-card):nth-child(3n) { translate: 0 calc(var(--tordu) * var(--tordu) * 5px); }
+    li:nth-child(odd) > .carte-perso { rotate: calc(var(--tordu) * -0.7deg); }
+    :is(h1, h2, .enseigne) {
+        text-shadow: 2px 0 rgb(120 30 20 / var(--echo)), -2px 0 rgb(40 90 60 / var(--echo)), 0 3px 10px #000;
+    }
+}
+/* Les trois filtres gardent la même liste de fonctions : le passage de l'un à l'autre reste continu. */
+html[data-deperissement='3']:root :is(main img, .perso-photo) { filter: grayscale(0) sepia(0.45) saturate(0.7) contrast(1.05) brightness(1); }
+html[data-deperissement='4']:root {
+    :is(main img, .perso-photo) { filter: grayscale(0.6) sepia(0.35) saturate(1) contrast(1.2) brightness(0.9); }
+    :is(.login-card, .adventure-intro, .scene-bloc, .fiche-section, .admin-content-area, .step-card) {
+        box-shadow: 0 18px 45px #000, inset 0 0 90px rgba(90, 8, 4, 0.35);
+    }
+}
+
+/* --- Mouvements : rares et lents, coupés si le système demande moins d'animations --- */
+@media (prefers-reduced-motion: no-preference) {
+    html:is([data-deperissement='2'], [data-deperissement='3']) .enseigne { animation: vacillement 11s var(--duree-deperissement) infinite; }
+    html[data-deperissement='4'] {
+        .enseigne { animation: vacillement 6s var(--duree-deperissement) infinite, dechirure 9s var(--duree-deperissement) infinite; }
+        main :is(h1, h2) { animation: dechirure 9s var(--duree-deperissement) infinite; }
+        .decor-voile { animation: souffle 7s ease-in-out var(--duree-deperissement) infinite; }
+    }
+}
+@keyframes vacillement { 0%, 91%, 95%, 100% { opacity: 1; } 93% { opacity: 0.45; } }
+@keyframes dechirure {
+    0%, 93%, 100% { translate: 0; skew: 0deg; }
+    94% { translate: -3px 1px; skew: -5deg; }
+    96% { translate: 2px -1px; skew: 3deg; }
+}
+@keyframes souffle { 0%, 100% { opacity: 1; } 50% { opacity: 0.72; } }
+
+@media print { .decor { display: none; } }

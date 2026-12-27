@@ -1,4 +1,16 @@
+<div class="decor" aria-hidden="true">
+  <div class="decor-voile"></div>
+  <div class="decor-grain"></div>
+  <div class="decor-moisissure"></div>
+  <div class="decor-coin decor-coin-hg"></div>
+  <div class="decor-coin decor-coin-hd"></div>
+  <div class="decor-coin decor-coin-bg"></div>
+  <div class="decor-coin decor-coin-bd"></div>
+  <div class="decor-coulures"></div>
+</div>
+
 <header>
+  <p class="enseigne">Les Contes de la Crypte</p>
   <nav class="main-nav" [class.nav-joueur]="authService.estConnecte() && !authService.estMJ()">
     @if (authService.estConnecte()) {
       <ul>

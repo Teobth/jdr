@@ -28,7 +28,8 @@ const FICHIERS_VIERGES = {
     'cartes.json': [],
     'sons.json': [],
     'journal.json': [],
-    'notesPrivees.json': {}
+    'notesPrivees.json': {},
+    'atmosphere.json': { niveau: 1 }
 };
 
 class HistoiresStore {
@@ -204,6 +205,7 @@ class HistoiresStore {
         ecrire('documents.json', documents);
 
         ecrire('actes.json', []);
+        ecrire('atmosphere.json', { niveau: 1 });
 
         const lieux = lire('affiche.json', []);
         for (const a of lieux) {

@@ -1,6 +1,8 @@
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Lato:wght@300;400&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Cinzel+Decorative:wght@700&family=EB+Garamond:ital,wght@0,400;0,500;0,700;1,400&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Nosifer&family=Creepster&display=swap');
 @import './styles/partage.css';
+@import './styles/theme.css';
+@import './styles/deperissement.css';
 
 /* ============================================================
    VARIABLES GLOBALES — source unique de vérité pour le thème

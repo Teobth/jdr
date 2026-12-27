@@ -1,6 +1,20 @@
 <div class="admin-dashboard-container">
     <h2>Tableau de Bord MJ</h2>
 
+    <div class="atmosphere" role="group" aria-labelledby="atmosphere-titre">
+        <div class="atmosphere-choix">
+            @for (n of niveaux; track n.niveau) {
+                <button type="button"
+                        [class.actif-niveau]="atmosphere.niveau() === n.niveau"
+                        [attr.aria-pressed]="atmosphere.niveau() === n.niveau"
+                        (click)="atmosphere.regler(n.niveau)">
+                    <span class="atmosphere-chiffre">{{ n.chiffre }}</span>
+                    <span>{{ n.nom }}</span>
+                </button>
+            }
+        </div>
+    </div>
+
     <div class="admin-corps">
     <nav class="admin-tabs" aria-label="Sections du MJ">
         <a routerLink="scenario" 

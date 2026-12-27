@@ -1,0 +1,40 @@
+<header>
+  <nav class="main-nav" [class.nav-joueur]="authService.estConnecte() && !authService.estMJ()">
+    @if (authService.estConnecte()) {
+      <ul>
+        <li><a routerLink="/lieu" routerLinkActive="active-tab">Lieu@if (nouveautes.lieu()) {<span class="pastille" title="Du nouveau"></span>}</a></li>
+
+        @if (!authService.estMJ()) {
+          <li><a routerLink="/carte" routerLinkActive="active-tab">Carte</a></li>
+          <li><a routerLink="/" routerLinkActive="active-tab" [routerLinkActiveOptions]="{ exact: true }">Mon Perso</a></li>
+        }
+
+        <li><a routerLink="/enquete" routerLinkActive="active-tab">Enquête@if (nouveautes.enquete()) {<span class="pastille" title="Du nouveau"></span>}</a></li>
+
+        @if (authService.estMJ()) {
+          <li><a routerLink="/admin" routerLinkActive="active-tab">Admin</a></li>
+        }
+      </ul>
+
+      <li class="nav-deconnexion">
+        <a (click)="onDeconnexion()" style="cursor: pointer;">
+          <svg class="icone-power" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"
+               fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v9"></path>
+            <path d="M6.3 6.3a8 8 0 1 0 11.4 0"></path>
+          </svg>
+          Déconnexion
+        </a>
+      </li>
+    }
+  </nav>
+</header>
+
+<main>
+  <router-outlet></router-outlet>
+</main>
+
+<app-table-de-jeu />
+<app-montrer />
+
+<footer></footer>

@@ -1,0 +1,176 @@
+/* ============================================================
+   THÈME « ART DÉCO OCCULTE » : l'habillage commun à tous les écrans.
+   Le préfixe html:root lui donne la priorité sur les feuilles des composants.
+   Le dépérissement (deperissement.css, même dossier) s'applique par-dessus.
+   ============================================================ */
+html:root {
+    --couleur-fond-primaire:    #12100d;
+    --couleur-texte-primaire:   #ede4d0;
+    --couleur-texte-secondaire: #b3a890;
+    --couleur-accent-or:        #c9a45c;
+    --couleur-accent-sec:       #2b7672;
+    --couleur-titre-sec:        #7fb8ad;
+    --couleur-boite-info:       #1b1813;
+    --couleur-bordure:          #4b4130;
+    --couleur-texte-clair:      #f3ebd8;
+    --couleur-texte-doux:       #d5cab1;
+    --couleur-texte-faible:     #918773;
+    --couleur-fond-profond:     #0a0908;
+    --couleur-surface-basse:    #191611;
+    --couleur-surface:          #201c15;
+    --couleur-surface-haute:    #29241b;
+    --couleur-bordure-forte:    #665839;
+    --rayon-petit: 2px;
+    --rayon-moyen: 2px;
+    --rayon-grand: 2px;
+    --font-titre: 'Cinzel', 'Times New Roman', serif;
+    --font-enseigne: 'Cinzel Decorative', 'Cinzel', serif;
+    --font-corps: 'EB Garamond', Georgia, serif;
+    --fond-panneau: linear-gradient(170deg, #221e16 0%, #171410 60%, #12100d 100%);
+    color-scheme: dark;
+
+    body {
+        font-size: 1.08rem;
+        line-height: 1.55;
+        background-color: var(--couleur-fond-primaire);
+        background-image:
+            radial-gradient(ellipse 90% 55% at 50% 0, rgba(201, 164, 92, 0.13), transparent 70%),
+            url('/decor/motif.svg');
+        background-size: auto, 60px 60px;
+        background-attachment: fixed;
+    }
+
+    button, input, select, textarea { font-family: var(--font-corps); }
+    ::selection { background: var(--couleur-accent-or); color: var(--couleur-fond-profond); }
+    :focus-visible { outline: 2px solid var(--couleur-accent-or); outline-offset: 3px; }
+
+    /* --- En-tête --- */
+    header:not(.table-entete) {
+        position: relative;
+        padding: 0.9rem 0 1.1rem;
+        background: linear-gradient(#050504, var(--couleur-fond-profond) 60%, #15120e);
+        border-bottom: 1px solid var(--couleur-accent-or);
+        box-shadow: 0 4px 0 -1px var(--couleur-fond-profond), 0 5px 0 -1px var(--couleur-bordure-forte), 0 12px 28px rgba(0, 0, 0, 0.6);
+    }
+    header:not(.table-entete):has(.main-nav:empty) { display: none; }
+    .enseigne {
+        margin: 0 0 0.4rem;
+        padding-bottom: 18px;
+        text-align: center;
+        font-family: var(--font-enseigne);
+        font-size: clamp(1.15rem, 3.4vw, 1.9rem);
+        letter-spacing: 0.09em;
+        color: var(--couleur-accent-or);
+        background: url('/decor/filet.svg') center bottom / 240px 16px no-repeat;
+        text-shadow: 0 0 18px rgba(201, 164, 92, 0.35);
+    }
+    .main-nav ul li a, .main-nav > a, .main-nav .nav-deconnexion a {
+        font-family: var(--font-titre);
+        font-size: 0.95rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        margin: 0 6px;
+        border: 1px solid transparent;
+        border-radius: 0;
+    }
+    .main-nav ul li a:hover { border-color: var(--couleur-bordure-forte); }
+    .main-nav ul li a.active-tab {
+        background: rgba(201, 164, 92, 0.09);
+        border-color: var(--couleur-accent-or);
+        box-shadow: inset 0 0 0 3px var(--couleur-fond-profond), inset 0 0 0 4px rgba(201, 164, 92, 0.45);
+    }
+    .main-nav .nav-deconnexion a { color: var(--couleur-texte-faible); font-size: 0.78rem; }
+
+    footer:empty { display: none; }
+
+    /* --- Titres --- */
+    h1, h2, h3, h4 { letter-spacing: 0.09em; text-wrap: balance; }
+    main h1, main h2:not(.fiche-titre) { text-align: center; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8); }
+    main h1::after, main h2::after {
+        content: '';
+        display: block;
+        height: 16px;
+        margin-top: 0.3rem;
+        background: url('/decor/filet.svg') center / contain no-repeat;
+    }
+    main .step-info h2 { text-align: left; }
+    main .step-info h2::after { display: none; }
+
+    /* --- Panneaux à cadre orné --- */
+    :is(.login-card, .adventure-intro, .lore-box, .scene-bloc, .fiche-section, .admin-content-area,
+        .detail-card, .creation-fiche .bloc, .personnage-card, .document-card, .step-card) {
+        position: relative;
+        background: var(--fond-panneau);
+        border: 1px solid var(--couleur-bordure);
+        border-radius: 0;
+        box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55), inset 0 0 60px rgba(0, 0, 0, 0.35);
+    }
+    :is(.login-card, .adventure-intro, .lore-box, .scene-bloc, .fiche-section, .admin-content-area,
+        .detail-card, .creation-fiche .bloc, .personnage-card, .document-card, .step-card)::before {
+        content: '';
+        position: absolute;
+        inset: 5px;
+        border: 20px solid transparent;
+        border-image: url('/decor/cadre.svg') 40 stretch;
+        pointer-events: none;
+        opacity: 0.8;
+        z-index: 1;
+    }
+    :is(.detail-card, .creation-fiche .bloc) { padding: 2.2rem; }
+    .admin-content-area { min-width: 0; }
+    .fiche-section { padding: 30px 34px; }
+    .step-card { padding: 28px 34px; }
+    .personnage-card, .document-card { padding: 14px 14px 6px; }
+    .personnage-card:hover, .document-card:hover { border-color: var(--couleur-accent-or); }
+    .personnage-card img, .document-card img { background: var(--couleur-fond-profond); border-bottom: 1px solid var(--couleur-bordure-forte); }
+
+    /* --- Connexion --- */
+    .login-card { max-width: 460px; }
+    .login-card h1 { font-family: var(--font-enseigne); line-height: 1.3; }
+    .carte-perso { background: rgba(0, 0, 0, 0.35); border: 1px solid var(--couleur-bordure-forte); }
+    .carte-perso:hover:not(:disabled), .carte-perso:focus-visible { border-color: var(--couleur-accent-or); box-shadow: 0 0 0 3px var(--couleur-fond-profond), 0 0 0 4px var(--couleur-accent-or); }
+    .perso-photo { border-radius: 50% 50% 0 0; border-width: 1px; }
+    .pin-input, .demo-btn { background: var(--couleur-fond-profond); }
+
+    /* --- Fiche et lieu --- */
+    :is(.fiche-section-titre, .lore-box h3) { color: var(--couleur-titre-sec); border-bottom-color: var(--couleur-bordure-forte); }
+    :is(.carac-case, .jauge-bloc, .combat-bloc) { background: rgba(0, 0, 0, 0.35); }
+    .carac-label, .carac-mvt .carac-label, .adventure-intro strong, .armes-table td:first-child, .step-id { color: var(--couleur-titre-sec); }
+    .jauge-bloc { border-left-color: var(--couleur-accent-or); }
+    .adventure-intro p:first-of-type::first-letter {
+        float: left;
+        margin: 0.08em 0.12em 0 0;
+        font-family: var(--font-titre);
+        font-size: 3.1em;
+        line-height: 0.95;
+        color: var(--couleur-accent-or);
+    }
+
+    .jauges-rapides { background: rgba(0, 0, 0, 0.35); border: 1px solid var(--couleur-bordure-forte); border-radius: 0; }
+    .jauge-label-joueur { color: var(--couleur-titre-sec); }
+    hr:not(.separateur-panneau) { border: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--couleur-bordure-forte), transparent); }
+
+    /* --- Boutons principaux --- */
+    :is(.btn-connexion, .btn-fiche-toggle, .call-to-action) {
+        font-family: var(--font-titre);
+        letter-spacing: 0.14em;
+        background: linear-gradient(#1f5653, #143a38);
+        color: var(--couleur-texte-clair);
+        border: 1px solid var(--couleur-accent-or);
+        box-shadow: inset 0 0 0 3px var(--couleur-fond-profond), inset 0 0 0 4px rgba(201, 164, 92, 0.5);
+    }
+    :is(.btn-connexion, .btn-fiche-toggle, .call-to-action):hover:not(:disabled) {
+        background: var(--couleur-accent-or);
+        color: var(--couleur-fond-profond);
+    }
+
+    @media (max-width: 700px) {
+        header:not(.table-entete) { padding: 0.4rem 0 0.2rem; }
+        .main-nav ul li a, .main-nav > a { margin: 0 2px; font-size: 0.82rem; letter-spacing: 0.04em; }
+        .main-nav.nav-joueur > ul li a { font-size: 0.78rem; margin: 0; letter-spacing: 0.02em; }
+        .admin-content-area { padding: 14px; }
+        .fiche-section { padding: 22px 18px; }
+        .step-card { padding: 22px 18px; }
+        :is(.detail-card, .creation-fiche .bloc) { padding: 1.4rem 1rem; }
+    }
+}

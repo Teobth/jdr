@@ -1,0 +1,129 @@
+/* ============================================================
+   DÉPÉRISSEMENT : <html data-deperissement="1..4">, choisi par le MJ.
+     1 intact · 2 trouble · 3 corruption · 4 ruine
+   Les couches .decor sont posées au-dessus de la page sans bloquer les clics,
+   et laissent le centre dégagé pour que le texte reste lisible.
+   ============================================================ */
+
+/* --- Couches (réglées par niveau) --- */
+html:root {
+    --voile: 0.45; --voile-teinte: 0, 0, 0;
+    --grain: 0; --moisi: 0; --coulures: 0; --coulures-hauteur: 45px;
+    --fissure-hg: 0; --fissure-hd: 0; --fissure-bg: 0; --fissure-bd: 0;
+    --fissure-taille: min(300px, 55vw);
+}
+html[data-deperissement='2']:root {
+    --voile: 0.7; --grain: 0.1; --moisi: 0.25; --fissure-hd: 0.7; --fissure-taille: min(230px, 45vw);
+    --couleur-accent-or: #ab9457; --couleur-titre-sec: #87a692; --couleur-texte-primaire: #e2dac4;
+    --couleur-fond-primaire: #10100c; --couleur-bordure: #443f2d; --couleur-bordure-forte: #5b5436;
+    --fond-panneau: linear-gradient(170deg, #1f1e15 0%, #161610 60%, #10100c 100%);
+}
+html[data-deperissement='3']:root {
+    --voile: 0.85; --voile-teinte: 6, 12, 3; --grain: 0.18; --moisi: 0.5; --coulures: 0.55;
+    --fissure-hg: 0.75; --fissure-hd: 0.9; --fissure-bd: 0.8; --fissure-taille: min(340px, 58vw);
+    --couleur-accent-or: #968d55; --couleur-titre-sec: #8b9c6e; --couleur-texte-primaire: #dbd6bc;
+    --couleur-texte-clair: #e4dfc6; --couleur-accent-sec: #44592f;
+    --couleur-fond-primaire: #0d0f09; --couleur-fond-profond: #070804;
+    --couleur-surface: #1a1c11; --couleur-surface-basse: #14160d; --couleur-surface-haute: #222416;
+    --couleur-boite-info: #16180f; --couleur-bordure: #3c3e26; --couleur-bordure-forte: #545332;
+    --fond-panneau: linear-gradient(165deg, #1c1e12 0%, #14150d 55%, #0d0e09 100%);
+}
+html[data-deperissement='4']:root {
+    --voile: 1; --voile-teinte: 28, 0, 0; --grain: 0.28; --moisi: 0.62; --coulures: 0.95; --coulures-hauteur: 90px;
+    --fissure-hg: 1; --fissure-hd: 1; --fissure-bg: 1; --fissure-bd: 1; --fissure-taille: min(460px, 70vw);
+    --couleur-accent-or: #bd664a; --couleur-titre-sec: #c4876f; --couleur-texte-primaire: #e0d3c2;
+    --couleur-texte-clair: #eadccb; --couleur-texte-secondaire: #b59e90; --couleur-accent-sec: #6b1f1a;
+    --couleur-fond-primaire: #0d0808; --couleur-fond-profond: #060303;
+    --couleur-surface: #1b1110; --couleur-surface-basse: #150d0c; --couleur-surface-haute: #241715;
+    --couleur-boite-info: #170f0e; --couleur-bordure: #43241f; --couleur-bordure-forte: #66372d;
+    --fond-panneau: linear-gradient(160deg, #1f1211 0%, #150c0c 50%, #0b0606 100%);
+}
+
+.decor { position: fixed; inset: 0; z-index: 700; pointer-events: none; overflow: hidden; }
+.decor > div { position: absolute; inset: 0; transition: opacity 1.8s ease; }
+.decor-voile {
+    background: radial-gradient(ellipse at 50% 45%, transparent 48%, rgba(var(--voile-teinte), 0.88) 115%);
+    opacity: var(--voile);
+}
+.decor-grain { background: url('/decor/grain.svg'); opacity: var(--grain); }
+.decor-moisissure {
+    background: url('/decor/moisissure.svg') center / 900px;
+    opacity: var(--moisi);
+    -webkit-mask-image: radial-gradient(ellipse at center, transparent 45%, #000 98%);
+    mask-image: radial-gradient(ellipse at center, transparent 45%, #000 98%);
+}
+.decor > .decor-coin {
+    inset: auto;
+    width: var(--fissure-taille);
+    aspect-ratio: 1;
+    background: url('/decor/fissures.svg') center / contain no-repeat;
+}
+.decor > .decor-coin-hg { top: 0; left: 0; opacity: var(--fissure-hg); }
+.decor > .decor-coin-hd { top: 0; right: 0; opacity: var(--fissure-hd); transform: scaleX(-1); }
+.decor > .decor-coin-bg { bottom: 0; left: 0; opacity: var(--fissure-bg); transform: scaleY(-1); }
+.decor > .decor-coin-bd { bottom: 0; right: 0; opacity: var(--fissure-bd); transform: scale(-1); }
+.decor > .decor-coulures { display: none; }
+
+/* Les coulures pendent sous l'en-tête, sans recouvrir le titre ni les onglets. */
+html:root header:not(.table-entete)::after,
+body:has(.main-nav:empty) .decor > .decor-coulures {
+    content: '';
+    display: block;
+    position: absolute;
+    inset: 100% 0 auto;
+    z-index: 5;
+    height: var(--coulures-hauteur);
+    background: url('/decor/coulures.svg') left top / 600px 100% repeat-x;
+    filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.7)) brightness(1.5);
+    opacity: var(--coulures);
+    pointer-events: none;
+    transition: opacity 1.8s ease;
+}
+/* écran de connexion : pas d'en-tête, elles pendent du haut de la page */
+html:root body:has(.main-nav:empty) .decor > .decor-coulures { inset: 0 0 auto; }
+
+/* --- Ce qui s'abîme dans la page elle-même --- */
+html:is([data-deperissement='3'], [data-deperissement='4']):root {
+    /* cadres et filets rongés par endroits */
+    :is(.login-card, .adventure-intro, .lore-box, .scene-bloc, .fiche-section, .admin-content-area,
+        .detail-card, .document-detail-card, .creation-card, .personnage-card, .document-card, .step-card)::before {
+        -webkit-mask-image: linear-gradient(115deg, #000 18%, transparent 27%, #000 36%, #000 62%, rgba(0,0,0,.15) 71%, #000 80%);
+        mask-image: linear-gradient(115deg, #000 18%, transparent 27%, #000 36%, #000 62%, rgba(0,0,0,.15) 71%, #000 80%);
+    }
+    :is(.personnage-card, .document-card):nth-child(odd) { rotate: -0.6deg; }
+    :is(.personnage-card, .document-card):nth-child(even) { rotate: 0.45deg; }
+    main :is(img), .perso-photo { filter: sepia(0.45) saturate(0.7) contrast(1.05); }
+    :is(h1, h2, .enseigne) { text-shadow: 2px 0 rgba(120, 30, 20, 0.6), -2px 0 rgba(40, 90, 60, 0.55), 0 3px 10px #000; }
+}
+html[data-deperissement='4']:root {
+    body {
+        background-image: radial-gradient(ellipse 90% 55% at 50% 0, rgba(130, 20, 10, 0.2), transparent 70%), url('/decor/motif.svg');
+    }
+    :is(.personnage-card, .document-card):nth-child(odd) { rotate: -1.4deg; }
+    :is(.personnage-card, .document-card):nth-child(3n) { rotate: 1.1deg; translate: 0 5px; }
+    .carte-perso:nth-child(odd), li:nth-child(odd) > .carte-perso { rotate: -0.7deg; }
+    main :is(img), .perso-photo { filter: grayscale(0.6) sepia(0.35) contrast(1.2) brightness(0.9); }
+    header:not(.table-entete) { border-bottom-style: dashed; box-shadow: 0 12px 30px #000; }
+    :is(.login-card, .adventure-intro, .scene-bloc, .fiche-section, .admin-content-area, .step-card) {
+        box-shadow: 0 18px 45px #000, inset 0 0 90px rgba(90, 8, 4, 0.35);
+    }
+}
+
+/* --- Mouvements : rares et lents, coupés si le système demande moins d'animations --- */
+@media (prefers-reduced-motion: no-preference) {
+    html:is([data-deperissement='2'], [data-deperissement='3']) .enseigne { animation: vacillement 11s infinite; }
+    html[data-deperissement='4'] {
+        .enseigne { animation: vacillement 6s infinite, dechirure 9s infinite; }
+        main :is(h1, h2) { animation: dechirure 9s infinite; }
+        .decor-voile { animation: souffle 7s ease-in-out infinite; }
+    }
+}
+@keyframes vacillement { 0%, 91%, 95%, 100% { opacity: 1; } 93% { opacity: 0.45; } }
+@keyframes dechirure {
+    0%, 93%, 100% { translate: 0; skew: 0deg; }
+    94% { translate: -3px 1px; skew: -5deg; }
+    96% { translate: 2px -1px; skew: 3deg; }
+}
+@keyframes souffle { 0%, 100% { opacity: 1; } 50% { opacity: 0.72; } }
+
+@media print { .decor { display: none; } }

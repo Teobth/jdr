@@ -278,6 +278,7 @@ function creerEtat(): any {
   return {
     personnages, documents, scenario, affiches, cartes,
     actes: [] as number[],
+    niveauDeperissement: 1,
     displayId: 1,
     liens: [
       { id: 1, sourceType: 'document', sourceId: 1, cibleType: 'personnage', cibleId: 'Abbé Sorel', note: 'Même encre que le registre ?' },
@@ -340,6 +341,7 @@ function etatInitial(): any {
     affiches: etat.affiches, cartes: etat.cartes, actesActifs: etat.actes, displayId: etat.displayId,
     liens: etat.liens, positions: etat.positions, liensJoueurs: etat.liensJoueurs,
     positionsJoueurs: etat.positionsJoueurs, sons: etat.sons, sonActifId: etat.sonActifId,
+    niveauDeperissement: etat.niveauDeperissement,
     nomsJoueurs: nomsJoueurs(),
     // Démo : une seule histoire disponible (le sélecteur de l'écran admin est donc figé).
     histoire: { id: 1, nom: 'Ravenmoor (démo)', histoires: [{ id: 1, nom: 'Ravenmoor (démo)', existe: true }] }
@@ -618,6 +620,13 @@ const HANDLERS: Record<string, (d: any, ws: FauxWebSocket) => void> = {
     const i = etat.actes.indexOf(d.acte);
     if (i !== -1) etat.actes.splice(i, 1); else etat.actes.push(d.acte);
     diffuser('UPDATE_ACTES', etat.actes);
+  },
+
+  // --- Atmosphère ---
+  MJ_REGLER_ATMOSPHERE_COMMAND: d => {
+    if (![1, 2, 3, 4].includes(d.niveau)) return;
+    etat.niveauDeperissement = d.niveau;
+    diffuser('UPDATE_ATMOSPHERE', { niveau: d.niveau });
   },
 
   // --- Lieu / affiche ---

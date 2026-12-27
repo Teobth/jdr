@@ -1,0 +1,13 @@
+/* Réglage du dépérissement, en tête de l'écran du MJ */
+.atmosphere { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; margin: 0 0 24px; }
+.atmosphere-titre { font-family: var(--font-titre); color: var(--couleur-texte-secondaire); letter-spacing: 0.2em; text-transform: uppercase; font-size: 0.8rem; }
+.atmosphere-choix { display: flex; border: 1px solid var(--couleur-accent-or); padding: 3px; gap: 3px; background: var(--couleur-fond-profond); }
+.atmosphere-choix button {
+  display: flex; flex-direction: column; align-items: center; min-width: 6.2rem; padding: 6px 10px; cursor: pointer;
+  font-family: var(--font-corps); font-size: 0.9rem; line-height: 1.2;
+  color: var(--couleur-texte-doux); background: transparent; border: 1px solid transparent;
+}
+.atmosphere-choix button:hover { border-color: var(--couleur-bordure-forte); }
+.atmosphere-choix button.actif-niveau { color: var(--couleur-fond-profond); background: var(--couleur-accent-or); }
+.atmosphere-chiffre { font-family: var(--font-titre); font-size: 1.15rem; font-weight: 700; }
+@media (max-width: 420px) { .atmosphere-choix button { min-width: 0; padding: 6px 7px; font-size: 0.78rem; } }

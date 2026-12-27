@@ -1,0 +1,178 @@
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Lato:wght@300;400&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Nosifer&family=Creepster&display=swap');
+@import './styles/partage.css';
+
+/* ============================================================
+   VARIABLES GLOBALES — source unique de vérité pour le thème
+   ============================================================ */
+:root {
+    --couleur-fond-primaire:    #1c1c1c;
+    --couleur-texte-primaire:   #f5f5f5;
+    --couleur-texte-secondaire: #aaaaaa;
+    --couleur-accent-or:        #a87d3a;
+    --couleur-accent-sec:       #005663;
+    --couleur-boite-info:       #2c2c2c;
+    --couleur-bordure:          #4a4a4a;
+    --couleur-lien:             var(--couleur-accent-or);
+
+    /* Textes */
+    --couleur-texte-clair:      #f0f0f0;
+    --couleur-texte-doux:       #cccccc;
+    --couleur-texte-faible:     #888888;
+    --couleur-blanc:            #ffffff;
+
+    /* Surfaces et bordures (du plus sombre au plus clair) */
+    --couleur-fond-profond:     #0c0c0c;
+    --couleur-surface-basse:    #222222;
+    --couleur-surface:          #2a2a2a;
+    --couleur-surface-haute:    #333333;
+    --couleur-bordure-forte:    #555555;
+
+    /* États */
+    --couleur-danger:           #a00000;
+    --couleur-danger-clair:     #cc4444;
+    --couleur-danger-vif:       #f44336;
+    --couleur-succes:           #5cb85c;
+    --couleur-succes-clair:     #7fd67f;
+    --couleur-succes-fonce:     #007000;
+    --couleur-avertissement:    #f0ad4e;
+
+    /* Espacements et arrondis */
+    --rayon-petit:   4px;
+    --rayon-moyen:   8px;
+    --rayon-grand:   12px;
+    --rayon-pilule:  50px;
+    --font-titre: 'Cinzel', serif;
+    --font-corps: 'Lato', sans-serif;
+    --font-mono:  'Courier New', monospace;
+}
+
+/* ============================================================
+   RESET ET BASE
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+    font-family: var(--font-corps);
+    line-height: 1.6;
+    margin: 0;
+    padding: 0;
+    background-color: var(--couleur-fond-primaire);
+    background-image: radial-gradient(rgba(168, 125, 58, 0.05) 1px, transparent 1px);
+    background-size: 40px 40px;
+    color: var(--couleur-texte-primaire);
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+
+img { max-width: 100%; height: auto; }
+
+h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-titre);
+    color: var(--couleur-accent-or);
+    margin-bottom: 0.5em;
+    text-transform: uppercase;
+}
+
+a {
+    color: var(--couleur-lien);
+    text-decoration: none;
+    transition: color 0.3s ease;
+}
+
+/* ============================================================
+   HEADER & NAVIGATION
+   ============================================================ */
+header {
+    background-color: var(--couleur-fond-profond);
+    padding: 1rem 0;
+    border-bottom: 3px solid var(--couleur-accent-or);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+}
+
+.main-nav {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    row-gap: 6px;
+}
+
+.main-nav ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 4px;
+}
+
+.main-nav ul li { margin: 0; }
+
+.main-nav ul li a,
+.main-nav > a {
+    color: var(--couleur-texte-primaire);
+    font-weight: 400;
+    font-size: 1.1em;
+    padding: 10px 15px;
+    display: inline-block;
+    letter-spacing: 1px;
+    border-radius: 4px 4px 0 0;
+    transition: color 0.2s, background-color 0.2s;
+    margin: 0 15px;
+    border-radius: 5px;
+}
+
+.main-nav ul li a:hover { color: var(--couleur-accent-or); }
+
+.main-nav ul li a.active-tab,
+.main-nav > a.active-tab {
+    color: var(--couleur-accent-or);
+    border-bottom: 2px solid var(--couleur-accent-or);
+    background-color: var(--couleur-boite-info);
+}
+
+/* ============================================================
+   CONTENU PRINCIPAL & FOOTER
+   ============================================================ */
+main {
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+footer {
+    background-color: var(--couleur-fond-profond);
+    color: var(--couleur-texte-secondaire);
+    text-align: center;
+    padding: 1rem 0;
+    margin-top: 40px;
+    border-top: 1px solid var(--couleur-bordure);
+    font-size: 0.9em;
+}
+
+/* ============================================================
+   ADAPTATIONS MOBILES GLOBALES
+   ============================================================ */
+@media (max-width: 700px) {
+    .main-nav ul li a { font-size: 0.95em; padding: 8px 10px; }
+    main { padding: 12px; }
+}
+
+@media (max-width: 420px) {
+    .main-nav ul li a { font-size: 0.82em; padding: 7px 9px; }
+}
+
+/* Hauteur de la barre d'onglets du bas (joueur sur smartphone), 0 partout ailleurs.
+   Le bouton des dés et le contenu des pages se décalent d'autant. */
+:root { --hauteur-nav-bas: 0px; }
+
+@media (max-width: 700px) {
+    body:has(.nav-joueur) { --hauteur-nav-bas: 66px; padding-bottom: var(--hauteur-nav-bas); }
+    body:has(.nav-joueur) header { padding: 0.25rem 0; }
+}

@@ -73,7 +73,7 @@ function notifier(ws, resultat, origine) {
  * @param {{sessions: import('./sessions').Sessions}} contexte
  */
 function buildCommandHandlers(stores, ws, contexte) {
-    const { scenario, personnages, documents, actes, auth, lieu, cartes, liens, positions, liensJoueurs, positionsJoueurs, sons, histoire, journal, des, notes } = stores;
+    const { scenario, personnages, documents, actes, auth, lieu, cartes, liens, positions, liensJoueurs, positionsJoueurs, sons, histoire, journal, des, notes, atmosphere } = stores;
     const { sessions } = contexte;
     const session = ws.session || null;
 
@@ -336,6 +336,9 @@ function buildCommandHandlers(stores, ws, contexte) {
         MJ_SUPPRIMER_HISTOIRE_COMMAND: (data) => notifier(ws, histoire.supprimer(data.histoireId), 'histoire'),
         MJ_FIGER_DEPART_COMMAND: (data) => notifier(ws, histoire.figerDepart(data.histoireId), 'histoire'),
         MJ_REVENIR_DEPART_COMMAND: (data) => notifier(ws, histoire.revenirDepart(data.histoireId), 'histoire'),
+
+        // --- Atmosphère (dépérissement du site) ---
+        MJ_REGLER_ATMOSPHERE_COMMAND: (data) => atmosphere.regler(data.niveau),
 
         // --- Sons ---
         MJ_JOUER_SON_COMMAND:    (data) => sons.jouerSon(data.id),
