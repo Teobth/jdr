@@ -251,7 +251,7 @@ export class CarteComponent {
   readonly lumieres = computed(() => {
     const carte = this.carte();
     if (!carte) return [];
-    const lanternes = carte.pions.filter(p => !p.pnj).map(p => {
+    const lanternes = carte.pions.filter(p => !p.pnj && !p.lanterneEteinte).map(p => {
       const { x, y } = this.centre(p.q, p.r);
       return lumiere('lanterne', x, y, TAILLE_HEX, `lanterne:${p.nomPersonnage}`);
     });

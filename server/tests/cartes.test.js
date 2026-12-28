@@ -27,6 +27,19 @@ test('ambiance : jour, crépuscule ou nuit, transmise aux joueurs', () => {
     store.fermer();
 });
 
+test('lanternes : le MJ les éteint et les rallume, les joueurs le reçoivent', () => {
+    const store = new CartesStore(wssBidon);
+    store.data = [carteVide({ pions: [{ nomPersonnage: 'Joseph', q: 0, r: 0 }, { nomPersonnage: 'Marie', q: 1, r: 0 }] })];
+    const eteintes = () => brouillard.vueJoueur(store.data[0]).pions.map(p => !!p.lanterneEteinte);
+    store.mjReglerLanterne(1, 'Joseph', false);
+    assert.deepEqual(eteintes(), [true, false]);
+    store.mjReglerLanterne(1, null, false);
+    assert.deepEqual(eteintes(), [true, true]);
+    store.mjReglerLanterne(1, null, true);
+    assert.deepEqual(eteintes(), [false, false]);
+    store.fermer();
+});
+
 test('ligne : cases consécutives toujours adjacentes', () => {
     for (let n = 0; n < 300; n++) {
         const a = [Math.floor(Math.random() * 9) - 4, Math.floor(Math.random() * 9) - 4];

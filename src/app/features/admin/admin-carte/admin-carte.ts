@@ -237,6 +237,14 @@ export class AdminCarteComponent {
     if (carte) this.carteService.mjReglerAmbiance(carte.id, ambiance);
   }
 
+  /** Les personnages-joueurs posés sur la carte : chacun porte une lanterne. */
+  readonly porteurs = computed(() => this.carteEditee()?.pions.filter(p => !p.pnj) ?? []);
+
+  reglerLanterne(nomPersonnage: string | null, allumee: boolean): void {
+    const carte = this.carteEditee();
+    if (carte) this.carteService.mjReglerLanterne(carte.id, nomPersonnage, allumee);
+  }
+
   /** Aperçu des lumières de la carte éditée (mêmes sources que chez les joueurs). */
   readonly lumieres = computed(() => {
     const carte = this.carteEditee();
@@ -246,7 +254,7 @@ export class AdminCarteComponent {
       const { x, y } = this.carteService.axialVersPixel(q, r, TAILLE_HEX);
       return { x: x + offsetX, y: y + offsetY };
     };
-    const lanternes = carte.pions.filter(p => !p.pnj).map(p => {
+    const lanternes = carte.pions.filter(p => !p.pnj && !p.lanterneEteinte).map(p => {
       const { x, y } = centre(p.q, p.r);
       return lumiere('lanterne', x, y, TAILLE_HEX, `lanterne:${p.nomPersonnage}`);
     });

@@ -176,6 +176,21 @@
         }
       </div>
 
+      @if (porteurs().length > 0) {
+        <div class="choix-ambiance" role="group" aria-label="Lanternes des joueurs">
+          <span class="palette-label">Lanternes :</span>
+          @for (p of porteurs(); track p.nomPersonnage) {
+            <button type="button" class="pinceau-btn" [class.pinceau-actif]="!p.lanterneEteinte"
+                    [attr.aria-pressed]="!p.lanterneEteinte"
+                    (click)="reglerLanterne(p.nomPersonnage, !!p.lanterneEteinte)">
+              {{ p.nomPersonnage }} : {{ p.lanterneEteinte ? 'éteinte' : 'allumée' }}
+            </button>
+          }
+          <button type="button" class="pinceau-btn" (click)="reglerLanterne(null, true)">Tout allumer</button>
+          <button type="button" class="pinceau-btn" (click)="reglerLanterne(null, false)">Tout éteindre</button>
+        </div>
+      }
+
       <div class="zone-carte">
       <div class="cadre-carte">
       <svg

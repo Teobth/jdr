@@ -553,6 +553,19 @@ class CartesStore {
         this._modifier(carte);
     }
 
+    /** Allume ou éteint la lanterne d'un personnage-joueur ; sans nom : toutes celles de la carte. */
+    mjReglerLanterne(carteId, nomPersonnage, allumee) {
+        const carte = this.data.find(c => c.id === carteId);
+        if (!carte) return;
+        const pions = carte.pions.filter(p => !p.pnj && (!nomPersonnage || p.nomPersonnage === nomPersonnage));
+        if (pions.length === 0) return;
+        for (const pion of pions) {
+            if (allumee) delete pion.lanterneEteinte;
+            else pion.lanterneEteinte = true;
+        }
+        this._modifier(carte);
+    }
+
     // ───────────── Brouillard de guerre ─────────────
 
     /** Active / désactive le brouillard d'une carte et règle le rayon de vision des personnages. */

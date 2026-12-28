@@ -688,6 +688,12 @@ const HANDLERS: Record<string, (d: any, ws: FauxWebSocket) => void> = {
   MJ_CREER_CARTE_COMMAND: d => { etat.cartes.push({ id: nextId(etat.cartes), nom: d.nom, rayon: d.rayon, active: false, pions: [], decors: [], murs: [] }); majCartes(); },
   MJ_ACTIVER_CARTE_COMMAND: d => { etat.cartes.forEach((c: any) => { c.active = c.id === d.carteId; }); majCartes(); },
   MJ_REGLER_AMBIANCE_COMMAND: d => { const c = carte(d.carteId); if (!c) return; c.ambiance = d.ambiance; majCartes(); },
+  MJ_REGLER_LANTERNE_COMMAND: d => {
+    const c = carte(d.carteId);
+    if (!c) return;
+    for (const p of c.pions) if (!p.pnj && (!d.nomPersonnage || p.nomPersonnage === d.nomPersonnage)) p.lanterneEteinte = !d.allumee;
+    majCartes();
+  },
   MJ_SUPPRIMER_CARTE_COMMAND: d => { etat.cartes = etat.cartes.filter((c: any) => c.id !== d.carteId); majCartes(); },
   // Même logique que cartesStore.js : un terrain par case (remplacé) + jusqu'à 4 objets (un de chaque type).
   MJ_PEINDRE_DECOR_COMMAND: d => {

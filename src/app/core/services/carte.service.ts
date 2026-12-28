@@ -17,6 +17,8 @@ export interface Pion {
   dex?: number;
   /** false : caché aux joueurs. */
   visible?: boolean;
+  /** true : le MJ a éteint la lanterne de ce personnage-joueur. */
+  lanterneEteinte?: boolean;
 }
 
 export interface Decor {
@@ -424,6 +426,11 @@ export class CarteService {
 
   mjReglerAmbiance(carteId: number, ambiance: 'jour' | 'crepuscule' | 'nuit'): void {
     this.envoyer({ type: 'MJ_REGLER_AMBIANCE_COMMAND', carteId, ambiance });
+  }
+
+  /** nomPersonnage null : toutes les lanternes de la carte. */
+  mjReglerLanterne(carteId: number, nomPersonnage: string | null, allumee: boolean): void {
+    this.envoyer({ type: 'MJ_REGLER_LANTERNE_COMMAND', carteId, nomPersonnage, allumee });
   }
 
   // --- Brouillard de guerre ---
