@@ -1,0 +1,129 @@
+/* Les documents présentés comme de vrais objets : lettre, coupure, carnet, plan, photographie. */
+
+.feuille {
+    --encre: #2b1d0e;
+    position: relative;
+    box-sizing: border-box;
+    color: var(--encre);
+    background: #e4d3a8 url('/textures/parchemin.webp');
+    background-size: 256px;
+    font-family: 'EB Garamond', Georgia, serif;
+    text-align: left;
+    text-transform: none;
+    filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.6));
+}
+
+/* Bords jaunis */
+.feuille::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    box-shadow: inset 0 0 36px rgba(96, 58, 16, 0.5);
+}
+
+/* Moisissures : n'apparaissent qu'avec le dépérissement */
+.feuille::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: url('/textures/usure.webp');
+    background-size: 320px;
+    mix-blend-mode: multiply;
+    opacity: 0;
+}
+
+:host-context(html[data-deperissement='2']) .feuille::after { opacity: 0.18; }
+:host-context(html[data-deperissement='3']) .feuille::after { opacity: 0.4; }
+:host-context(html[data-deperissement='4']) .feuille::after { opacity: 0.62; }
+
+/* ── Lettre : plis et cachet de cire ── */
+.feuille-lettre {
+    background:
+        linear-gradient(180deg, transparent 32.6%, rgba(80, 50, 15, 0.22) 33.3%, rgba(255, 250, 230, 0.5) 33.9%, transparent 36%,
+                        transparent 65.6%, rgba(80, 50, 15, 0.2) 66.3%, rgba(255, 250, 230, 0.45) 66.9%, transparent 69%),
+        #e4d3a8 url('/textures/parchemin.webp');
+    background-size: 100% 100%, 256px;
+}
+
+.sceau {
+    position: absolute;
+    right: 22px;
+    bottom: -22px;
+    z-index: 2;
+    width: 66px;
+    height: 66px;
+    display: grid;
+    place-items: center;
+    border-radius: 47% 53% 50% 50% / 52% 48% 52% 48%;
+    background: radial-gradient(circle at 36% 30%, #c2392e, #8a1712 55%, #52090a);
+    box-shadow: 0 4px 7px rgba(0, 0, 0, 0.5), inset 0 0 0 7px rgba(90, 8, 8, 0.55), inset 0 2px 9px rgba(255, 170, 140, 0.45);
+    color: #e9a79c;
+    font-size: 24px;
+    text-shadow: 0 -1px 1px rgba(40, 0, 0, 0.8);
+}
+
+/* ── Coupure de journal : papier gris, bords déchirés ── */
+.feuille-coupure {
+    --encre: #1c1a16;
+    background: #cfc8b5 url('/textures/parchemin.webp');
+    background-size: 256px;
+    background-blend-mode: luminosity;
+    clip-path: polygon(0 1.4%, 6% 0, 13% 1.1%, 22% 0.2%, 31% 1.6%, 44% 0.3%, 55% 1.3%, 67% 0, 78% 1.2%, 90% 0.2%, 100% 1.5%,
+        99.2% 22%, 100% 47%, 99% 71%, 100% 98.6%, 92% 100%, 83% 98.8%, 71% 99.8%, 60% 98.4%, 48% 99.7%, 36% 98.6%, 24% 100%,
+        12% 98.7%, 0 99.5%, 0.8% 74%, 0 50%, 1% 25%);
+}
+
+/* ── Carnet : lignes, marge rouge, perforations ── */
+.feuille-carnet {
+    --encre: #1d2442;
+    background:
+        radial-gradient(circle at 17px 50%, #15110c 0 6px, rgba(0, 0, 0, 0.25) 7px, transparent 8px) left top / 34px 64px repeat-y,
+        linear-gradient(90deg, transparent 50px, rgba(160, 40, 40, 0.55) 50px 52px, transparent 52px),
+        repeating-linear-gradient(180deg, transparent 0 31px, rgba(50, 80, 130, 0.28) 31px 32px),
+        #e9dfc2;
+    border-radius: 3px 10px 10px 3px;
+}
+
+/* ── Plan : quadrillage et rose des vents ── */
+.feuille-plan {
+    --encre: #3b2710;
+    background:
+        repeating-linear-gradient(0deg, transparent 0 27px, rgba(110, 70, 25, 0.22) 27px 28px),
+        repeating-linear-gradient(90deg, transparent 0 27px, rgba(110, 70, 25, 0.22) 27px 28px),
+        #d8c08a url('/textures/parchemin.webp');
+    background-size: auto, auto, 256px;
+    background-blend-mode: multiply;
+}
+
+.rose {
+    position: absolute;
+    right: 14px;
+    bottom: 10px;
+    font-size: 46px;
+    line-height: 1;
+    color: rgba(90, 45, 10, 0.6);
+}
+
+/* ── Photographie : marge blanche, coins collés ── */
+.feuille-photo {
+    background: #efe9dc;
+}
+
+.feuille-photo .piece img {
+    filter: sepia(0.55) contrast(1.05);
+}
+
+/* ── Ruban adhésif ── */
+.ruban {
+    position: absolute;
+    top: -11px;
+    left: 50%;
+    z-index: 2;
+    width: 92px;
+    height: 24px;
+    transform: translateX(-50%) rotate(-3deg);
+    background: rgba(214, 196, 140, 0.72);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}

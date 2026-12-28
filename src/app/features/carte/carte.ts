@@ -4,6 +4,8 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { CarteService } from '../../core/services/carte.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { calquesCarte, estTerrain, rendreCaseDecor, rendreMurs, SegmentMur } from '../../shared/decors/decors.service';
+import { CielCarteComponent } from '../../shared/ciel/ciel-carte';
+import { lumiere, lumieresDesDecors } from '../../shared/ciel/lumieres';
 
 const TAILLE_HEX = 40;
 const RACINE_3 = Math.sqrt(3);
@@ -48,7 +50,7 @@ const cle = (q: number, r: number): string => `${q},${r}`;
 @Component({
   standalone: true,
   selector: 'app-carte',
-  imports: [CommonModule],
+  imports: [CommonModule, CielCarteComponent],
   templateUrl: './carte.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./carte.css', './carte-combat.css']
@@ -111,7 +113,7 @@ export class CarteComponent {
    * Le serveur n'envoie déjà au joueur ni les décors ni les pions qu'il n'a pas découverts ;
    * la brume en est la représentation visuelle.
    */
-  readonly brume = computed<{ inconnu: string; memoire: string } | null>(() => {
+  readonly brume = computed<{ connues: string; memoire: string } | null>(() => {
     const carte = this.carte();
     const b = carte?.brouillard;
     if (!carte || !b?.actif) return null;
@@ -121,17 +123,18 @@ export class CarteComponent {
     const revelees = new Set(b.revelees ?? []);
     const { offsetX, offsetY } = this.dimensionsSvg();
 
-    let inconnu = '';
+    let connues = '';
     let memoire = '';
     for (const { q, r } of this.carteService.genererCasesGrille(carte.rayon)) {
       const k = cle(q, r);
-      if (visibles.has(k)) continue;
+      if (!visibles.has(k) && !revelees.has(k)) continue;
       const { x, y } = this.carteService.axialVersPixel(q, r, TAILLE_HEX);
-      // Rayon légèrement plus grand que la case : pas de fine ligne claire entre deux cases voilées.
-      const contour = 'M' + this.carteService.pointsHexagone(x + offsetX, y + offsetY, TAILLE_HEX + 0.6).split(' ').join('L') + 'Z';
-      if (revelees.has(k)) memoire += contour; else inconnu += contour;
+      // Rayon légèrement plus grand que la case : pas de fine ligne claire entre deux cases.
+      const contour = 'M' + this.carteService.pointsHexagone(x + offsetX, y + offsetY, TAILLE_HEX + 2).split(' ').join('L') + 'Z';
+      connues += contour;
+      if (!visibles.has(k)) memoire += contour;
     }
-    return { inconnu, memoire };
+    return { connues, memoire };
   });
 
   /**
@@ -242,6 +245,17 @@ export class CarteComponent {
         ...place
       };
     });
+  });
+
+  /** Feux, cheminées, lave… et la lanterne que porte chaque personnage-joueur. */
+  readonly lumieres = computed(() => {
+    const carte = this.carte();
+    if (!carte) return [];
+    const lanternes = carte.pions.filter(p => !p.pnj).map(p => {
+      const { x, y } = this.centre(p.q, p.r);
+      return lumiere('lanterne', x, y, TAILLE_HEX, `lanterne:${p.nomPersonnage}`);
+    });
+    return [...lumieresDesDecors(carte.decors ?? [], TAILLE_HEX, (q, r) => this.centre(q, r)), ...lanternes];
   });
 
   /** Les (au plus 6) cases où je peux aller : libres, voisines de mon pion et sans mur entre nous. Aucune si ce n'est pas mon tour. */

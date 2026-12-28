@@ -1,0 +1,86 @@
+:host {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    --force-halo: 0.45;
+}
+
+:host(.crepuscule) { --force-halo: 0.75; }
+:host(.nuit) { --force-halo: 0.9; }
+
+.obscurite {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.soir,
+.nuit-noire {
+    opacity: 0;
+    transition: opacity 0.9s linear;
+}
+
+/* La lanterne suit son porteur en douceur */
+.trou { transition: transform 0.45s ease-in-out; }
+
+:host(.crepuscule) .soir { opacity: 1; }
+:host(.nuit) .nuit-noire { opacity: 0.72; }
+
+/* Vue du MJ : atténué, pour continuer à voir ce qu'il édite */
+:host(.apercu) .obscurite {
+    opacity: 0.6;
+}
+
+.halo {
+    position: absolute;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border-radius: 50%;
+    mix-blend-mode: screen;
+    opacity: var(--force-halo);
+    transition: opacity 0.9s linear;
+    background: radial-gradient(closest-side,
+        rgba(255, 196, 110, 0.85), rgba(255, 128, 36, 0.42) 35%, rgba(190, 70, 10, 0.16) 65%, rgba(0, 0, 0, 0));
+}
+
+.halo.feu { animation: vacille 2.6s ease-in-out infinite; }
+.halo.cheminee { animation: vacille 3.4s ease-in-out infinite; }
+.halo.lanterne { animation: vacille 5s ease-in-out infinite; }
+
+.halo.lave {
+    background: radial-gradient(closest-side, rgba(255, 110, 30, 0.6), rgba(200, 40, 0, 0.22) 55%, rgba(0, 0, 0, 0));
+    animation: respire 5.5s ease-in-out infinite;
+}
+
+.halo.village,
+.halo.lanterne {
+    background: radial-gradient(closest-side, rgba(255, 206, 130, 0.55), rgba(230, 150, 60, 0.2) 55%, rgba(0, 0, 0, 0));
+}
+
+/* Flamme : petites variations irrégulières de taille (l'opacité reste réglée par l'ambiance). */
+@keyframes vacille {
+    0%, 100% { transform: scale(1); filter: brightness(1); }
+    18% { transform: scale(1.05); filter: brightness(1.12); }
+    34% { transform: scale(0.95); filter: brightness(0.9); }
+    57% { transform: scale(1.02); filter: brightness(1.06); }
+    76% { transform: scale(0.97); filter: brightness(0.95); }
+}
+
+@keyframes respire {
+    50% { transform: scale(1.08); filter: brightness(1.15); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .halo { animation: none !important; }
+}
+
+.usure {
+    position: absolute;
+    inset: 0;
+    background: url('/textures/usure.webp') repeat;
+    background-size: 384px 384px;
+    opacity: 0;
+    transition: opacity var(--duree-deperissement, 1s) linear;
+}

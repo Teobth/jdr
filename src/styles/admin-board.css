@@ -156,7 +156,8 @@
     position: absolute;
     top: 0;
     left: 0;
-    width: 100%;
+    min-width: 100%;
+    overflow: visible;
     pointer-events: none;
     z-index: 1;
 }
@@ -190,6 +191,19 @@
 
 .carte-board:active {
     cursor: grabbing;
+}
+
+/* Glisser une carte ne doit ni faire défiler la page, ni sélectionner du texte, ni saisir l'image */
+.carte-board {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.carte-board img {
+    pointer-events: none;
+    -webkit-user-drag: none;
 }
 
 .carte-board.cdk-drag-dragging {

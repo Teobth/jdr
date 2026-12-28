@@ -17,6 +17,16 @@ const { CartesStore } = require('../domains/cartes/cartesStore');
 const wssBidon = { clients: new Set() };
 const carteVide = (extra = {}) => ({ id: 1, nom: 'Salle', rayon: 6, active: true, pions: [], decors: [], murs: [], ...extra });
 
+test('ambiance : jour, crépuscule ou nuit, transmise aux joueurs', () => {
+    const store = new CartesStore(wssBidon);
+    store.data = [carteVide({ brouillard: { actif: true, rayonVision: 3, revelees: [] } })];
+    store.mjReglerAmbiance(1, 'nuit');
+    store.mjReglerAmbiance(1, 'midi');
+    assert.equal(store.data[0].ambiance, 'nuit');
+    assert.equal(brouillard.vueJoueur(store.data[0]).ambiance, 'nuit');
+    store.fermer();
+});
+
 test('ligne : cases consécutives toujours adjacentes', () => {
     for (let n = 0; n < 300; n++) {
         const a = [Math.floor(Math.random() * 9) - 4, Math.floor(Math.random() * 9) - 4];

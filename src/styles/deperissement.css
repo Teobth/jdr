@@ -147,3 +147,37 @@ html[data-deperissement='4']:root {
 @keyframes souffle { 0%, 100% { opacity: 1; } 50% { opacity: 0.72; } }
 
 @media print { .decor { display: none; } }
+
+/* ── La carte dépérit avec le reste : couleurs qui s'éteignent, sol qui se fend, brume qui tourne ── */
+
+.grille-hex { transition: filter var(--duree-deperissement) linear; }
+
+html[data-deperissement='2']:root .grille-hex { filter: saturate(0.72) brightness(0.92); }
+html[data-deperissement='3']:root .grille-hex { filter: saturate(0.5) sepia(0.28) brightness(0.9) contrast(1.06); }
+html[data-deperissement='4']:root .grille-hex { filter: grayscale(0.4) sepia(0.4) brightness(0.84) contrast(1.12); }
+
+html[data-deperissement='2']:root app-ciel-carte .usure { opacity: 0.28; }
+html[data-deperissement='3']:root app-ciel-carte .usure { opacity: 0.62; }
+html[data-deperissement='4']:root app-ciel-carte .usure { opacity: 0.95; }
+
+html[data-deperissement='3']:root app-voile:is(.inconnu, .memoire) .nappe { filter: sepia(0.7) hue-rotate(28deg); }
+html[data-deperissement='3']:root app-voile.memoire .couche { background-color: rgba(20, 20, 16, 0.56); }
+html[data-deperissement='4']:root app-voile:is(.inconnu, .memoire) .nappe { filter: sepia(1) hue-rotate(48deg) saturate(1.5); }
+html[data-deperissement='4']:root app-voile.inconnu .nappe.nappe-a { opacity: 0.46; }
+html[data-deperissement='4']:root app-voile.memoire .couche { background-color: rgba(18, 22, 10, 0.66); }
+
+/* Les flammes s'affolent */
+html[data-deperissement='3']:root app-ciel-carte .halo.halo { animation-duration: 1.7s; }
+html[data-deperissement='4']:root app-ciel-carte .halo.halo { animation-duration: 0.9s; }
+
+/* ── Portraits et illustrations rongés ── */
+
+html[data-deperissement='3']:root main img {
+    -webkit-mask: url('/textures/rongeur3.webp') center / 100% 100% no-repeat;
+    mask: url('/textures/rongeur3.webp') center / 100% 100% no-repeat;
+}
+
+html[data-deperissement='4']:root main img {
+    -webkit-mask: url('/textures/rongeur4.webp') center / 100% 100% no-repeat;
+    mask: url('/textures/rongeur4.webp') center / 100% 100% no-repeat;
+}

@@ -543,6 +543,16 @@ class CartesStore {
         if (combat.tour >= combat.ordre.length) { combat.tour = 0; combat.round++; }
     }
 
+    // ───────────── Ambiance lumineuse ─────────────
+
+    /** Jour, crépuscule ou nuit : change l'éclairage de la carte pour tout le monde. */
+    mjReglerAmbiance(carteId, ambiance) {
+        const carte = this.data.find(c => c.id === carteId);
+        if (!carte || !['jour', 'crepuscule', 'nuit'].includes(ambiance)) return;
+        carte.ambiance = ambiance;
+        this._modifier(carte);
+    }
+
     // ───────────── Brouillard de guerre ─────────────
 
     /** Active / désactive le brouillard d'une carte et règle le rayon de vision des personnages. */

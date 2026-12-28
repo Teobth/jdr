@@ -69,6 +69,8 @@ export interface Carte {
   murs?: Mur[];
   combat?: Combat;
   brouillard?: Brouillard;
+  /** Éclairage choisi par le MJ (jour par défaut). */
+  ambiance?: 'jour' | 'crepuscule' | 'nuit';
 }
 
 /** Les 6 directions axiales d'une grille hexagonale (flat-top). */
@@ -418,6 +420,10 @@ export class CarteService {
 
   mjTerminerCombat(carteId: number): void {
     this.envoyer({ type: 'MJ_TERMINER_COMBAT_COMMAND', carteId });
+  }
+
+  mjReglerAmbiance(carteId: number, ambiance: 'jour' | 'crepuscule' | 'nuit'): void {
+    this.envoyer({ type: 'MJ_REGLER_AMBIANCE_COMMAND', carteId, ambiance });
   }
 
   // --- Brouillard de guerre ---

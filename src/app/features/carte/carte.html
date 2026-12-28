@@ -48,7 +48,17 @@
         <g [innerHTML]="plateau().html"></g>
       </svg>
 
-      <!-- Couche vive : brume, pions et cases accessibles. Capte aussi les événements de toute la carte. -->
+      <!-- Lumières et brouillard de guerre, entre le décor et les pions -->
+      <app-ciel-carte
+        [largeur]="dimensionsSvg().largeur"
+        [hauteur]="dimensionsSvg().hauteur"
+        [ambiance]="carte()!.ambiance ?? 'jour'"
+        [sources]="lumieres()"
+        [connues]="brume()?.connues ?? null"
+        [memoire]="brume()?.memoire ?? ''"
+      />
+
+      <!-- Couche vive : pions et cases accessibles. Capte aussi les événements de toute la carte. -->
       <svg
         class="couche-vive"
         [class.curseur-main]="curseurMain()"
@@ -57,11 +67,6 @@
         (pointermove)="onSurvol($event)"
         (pointerleave)="onSortie()"
       >
-        @if (brume(); as b) {
-          <path [attr.d]="b.memoire" class="brume-memoire" />
-          <path [attr.d]="b.inconnu" class="brume-inconnue" />
-        }
-
         @if (caseMiseEnAvant(); as mise) {
           <polygon [attr.points]="mise.points" class="case-survol" />
         }

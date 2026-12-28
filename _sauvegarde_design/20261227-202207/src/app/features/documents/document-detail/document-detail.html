@@ -1,0 +1,32 @@
+@let currentDoc = doc();
+
+@if (currentDoc) {
+    <div class="detail-card">
+        <h2>{{ currentDoc.titre }}</h2>
+
+        <div class="photo-wrapper">
+            <a [href]="currentDoc.fullImageUrl">
+                <img [src]="currentDoc.fullImageUrl"
+                    [alt]="'Document : ' + currentDoc.titre"
+                    class="document-image">
+            </a>
+        </div>
+
+        <div class="stats-container">
+            <p><strong>Titre :</strong> <span class="stat-value">{{ currentDoc.titre }}</span></p>
+
+            <div class="content-block">
+                <strong>Contenu :</strong>
+                <p class="content-text">{{ currentDoc.contenu }}</p>
+            </div>
+        </div>
+
+        <hr class="separator">
+
+        <a routerLink="/enquete" class="back-link">Retour à l'enquête</a>
+    </div>
+} @else {
+    <div class="error-message">
+        <p>Document introuvable.</p>
+    </div>
+}

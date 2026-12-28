@@ -239,6 +239,25 @@
     margin-bottom: 20px;
 }
 
+.cadre-carte {
+    position: relative;
+    width: fit-content;
+    max-width: 100%;
+}
+
+/* Le ciel s'arrête à l'intérieur du cadre doré */
+.cadre-carte app-ciel-carte {
+    inset: 2px;
+}
+
+.choix-ambiance {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
 
 /* Mode Murs : le glissé ne doit pas faire défiler la page sur écran tactile */
 .grille-hex.mode-mur {

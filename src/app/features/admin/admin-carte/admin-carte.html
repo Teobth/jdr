@@ -167,7 +167,17 @@
         <p class="info-selection">Cliquez sur un pion pour le sélectionner, ou choisissez un décor à peindre.</p>
       }
 
+      <div class="choix-ambiance" role="group" aria-label="Ambiance lumineuse de la carte">
+        <span class="palette-label">Lumière :</span>
+        @for (a of ambiances; track a.id) {
+          <button type="button" class="pinceau-btn" [class.pinceau-actif]="(carteEditee()!.ambiance ?? 'jour') === a.id"
+                  [attr.aria-pressed]="(carteEditee()!.ambiance ?? 'jour') === a.id"
+                  (click)="choisirAmbiance(a.id)">{{ a.label }}</button>
+        }
+      </div>
+
       <div class="zone-carte">
+      <div class="cadre-carte">
       <svg
         [attr.viewBox]="'0 0 ' + dimensionsSvg().largeur + ' ' + dimensionsSvg().hauteur"
         [attr.width]="dimensionsSvg().largeur"
@@ -235,6 +245,14 @@
           />
         }
       </svg>
+        <app-ciel-carte
+          [apercu]="true"
+          [largeur]="dimensionsSvg().largeur"
+          [hauteur]="dimensionsSvg().hauteur"
+          [ambiance]="carteEditee()!.ambiance ?? 'jour'"
+          [sources]="lumieres()"
+        />
+      </div>
       </div>
 
       <!-- PNJ, combat et brouillard de guerre -->

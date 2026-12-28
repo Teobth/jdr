@@ -1,0 +1,338 @@
+.admin-carte-layout {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 30px;
+    align-items: start;
+}
+
+.panneau-cartes, .panneau-edition {
+    background-color: var(--couleur-surface);
+    border: 1px solid var(--couleur-bordure-forte);
+    border-radius: var(--rayon-moyen);
+    padding: 20px;
+}
+
+.panneau-cartes h3, .panneau-edition h3 {
+    color: var(--couleur-accent-or);
+    font-family: var(--font-titre);
+    margin-top: 0;
+}
+
+
+.liste-cartes {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 20px 0;
+}
+
+.liste-cartes li {
+    background-color: var(--couleur-surface-haute);
+    border: 1px solid var(--couleur-bordure-forte);
+    border-radius: 6px;
+    margin-bottom: 10px;
+    padding: 10px;
+    cursor: pointer;
+    transition: border-color 0.2s;
+}
+
+.liste-cartes li.carte-editee {
+    border-color: var(--couleur-accent-or);
+}
+
+.ligne-carte {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.nom-carte {
+    font-weight: bold;
+    color: var(--couleur-texte-clair);
+    flex: 1;
+}
+
+.rayon-carte {
+    color: var(--couleur-texte-secondaire);
+    font-size: 0.85em;
+}
+
+.badge-active {
+    background-color: var(--couleur-succes);
+    color: var(--couleur-blanc);
+    font-size: 0.75em;
+    font-weight: bold;
+    padding: 2px 8px;
+    border-radius: 10px;
+}
+
+.actions-carte {
+    display: flex;
+    gap: 8px;
+}
+
+.actions-carte button {
+    flex: 1;
+    padding: 6px 10px;
+    border: none;
+    border-radius: var(--rayon-petit);
+    cursor: pointer;
+    font-size: 0.85em;
+    background-color: var(--couleur-bordure-forte);
+    color: var(--couleur-texte-clair);
+}
+
+.actions-carte button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.btn-danger {
+    background-color: var(--couleur-danger) !important;
+}
+
+.formulaire-creation, .formulaire-pion {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.formulaire-creation input, .formulaire-pion select {
+    flex: 1;
+    min-width: 0;
+    padding: 8px;
+    background-color: var(--couleur-fond-primaire);
+    color: var(--couleur-texte-clair);
+    border: 1px solid var(--couleur-bordure-forte);
+    border-radius: var(--rayon-petit);
+}
+
+.formulaire-creation input[type="number"] {
+    flex: 0 0 70px;
+}
+
+.formulaire-creation button, .formulaire-pion button {
+    padding: 8px 14px;
+    background-color: var(--couleur-accent-or);
+    color: var(--couleur-surface-basse);
+    border: none;
+    border-radius: var(--rayon-petit);
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.formulaire-pion {
+    margin-bottom: 15px;
+}
+
+.palette-decors {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 15px;
+    padding: 12px;
+    background-color: var(--couleur-fond-primaire);
+    border: 1px solid var(--couleur-bordure);
+    border-radius: 6px;
+}
+
+.groupe-decor {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.pinceau-gomme {
+    align-self: flex-start;
+}
+
+.pinceau-mur {
+    align-self: flex-start;
+    border-color: var(--couleur-danger-clair) !important;
+}
+
+.pinceau-survol {
+    align-self: flex-start;
+    background-color: var(--couleur-accent-or);
+    color: var(--couleur-surface-basse);
+}
+
+/* Murs : trait d'encre épais, lisible sur le parchemin */
+
+.poignee-mur {
+    fill: rgba(200, 60, 60, 0.4);
+    stroke: var(--couleur-danger-clair);
+    stroke-width: 1;
+    cursor: pointer;
+    transition: fill 0.15s, r 0.15s;
+}
+
+.poignee-mur:hover {
+    fill: rgba(255, 80, 80, 0.8);
+    r: 7;
+}
+
+.poignee-active {
+    fill: rgba(46, 31, 18, 0.9);
+    stroke: var(--couleur-danger-clair);
+}
+
+.palette-label {
+    color: var(--couleur-texte-secondaire);
+    font-weight: bold;
+    margin-right: 4px;
+}
+
+.pinceau-btn {
+    padding: 6px 12px;
+    background-color: var(--couleur-surface-haute);
+    color: var(--couleur-texte-clair);
+    border: 2px solid var(--couleur-bordure-forte);
+    border-radius: var(--rayon-petit);
+    cursor: pointer;
+    font-size: 0.85em;
+    transition: background-color 0.2s, transform 0.1s;
+}
+
+.pinceau-btn:hover {
+    background-color: var(--couleur-bordure);
+}
+
+.pinceau-actif {
+    background-color: #4a4a30;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+.pinceau-gomme {
+    border-color: var(--couleur-texte-faible) !important;
+}
+
+.info-selection {
+    color: var(--couleur-texte-doux);
+    font-style: italic;
+    margin-bottom: 15px;
+}
+
+
+.btn-annuler {
+    margin-left: 10px;
+    padding: 4px 10px;
+    background-color: var(--couleur-bordure-forte);
+    color: var(--couleur-blanc);
+    border: none;
+    border-radius: var(--rayon-petit);
+    cursor: pointer;
+}
+
+/* --- Grille SVG (style aquarelle sur parchemin) --- */
+.grille-hex {
+    background-color: #e3d3a9; /* même teinte que le parchemin dessiné dans le SVG */
+    border: 2px solid var(--couleur-accent-or);
+    max-width: 100%;
+    height: auto; /* garde les proportions : le calcul pointeur -> case en dépend */
+    display: block;
+}
+
+.zone-carte {
+    margin-bottom: 20px;
+}
+
+
+/* Mode Murs : le glissé ne doit pas faire défiler la page sur écran tactile */
+.grille-hex.mode-mur {
+    touch-action: none;
+    cursor: crosshair;
+}
+
+.arete-survol {
+    stroke: #4caf50;
+    stroke-width: 6;
+    stroke-linecap: round;
+    opacity: 0.85;
+    pointer-events: none;
+}
+
+.arete-survol-retrait {
+    stroke: #e04646;
+}
+
+/* Case vide : on laisse voir le parchemin, avec un trait d'encre léger pour garder la grille lisible */
+.hexagone {
+    cursor: pointer;
+}
+
+.hexagone:hover {
+    fill: rgba(168, 125, 58, 0.25);
+}
+
+
+.hexagone-selectionnee {
+    stroke: var(--couleur-accent-or);
+    stroke-width: 3;
+}
+
+/* Contour de sélection dessiné PAR-DESSUS le décor (sinon il est masqué par le lavis) */
+.hexagone-selection-overlay {
+    fill: rgba(168, 125, 58, 0.2);
+    stroke: var(--couleur-accent-or);
+    stroke-width: 3;
+    pointer-events: none;
+}
+
+
+.pion-label {
+    fill: var(--couleur-blanc);
+    font-size: 11px;
+    font-weight: 700;
+    text-anchor: middle;
+    dominant-baseline: central;
+    pointer-events: none;
+}
+
+.liste-pions {
+    list-style: none;
+    padding: 0;
+}
+
+.liste-pions li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: var(--couleur-surface-haute);
+    padding: 8px 12px;
+    border-radius: var(--rayon-petit);
+    margin-bottom: 6px;
+    color: var(--couleur-texte-clair);
+}
+
+.liste-pions li button {
+    padding: 4px 10px;
+    border: none;
+    border-radius: var(--rayon-petit);
+    cursor: pointer;
+    font-size: 0.85em;
+}
+
+@media (max-width: 800px) {
+    .admin-carte-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Hexagone avec décor de terrain : fond transparent, le décor dessine son propre contour */
+.hexagone-avec-decor {
+    cursor: pointer;
+}
+
+/* Survol maintenu même avec décor */
+.case-cliquable:hover .hexagone-avec-decor {
+    fill: rgba(168, 125, 58, 0.2);
+}
+
+/* Pion par-dessus un terrain : ombre portée pour lisibilité */
+
+.pion-label {
+    filter: drop-shadow(0 0 2px rgba(0,0,0,1));
+}

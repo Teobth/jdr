@@ -1,27 +1,36 @@
 @let currentDoc = doc();
 
 @if (currentDoc) {
-    <div class="detail-card">
-        <h2>{{ currentDoc.titre }}</h2>
+    @let forme = apparence();
+    <div class="table">
+        <article class="feuille feuille-{{ forme }}">
+            @if (forme === 'coupure') {
+                <p class="manchette">✦ La presse ✦</p>
+            }
 
-        <div class="photo-wrapper">
-            <a [href]="currentDoc.fullImageUrl">
-                <img [src]="currentDoc.fullImageUrl"
-                    [alt]="'Document : ' + currentDoc.titre"
-                    class="document-image">
-            </a>
-        </div>
+            <h2>{{ currentDoc.titre }}</h2>
 
-        <div class="stats-container">
-            <p><strong>Titre :</strong> <span class="stat-value">{{ currentDoc.titre }}</span></p>
+            <!-- Sur une photographie, l'image vient d'abord ; ailleurs, c'est une pièce jointe -->
+            @if (currentDoc.fullImageUrl) {
+                <figure class="piece">
+                    <span class="ruban"></span>
+                    <a [href]="currentDoc.fullImageUrl" title="Agrandir">
+                        <img [src]="currentDoc.fullImageUrl" [alt]="'Document : ' + currentDoc.titre">
+                    </a>
+                </figure>
+            }
 
-            <div class="content-block">
-                <strong>Contenu :</strong>
-                <p class="content-text">{{ currentDoc.contenu }}</p>
-            </div>
-        </div>
+            @if (currentDoc.contenu) {
+                <p class="texte">{{ currentDoc.contenu }}</p>
+            }
 
-        <hr class="separator">
+            @if (forme === 'lettre') {
+                <span class="sceau" aria-hidden="true">✦</span>
+            }
+            @if (forme === 'plan') {
+                <span class="rose" aria-hidden="true">✵</span>
+            }
+        </article>
 
         <a routerLink="/enquete" class="back-link">Retour à l'enquête</a>
     </div>

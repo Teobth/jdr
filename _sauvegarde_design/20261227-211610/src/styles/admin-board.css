@@ -1,0 +1,496 @@
+.board-instructions {
+    color: var(--couleur-texte-secondaire);
+    font-size: 0.9em;
+    margin-bottom: 14px;
+}
+
+.board-toolbar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.btn-creer-entite {
+    border: none;
+    padding: 9px 16px;
+    border-radius: var(--rayon-petit);
+    cursor: pointer;
+    font-weight: bold;
+    color: var(--couleur-blanc);
+}
+
+.btn-creer-personnage {
+    background-color: var(--couleur-accent-sec);
+}
+
+.btn-creer-document {
+    background-color: var(--couleur-accent-or);
+}
+
+.btn-creer-secret {
+    background-color: var(--couleur-bordure);
+}
+
+.btn-creer-entite:hover {
+    opacity: 0.9;
+}
+
+.form-creation {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.form-creation label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 0.88em;
+    color: var(--couleur-texte-doux);
+}
+
+.form-creation input[type="text"],
+.form-creation input[type="number"],
+.form-creation textarea {
+    padding: 8px 10px;
+    background-color: var(--couleur-fond-primaire);
+    color: var(--couleur-texte-clair);
+    border: 1px solid var(--couleur-bordure-forte);
+    border-radius: var(--rayon-petit);
+    font-family: inherit;
+}
+
+.form-creation textarea {
+    resize: vertical;
+}
+
+.form-creation .form-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 6px;
+}
+
+.form-creation .btn-enregistrer {
+    padding: 10px 20px;
+    background-color: var(--couleur-succes);
+    color: #0c1e0c;
+    border: none;
+    border-radius: var(--rayon-petit);
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.form-creation .btn-annuler-edition {
+    padding: 10px 20px;
+    background-color: var(--couleur-bordure-forte);
+    color: var(--couleur-texte-clair);
+    border: none;
+    border-radius: var(--rayon-petit);
+    cursor: pointer;
+}
+
+.btn-supprimer-carte {
+    width: 100%;
+    padding: 10px;
+    background-color: var(--couleur-danger);
+    color: var(--couleur-blanc);
+    border: none;
+    border-radius: var(--rayon-petit);
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.btn-supprimer-carte:hover {
+    background-color: var(--couleur-danger-clair);
+}
+
+.bandeau-lien-actif {
+    background-color: #3a2f12;
+    border: 1px solid var(--couleur-accent-or);
+    color: #f0e0c0;
+    padding: 10px 16px;
+    border-radius: 6px;
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.btn-annuler-lien {
+    background-color: var(--couleur-bordure-forte);
+    color: var(--couleur-blanc);
+    border: none;
+    padding: 6px 14px;
+    border-radius: var(--rayon-petit);
+    cursor: pointer;
+}
+
+/* --- Disposition générale --- */
+
+.board-layout {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 20px;
+    align-items: start;
+}
+
+/* --- Zone du board --- */
+
+.board-zone {
+    position: relative;
+    background-color: var(--couleur-fond-primaire);
+    background-image: radial-gradient(rgba(168, 125, 58, 0.08) 1px, transparent 1px);
+    background-size: 30px 30px;
+    border: 1px solid var(--couleur-bordure-forte);
+    border-radius: var(--rayon-moyen);
+    overflow: hidden;
+    min-height: 400px;
+    /* Maj */
+    overflow-x: auto;
+    overflow-y: hidden;
+    width: 100%;
+    -webkit-overflow-scrolling: touch;
+}
+
+.board-svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.fil-connexion {
+    stroke: var(--couleur-danger);
+    stroke-width: 2;
+    opacity: 0.75;
+}
+
+.etiquette-lien {
+    fill: #e0c0a0;
+    font-size: 11px;
+    text-anchor: middle;
+    font-style: italic;
+}
+
+/* --- Cartes --- */
+
+.carte-board {
+    position: absolute;
+    width: 140px;
+    background-color: var(--couleur-surface);
+    border: 2px solid var(--couleur-bordure-forte);
+    border-radius: var(--rayon-moyen);
+    cursor: grab;
+    z-index: 2;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.carte-board:active {
+    cursor: grabbing;
+}
+
+.carte-board.cdk-drag-dragging {
+    z-index: 50;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.7);
+}
+
+.carte-personnage {
+    border-color: var(--couleur-accent-sec);
+}
+
+.carte-document {
+    border-color: var(--couleur-accent-or);
+}
+
+.carte-selectionnee {
+    border-color: var(--couleur-accent-or) !important;
+    box-shadow: 0 0 0 2px var(--couleur-accent-or);
+}
+
+.carte-en-attente {
+    outline: 2px dashed var(--couleur-accent-or);
+}
+
+.carte-grisee {
+    opacity: 0.55;
+}
+
+.carte-image {
+    width: 100%;
+    height: 100px;
+    object-fit: cover;
+    display: block;
+    border-radius: 6px 6px 0 0;
+}
+
+.carte-info {
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.carte-titre {
+    font-size: 0.85em;
+    font-weight: bold;
+    color: var(--couleur-texte-clair);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.carte-sous-titre {
+    font-size: 0.72em;
+    color: var(--couleur-texte-faible);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.badge-grise {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    background-color: var(--couleur-danger);
+    color: var(--couleur-blanc);
+    font-size: 0.65em;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: var(--rayon-pilule);
+}
+
+.badge-rencontre {
+    position: absolute;
+    bottom: 4px;
+    left: 4px;
+    padding: 2px 7px;
+    border-radius: var(--rayon-pilule);
+}
+
+.badge-rencontre-oui {
+    background-color: var(--couleur-succes-clair);
+}
+
+.badge-rencontre-non {
+    background-color: #c81010;
+}
+
+.poignee-lien {
+    position: absolute;
+    top: -10px;
+    right: -10px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background-color: var(--couleur-accent-or);
+    color: var(--couleur-fond-primaire);
+    border: 2px solid var(--couleur-fond-primaire);
+    cursor: pointer;
+    z-index: 3;
+    font-size: 0.85em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.poignee-lien:hover {
+    transform: scale(1.1);
+}
+
+/* --- Aperçu du profil (survol d'une carte de personnage) --- */
+
+.apercu-profil {
+    position: fixed;
+    z-index: 1000;
+    width: 340px;
+    max-height: 70vh;
+    overflow-y: auto; /* défilement à la molette quand le profil est long */
+    overscroll-behavior: contain;
+    padding: 14px 16px;
+    background-color: var(--couleur-surface);
+    border: 1px solid var(--couleur-accent-or);
+    border-radius: var(--rayon-moyen);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+}
+
+.apercu-titre {
+    font-family: var(--font-titre);
+    color: var(--couleur-accent-or);
+    font-size: 1.1em;
+    font-weight: bold;
+}
+
+.apercu-sous-titre {
+    color: var(--couleur-texte-secondaire);
+    font-size: 0.85em;
+    margin-bottom: 10px;
+}
+
+.apercu-champ {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 8px;
+}
+
+.apercu-libelle {
+    color: var(--couleur-texte-faible);
+    font-size: 0.72em;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.apercu-texte {
+    color: var(--couleur-texte-clair);
+    font-size: 0.88em;
+    white-space: pre-line;
+}
+
+.apercu-vide {
+    color: var(--couleur-texte-secondaire);
+    font-style: italic;
+    font-size: 0.88em;
+    margin: 8px 0 0;
+}
+
+/* --- Panneau contextuel --- */
+
+.board-panneau {
+    background-color: var(--couleur-surface);
+    border: 1px solid var(--couleur-bordure-forte);
+    border-radius: var(--rayon-moyen);
+    padding: 20px;
+    position: sticky;
+    top: 20px;
+    max-height: calc(100vh - 80px);
+    overflow-y: auto;
+    min-height: 300px;
+}
+
+
+
+
+
+
+
+.panneau-sous-info {
+    color: var(--couleur-texte-secondaire);
+    font-size: 0.9em;
+    margin: 0 0 14px;
+}
+
+.champ-image-board {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 0.82em;
+    color: var(--couleur-texte-doux);
+    margin-bottom: 14px;
+}
+
+.champ-image-board input {
+    padding: 7px 9px;
+    background-color: var(--couleur-fond-primaire);
+    color: var(--couleur-texte-doux);
+    border: 1px solid var(--couleur-bordure);
+    border-radius: var(--rayon-petit);
+    font-size: 0.95em;
+}
+
+.panneau-description {
+    font-size: 0.92em;
+}
+
+.panneau-statut-actions {
+    margin-bottom: 14px;
+}
+
+.btn-toggle-statut {
+    padding: 7px 14px;
+    border: 1px solid var(--couleur-bordure-forte);
+    border-radius: var(--rayon-pilule);
+    background-color: var(--couleur-fond-primaire);
+    cursor: pointer;
+    font-size: 0.85em;
+    font-weight: bold;
+}
+
+.btn-toggle-statut.actif {
+    color: var(--couleur-succes);
+    border-color: var(--couleur-succes);
+}
+
+.btn-toggle-statut.inactif {
+    color: var(--couleur-danger-vif);
+    border-color: var(--couleur-danger-vif);
+}
+
+
+
+
+.lien-fiche-complete-board {
+    display: block;
+    margin: 14px 0;
+    color: var(--couleur-accent-sec);
+    font-size: 0.88em;
+    text-decoration: underline;
+}
+
+/* --- Liste des liens dans le panneau --- */
+
+.lien-ligne-board {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--couleur-surface-haute);
+}
+
+
+.lien-infos {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.lien-nom {
+    font-size: 0.9em;
+    color: var(--couleur-texte-clair);
+    font-weight: bold;
+}
+
+.lien-note-input {
+    padding: 5px 8px;
+    background-color: var(--couleur-fond-primaire);
+    color: var(--couleur-texte-doux);
+    border: 1px solid var(--couleur-bordure);
+    border-radius: var(--rayon-petit);
+    font-size: 0.82em;
+}
+
+.btn-supprimer-lien {
+    background: none;
+    border: none;
+    color: var(--couleur-danger);
+    font-size: 1.3em;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.btn-supprimer-lien:hover {
+    color: var(--couleur-danger-clair);
+}
+
+@media (max-width: 900px) {
+    .board-layout {
+        grid-template-columns: 1fr;
+    }
+    .board-panneau {
+        position: static;
+    }
+}

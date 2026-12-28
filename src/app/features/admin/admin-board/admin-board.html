@@ -24,7 +24,7 @@
 
   <div class="board-zone" #boardZone [style.height.px]="hauteurBoard()">
 
-    <svg class="board-svg" [attr.height]="hauteurBoard()">
+    <svg class="board-svg" [attr.height]="hauteurBoard()" [style.width.px]="largeurContenu()">
       @for (c of connexionsAffichees(); track c.lien.id) {
         <line
           [attr.x1]="c.x1" [attr.y1]="c.y1"

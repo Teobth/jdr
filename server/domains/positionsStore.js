@@ -11,7 +11,9 @@ class PositionsStore {
     constructor(wss) {
         this.wss = wss;
         // Format : { "personnage:Nom": { x, y }, "document:3": { x, y }, ... }
-        this.data = loadData(FILES.POSITIONS, {});
+        const lu = loadData(FILES.POSITIONS, {});
+        // Un fichier contenant [] (ou autre chose qu'un objet) perdait chaque position à l'enregistrement.
+        this.data = lu && typeof lu === 'object' && !Array.isArray(lu) ? lu : {};
     }
 
     getAll() {

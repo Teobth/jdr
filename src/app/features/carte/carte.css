@@ -49,6 +49,7 @@
 /* Le cadre est sur le conteneur : les deux couches SVG (fixe + vive) se superposent exactement dans son intérieur. */
 .carte-plateau {
     position: relative;
+    overflow: hidden;
     max-width: 100%;
     background-color: #e3d3a9; /* même teinte que le parchemin dessiné dans le SVG */
     border: 3px solid var(--couleur-accent-or);

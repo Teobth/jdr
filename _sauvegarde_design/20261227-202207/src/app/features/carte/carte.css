@@ -1,0 +1,251 @@
+.carte-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 20px;
+}
+
+.carte-container h2 {
+    font-family: var(--font-titre);
+    color: var(--couleur-accent-or);
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+}
+
+.info-message {
+    font-family: var(--font-corps);
+    color: var(--couleur-texte-secondaire);
+    font-style: italic;
+    margin-bottom: 20px;
+}
+
+/* --- Bandeau de terrain --- */
+
+.bandeau-terrain {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background-color: rgba(0, 86, 99, 0.25);
+    border: 1px solid var(--couleur-accent-sec);
+    border-radius: 6px;
+    padding: 8px 18px;
+    margin-bottom: 14px;
+    color: var(--couleur-texte-primaire);
+    font-family: var(--font-corps);
+    font-size: 0.95em;
+}
+
+.terrain-icone {
+    font-size: 1.1em;
+}
+
+.terrain-nom strong {
+    color: var(--couleur-accent-or);
+    font-weight: 700;
+}
+
+/* --- Grille SVG (style aquarelle sur parchemin) --- */
+
+/* Le cadre est sur le conteneur : les deux couches SVG (fixe + vive) se superposent exactement dans son intérieur. */
+.carte-plateau {
+    position: relative;
+    max-width: 100%;
+    background-color: #e3d3a9; /* même teinte que le parchemin dessiné dans le SVG */
+    border: 3px solid var(--couleur-accent-or);
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
+}
+
+.grille-hex {
+    display: block;
+    max-width: 100%;
+    height: auto;
+}
+
+/* Couche vive (pions, cases accessibles) : même taille que la grille, par-dessus ; capte les clics et le survol. */
+.couche-vive {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    cursor: default;
+}
+
+.couche-vive.curseur-main {
+    cursor: pointer;
+}
+
+.case-survol {
+    fill: rgba(255, 255, 255, 0.14);
+    stroke: var(--couleur-accent-or);
+    stroke-width: 1.5;
+    pointer-events: none;
+}
+
+/* Nom de la case sous la souris / le doigt (hauteur réservée : la carte ne saute pas) */
+.bandeau-case {
+    min-height: 1.6em;
+    margin-bottom: 8px;
+    font-family: var(--font-corps);
+    color: var(--couleur-texte-primaire);
+    text-align: center;
+}
+
+.case-nom {
+    color: var(--couleur-accent-or);
+    font-weight: 700;
+}
+
+.case-pion {
+    color: var(--couleur-texte-secondaire);
+    margin-left: 4px;
+}
+
+
+/* Case vide : on laisse voir le parchemin, avec un trait d'encre léger pour garder la grille lisible */
+
+/* Case avec décor : le décor dessine déjà son propre contour */
+
+
+/* Overlay de surbrillance : s'applique PAR-DESSUS le décor */
+.hexagone-adjacent-overlay {
+    fill: rgba(168, 125, 58, 0.3);
+    stroke: var(--couleur-accent-or);
+    stroke-width: 2.5;
+    pointer-events: none;
+}
+
+/* Pour compatibilité avec la classe existante (utilisée sans overlay) */
+.hexagone-adjacent {
+    fill: rgba(168, 125, 58, 0.25);
+    stroke: var(--couleur-accent-or);
+    stroke-width: 2;
+}
+
+.case-cliquable {
+    cursor: pointer;
+}
+
+.case-cliquable .hexagone:hover {
+    fill: rgba(168, 125, 58, 0.35);
+}
+
+
+.pion-moi {
+    fill: var(--couleur-accent-or);
+    stroke: var(--couleur-blanc);
+}
+
+.pion-label {
+    fill: var(--couleur-texte-primaire);
+    font-family: var(--font-corps);
+    font-size: 12px; /* remplacée par la taille calculée (style en ligne) selon la taille du pion */
+    font-weight: 700;
+    text-anchor: middle;
+    dominant-baseline: central;
+    pointer-events: none;
+    filter: drop-shadow(0 0 2px rgba(0,0,0,1));
+}
+
+/* Murs : trait d'encre épais, lisible sur le parchemin */
+
+/* --- Légende des personnages présents sur la carte --- */
+
+.legende-pions {
+    margin-top: 24px;
+    width: 100%;
+    max-width: 500px;
+    background-color: var(--couleur-boite-info);
+    border: 1px solid var(--couleur-bordure);
+    border-radius: var(--rayon-moyen);
+    padding: 16px 20px;
+}
+
+.legende-titre {
+    font-family: var(--font-titre);
+    color: var(--couleur-accent-or);
+    font-size: 1.1em;
+    letter-spacing: 1px;
+    margin: 0 0 12px;
+    text-align: center;
+}
+
+.legende-liste {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 8px;
+}
+
+.legende-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 8px;
+    border-radius: var(--rayon-petit);
+}
+
+.legende-item-moi {
+    background-color: rgba(168, 125, 58, 0.15);
+}
+
+.legende-initiales {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background-color: var(--couleur-accent-sec);
+    color: var(--couleur-texte-primaire);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75em;
+    font-weight: 700;
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,0.5));
+}
+
+.legende-item-moi .legende-initiales {
+    background-color: var(--couleur-accent-or);
+    color: var(--couleur-fond-primaire);
+}
+
+.legende-nom {
+    font-family: var(--font-corps);
+    color: var(--couleur-texte-primaire);
+    font-size: 0.9em;
+}
+
+.legende-item-moi .legende-nom {
+    font-weight: 700;
+    color: var(--couleur-accent-or);
+}
+
+/* --- Adaptations Mobile --- */
+@media (max-width: 700px) {
+    .carte-container {
+        padding: 16px 8px;
+    }
+
+    .carte-container h2 {
+        font-size: 1.3em;
+    }
+
+    .info-message {
+        font-size: 0.9em;
+        text-align: center;
+    }
+
+    .bandeau-terrain {
+        font-size: 0.88em;
+        padding: 6px 14px;
+    }
+
+    .legende-pions {
+        padding: 12px 14px;
+    }
+
+    .legende-liste {
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    }
+}

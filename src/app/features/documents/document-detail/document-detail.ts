@@ -2,12 +2,13 @@ import { Component, computed, inject, input, ChangeDetectionStrategy } from '@an
 import { RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { DocumentService } from '../../../core/services/document.service';
+import { apparenceDocument } from '../../../shared/documents/apparence';
 
 @Component({
   standalone: true,
   selector: 'app-document-detail',
   templateUrl: './document-detail.html',
-  styleUrls: ['./document-detail.css'],
+  styleUrls: ['../../../../styles/documents.css', './document-detail.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [CommonModule, RouterLink]
 })
@@ -21,4 +22,6 @@ export class DocumentDetailComponent {
     return this.documentService.documentsSignal()
       .find(d => d.id.toString() === idSaisi);
   });
+
+  readonly apparence = computed(() => apparenceDocument(this.doc()?.titre));
 }

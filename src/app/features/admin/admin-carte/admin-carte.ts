@@ -5,6 +5,8 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { CarteService, Carte } from '../../../core/services/carte.service';
 import { PersonnageService } from '../../../core/services/personnage.service';
 import { TYPES_DECOR, LABELS_CATEGORIES, CategorieDecor, MAX_OBJETS_PAR_CASE, calquesCarte, estTerrain, rendreCaseDecor, rendreMurs, SegmentMur, TYPES_MUR } from '../../../shared/decors/decors.service';
+import { CielCarteComponent } from '../../../shared/ciel/ciel-carte';
+import { AMBIANCES, Ambiance, lumiere, lumieresDesDecors } from '../../../shared/ciel/lumieres';
 import { AdminCombatComponent } from '../admin-combat/admin-combat';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ChampsPnj } from '../../../core/services/carte.service';
@@ -56,7 +58,7 @@ interface CaseAffichee {
 @Component({
   standalone: true,
   selector: 'app-admin-carte',
-  imports: [CommonModule, FormsModule, AdminCombatComponent],
+  imports: [CommonModule, FormsModule, AdminCombatComponent, CielCarteComponent],
   templateUrl: './admin-carte.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./admin-carte.css', './admin-carte-combat.css']
@@ -226,6 +228,29 @@ export class AdminCarteComponent {
       this.cacheCases.set(cle, { signature, valeur });
       return valeur;
     });
+  });
+
+  readonly ambiances = AMBIANCES;
+
+  choisirAmbiance(ambiance: Ambiance): void {
+    const carte = this.carteEditee();
+    if (carte) this.carteService.mjReglerAmbiance(carte.id, ambiance);
+  }
+
+  /** Aperçu des lumières de la carte éditée (mêmes sources que chez les joueurs). */
+  readonly lumieres = computed(() => {
+    const carte = this.carteEditee();
+    if (!carte) return [];
+    const { offsetX, offsetY } = this.dimensionsSvg();
+    const centre = (q: number, r: number) => {
+      const { x, y } = this.carteService.axialVersPixel(q, r, TAILLE_HEX);
+      return { x: x + offsetX, y: y + offsetY };
+    };
+    const lanternes = carte.pions.filter(p => !p.pnj).map(p => {
+      const { x, y } = centre(p.q, p.r);
+      return lumiere('lanterne', x, y, TAILLE_HEX, `lanterne:${p.nomPersonnage}`);
+    });
+    return [...lumieresDesDecors(carte.decors ?? [], TAILLE_HEX, centre), ...lanternes];
   });
 
   /** Brouillard vu du MJ : les cases que les joueurs n'ont pas (encore) découvertes sont assombries. */

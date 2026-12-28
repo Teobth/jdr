@@ -5,7 +5,9 @@ const { FILES } = require('../core/config');
 class PositionsJoueursStore {
     constructor(wss) {
         this.wss = wss;
-        this.data = loadData(FILES.POSITIONS_JOUEURS, {});
+        const lu = loadData(FILES.POSITIONS_JOUEURS, {});
+        // Un fichier contenant [] (ou autre chose qu'un objet) perdait chaque position à l'enregistrement.
+        this.data = lu && typeof lu === 'object' && !Array.isArray(lu) ? lu : {};
     }
 
     getAll() {

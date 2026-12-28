@@ -321,6 +321,14 @@ export class AdminBoardComponent implements OnDestroy {
       .filter((c): c is NonNullable<typeof c> => c !== null);
   });
 
+  /** Largeur réellement occupée par les cartes : les fils doivent se voir aussi hors de l'écran. */
+  readonly largeurContenu = computed(() => {
+    const cartes = this.toutesLesCartes();
+    if (cartes.length === 0) return 0;
+    // Position enregistrée OU en cours de glissé : le tableau ne rétrécit pas sous le doigt pendant qu'on déplace.
+    return Math.max(...cartes.map(c => Math.max(c.x, this.positionAffichee(c).x))) + LARGEUR_CARTE + MARGE * 2;
+  });
+
   readonly hauteurBoard = computed(() => {
     const cartes = this.toutesLesCartes();
     if (cartes.length === 0) return 400;

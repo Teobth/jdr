@@ -323,6 +323,7 @@ function buildCommandHandlers(stores, ws, contexte) {
         MJ_TERMINER_COMBAT_COMMAND: (data) => cartes.mjTerminerCombat(data.carteId),
         MJ_CONFIGURER_BROUILLARD_COMMAND: (data) => cartes.mjConfigurerBrouillard(data.carteId, data.actif, data.rayonVision),
         MJ_REINITIALISER_BROUILLARD_COMMAND: (data) => cartes.mjReinitialiserBrouillard(data.carteId),
+        MJ_REGLER_AMBIANCE_COMMAND: (data) => cartes.mjReglerAmbiance(data.carteId, data.ambiance),
         MJ_REVELER_ZONE_COMMAND: (data) => cartes.mjRevelerZone(data.carteId, data.q, data.r, data.rayon),
 
         // --- Histoires (choisie par le MJ, et gérées depuis l'admin) ---
