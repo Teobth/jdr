@@ -1,60 +1,45 @@
 import { Routes } from '@angular/router';
-import { LieuComponent } from './features/lieu/lieu'; 
-import { PersonnageListComponent } from './features/personnage/personnage-list/personnage-list'; 
-import { PersonnageDetailComponent } from './features/personnage/personnage-detail/personnage-detail';
-import { DocumentListComponent } from './features/documents/document-list/document-list';
-import { AdminComponent } from './features/admin/admin';
-import { DocumentDetailComponent } from './features/documents/document-detail/document-detail';
-import { ScenarioAdminComponent } from './features/admin/admin-scenario/admin-scenario';
-import { AfficheComponent } from './features/admin/admin-affiche/admin-affiche';
 import { LoginComponent } from './features/login/login';
 import { MonPersonnageComponent } from './features/personnage/mon-perso/mon-perso';
-import { CreationFicheComponent } from './features/personnage/creation-fiche/creation-fiche';
-import { CarteComponent } from './features/carte/carte';
-import { AdminCarteComponent } from './features/admin/admin-carte/admin-carte';
 import { authGuard } from './core/auth/auth.guard';
 import { adminGuard } from './core/auth/admin.guard';
-import { AdminFichePersonnageComponent } from './features/admin/admin-fiche-personnage/admin-fiche-personnage';
-import { AdminBoardComponent } from './features/admin/admin-board/admin-board';
-import { CarteBoardComponent } from './features/enquete/board';
-import { AdminJoueursComponent } from './features/admin/admin-joueurs/admin-joueurs';
-import { AdminSonsComponent } from './features/admin/admin-son/admin-son';
 
+// Seuls la connexion et l'accueil partent au premier chargement ; le reste arrive à la première visite.
 export const routes: Routes = [
   { path: 'login', component: LoginComponent },
 
   { path: '', component: MonPersonnageComponent, canActivate: [authGuard] },
 
   // Création du personnage à la première connexion (fiche absente ou pvMax non renseigné)
-  { path: 'creation-personnage', component: CreationFicheComponent, canActivate: [authGuard] },
+  { path: 'creation-personnage', loadComponent: () => import('./features/personnage/creation-fiche/creation-fiche').then(m => m.CreationFicheComponent), canActivate: [authGuard] },
 
-  { path: 'carte', component: CarteComponent, canActivate: [authGuard] },
+  { path: 'carte', loadComponent: () => import('./features/carte/carte').then(m => m.CarteComponent), canActivate: [authGuard] },
 
-  { path: 'lieu', component: LieuComponent, canActivate: [authGuard]},
+  { path: 'lieu', loadComponent: () => import('./features/lieu/lieu').then(m => m.LieuComponent), canActivate: [authGuard]},
 
-  { path: 'personnages', component: PersonnageListComponent, canActivate: [authGuard] },
+  { path: 'personnages', loadComponent: () => import('./features/personnage/personnage-list/personnage-list').then(m => m.PersonnageListComponent), canActivate: [authGuard] },
   
-  { path: 'personnages/:nom', component: PersonnageDetailComponent, canActivate: [authGuard] },
+  { path: 'personnages/:nom', loadComponent: () => import('./features/personnage/personnage-detail/personnage-detail').then(m => m.PersonnageDetailComponent), canActivate: [authGuard] },
 
-  { path: 'documents', component: DocumentListComponent, canActivate: [authGuard] },
+  { path: 'documents', loadComponent: () => import('./features/documents/document-list/document-list').then(m => m.DocumentListComponent), canActivate: [authGuard] },
 
-  { path: 'documents/:id', component: DocumentDetailComponent, canActivate: [authGuard] },
+  { path: 'documents/:id', loadComponent: () => import('./features/documents/document-detail/document-detail').then(m => m.DocumentDetailComponent), canActivate: [authGuard] },
 
-  { path: 'enquete', component: CarteBoardComponent, canActivate: [authGuard] },
+  { path: 'enquete', loadComponent: () => import('./features/enquete/board').then(m => m.CarteBoardComponent), canActivate: [authGuard] },
 
   {
     path: 'admin',
-    component: AdminComponent,
+    loadComponent: () => import('./features/admin/admin').then(m => m.AdminComponent),
     canActivate: [adminGuard],
     children: [
-      { path: 'board', component: AdminBoardComponent },
-      { path: 'scenario', component: ScenarioAdminComponent },
-      { path: 'affiches', component: AfficheComponent },
-      { path: 'carte', component: AdminCarteComponent },
+      { path: 'board', loadComponent: () => import('./features/admin/admin-board/admin-board').then(m => m.AdminBoardComponent) },
+      { path: 'scenario', loadComponent: () => import('./features/admin/admin-scenario/admin-scenario').then(m => m.ScenarioAdminComponent) },
+      { path: 'affiches', loadComponent: () => import('./features/admin/admin-affiche/admin-affiche').then(m => m.AfficheComponent) },
+      { path: 'carte', loadComponent: () => import('./features/admin/admin-carte/admin-carte').then(m => m.AdminCarteComponent) },
       { path: '', redirectTo: 'scenario', pathMatch: 'full' },
-      { path: 'personnages/:nom/fiche', component: AdminFichePersonnageComponent },
-      { path: 'joueurs', component: AdminJoueursComponent },
-      { path: 'sons', component: AdminSonsComponent },
+      { path: 'personnages/:nom/fiche', loadComponent: () => import('./features/admin/admin-fiche-personnage/admin-fiche-personnage').then(m => m.AdminFichePersonnageComponent) },
+      { path: 'joueurs', loadComponent: () => import('./features/admin/admin-joueurs/admin-joueurs').then(m => m.AdminJoueursComponent) },
+      { path: 'sons', loadComponent: () => import('./features/admin/admin-son/admin-son').then(m => m.AdminSonsComponent) },
     ]
   }
 

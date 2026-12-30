@@ -1,0 +1,28 @@
+@if (documentsFiltres().length > 0) {
+  <h2>Vos documents ({{ documentsFiltres().length }})</h2>
+
+  <div class="pile">
+    @for (doc of documentsFiltres(); track doc.id) {
+      @let forme = apparence(doc.titre);
+      <a class="objet" [routerLink]="['/documents', doc.id]" [style.--angle]="angle(doc.id)">
+        <div class="feuille feuille-{{ forme }}">
+          @if (doc.fullImageUrl) {
+            <span class="piece"><img [src]="doc.fullImageUrl" [alt]="'Photo du document ' + doc.titre"></span>
+          } @else {
+            <p class="extrait">{{ doc.contenu }}</p>
+          }
+          <h3>{{ doc.titre }}</h3>
+          @if (forme === 'lettre') {
+            <span class="sceau" aria-hidden="true">✦</span>
+          }
+        </div>
+        <span class="ruban"></span>
+      </a>
+    }
+  </div>
+}
+@else {
+  <div class="empty-list-message">
+      <p>Aucun document n'est actuellement accessible.</p>
+  </div>
+}

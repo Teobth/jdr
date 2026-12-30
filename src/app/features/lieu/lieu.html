@@ -56,7 +56,7 @@
         <div class="personnes">
           @for (p of presents(); track p.nom) {
             <button type="button" class="personne" [class.ouverte]="personneOuverte() === p.nom" [attr.aria-expanded]="personneOuverte() === p.nom" (click)="basculerPersonne(p.nom)">
-              @if (p.fullImageUrl) { <img [src]="p.fullImageUrl" [alt]="''"> }
+              @if (p.fullImageUrl) { <img loading="lazy" decoding="async" [src]="p.fullImageUrl" [alt]="''"> }
               <span>{{ p.nom }}</span>
             </button>
           }

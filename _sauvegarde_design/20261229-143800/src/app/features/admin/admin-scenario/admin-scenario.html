@@ -1,0 +1,268 @@
+<h2>Gestion du Scénario</h2>
+
+<app-admin-affiche></app-admin-affiche>
+
+<div class="scenario-page">
+
+  <div class="scenario-toolbar">
+    <div class="chapter-tabs">
+      @for (chapitre of listeChapitres(); track chapitre) {
+        <button
+          (click)="selectionnerChapitre(chapitre)"
+          [class.tab-active]="chapitreSelectionne() === chapitre"
+          class="chapter-tab">
+          {{ chapitre }}
+        </button>
+      }
+    </div>
+
+    <div class="toolbar-actions">
+      <button (click)="basculerFiltre()" class="btn-admin-filter">
+        {{ afficherSeulementNonCompletes() ? 'Afficher TOUT le scénario' : 'Masquer les étapes COMPLÉTÉES' }}
+      </button>
+      <button (click)="ouvrirCreationAffiche()" class="btn-nouvelle-etape">
+        + Nouvelle affiche
+      </button>
+      <button (click)="ouvrirCreation()" class="btn-nouvelle-etape">
+        + Nouvelle étape
+      </button>
+    </div>
+  </div>
+
+  <div class="scenario-layout">
+
+    <!-- Colonne gauche : timeline par chapitre -->
+    <div class="scenario-timeline-zone">
+      @for (groupe of chapitresAffiches(); track groupe.chapter) {
+        <div class="chapitre-bloc">
+          <h3 class="chapitre-titre">{{ groupe.chapter }}</h3>
+
+          <div class="timeline">
+            @for (step of groupe.etapes; track step.id) {
+              <div
+                class="timeline-noeud"
+                [class.noeud-selectionne]="etapeSelectionneeId() === step.id"
+                (click)="selectionnerEtape(step)">
+
+                <span class="puce" [class]="getStatusClass(step.status)"></span>
+
+                <div class="noeud-carte">
+                  <div class="noeud-entete">
+                    <span class="noeud-titre">{{ step.title }}</span>
+                    <span class="noeud-statut" [class]="getStatusClass(step.status)">{{ step.status }}</span>
+                  </div>
+
+                  <p class="noeud-resume">{{ getShortSummary(step) }}</p>
+
+                  @if ((step.personnagesLies?.length ?? 0) > 0 || (step.documentsLies?.length ?? 0) > 0) {
+                    <div class="noeud-liens">
+                      @if ((step.personnagesLies?.length ?? 0) > 0) {
+                        <span class="lien-badge">{{ step.personnagesLies?.length }} personnage(s)</span>
+                      }
+                      @if ((step.documentsLies?.length ?? 0) > 0) {
+                        <span class="lien-badge">{{ step.documentsLies?.length }} document(s)</span>
+                      }
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      } @empty {
+        <div class="scenario-vide">
+          <p>Aucune étape à afficher dans cette section.</p>
+        </div>
+      }
+    </div>
+
+    <!-- Colonne droite : panneau contextuel -->
+    <div class="scenario-panneau">
+
+      @switch (modePanneau()) {
+
+        @case ('detail') {
+          @if (etapeSelectionnee(); as step) {
+            <div class="panneau-entete">
+              <span class="panneau-chapitre">{{ step.chapter }}</span>
+              <button (click)="fermerPanneau()" class="btn-fermer-panneau" title="Fermer">&times;</button>
+            </div>
+
+            <h3 class="panneau-titre">{{ step.title }}</h3>
+
+            <p class="panneau-description">{{ step.description }}</p>
+
+            <!-- Les 3 cartouches de statut : un clic change directement le statut de l'étape -->
+            <div class="cartouches-statut" role="group" aria-label="Statut de l'étape">
+              <button
+                type="button"
+                (click)="updateStatus(step, 'BLOQUÉ')"
+                [class.selectionne]="step.status === 'BLOQUÉ'"
+                class="cartouche-statut bloque">
+                Bloqué
+              </button>
+              <button
+                type="button"
+                (click)="updateStatus(step, 'EN COURS')"
+                [class.selectionne]="step.status === 'EN COURS'"
+                class="cartouche-statut en-cours">
+                En cours
+              </button>
+              <button
+                type="button"
+                (click)="updateStatus(step, 'COMPLÉTÉ')"
+                [class.selectionne]="step.status === 'COMPLÉTÉ'"
+                class="cartouche-statut complete">
+                Complété
+              </button>
+            </div>
+
+            <hr class="separateur-panneau">
+
+            <div class="panneau-section">
+              <h4>Personnages liés</h4>
+              @if (personnagesLiesAffiches().length > 0) {
+                @for (p of personnagesLiesAffiches(); track p.nom) {
+                  <div class="lien-ligne">
+                    <img [src]="p.fullImageUrl" [alt]="p.nom" class="lien-avatar">
+                    <span>{{ p.nom }}</span>
+                  </div>
+                }
+              } @else {
+                <p class="texte-vide">Aucun personnage lié.</p>
+              }
+            </div>
+
+            <div class="panneau-section">
+              <h4>Documents liés</h4>
+              @if (documentsLiesAffiches().length > 0) {
+                @for (d of documentsLiesAffiches(); track d.id) {
+                  <div class="lien-ligne">
+                    <span class="lien-icone-doc">📄</span>
+                    <span>{{ d.titre }}</span>
+                  </div>
+                }
+              } @else {
+                <p class="texte-vide">Aucun document lié.</p>
+              }
+            </div>
+
+            <div class="panneau-actions-bas">
+              <button (click)="ouvrirEdition(step)" class="btn-editer-etape">Modifier l'étape</button>
+              <button (click)="supprimerEtape(step)" class="btn-supprimer-etape">Supprimer</button>
+            </div>
+          }
+        }
+
+        @case ('formulaire') {
+          @if (brouillon(); as b) {
+            <div class="panneau-entete">
+              <span class="panneau-chapitre">{{ b.id === null ? 'Nouvelle étape' : 'Modifier l\'étape' }}</span>
+              <button (click)="annulerFormulaire()" class="btn-fermer-panneau" title="Annuler">&times;</button>
+            </div>
+
+            <form class="form-etape" (ngSubmit)="enregistrerFormulaire()">
+              <label>Titre
+                <input type="text" [(ngModel)]="b.title" name="title" required>
+              </label>
+
+              <label>Chapitre
+                <input type="text" [(ngModel)]="b.chapter" name="chapter" required>
+              </label>
+
+              <label>Résumé court (affiché dans la timeline)
+                <input type="text" [(ngModel)]="b.summary" name="summary">
+              </label>
+
+              <label>Description complète
+                <textarea [(ngModel)]="b.description" name="description" rows="5"></textarea>
+              </label>
+
+              <label>Statut
+                <select [(ngModel)]="b.status" name="status">
+                  <option value="BLOQUÉ">Bloqué</option>
+                  <option value="EN COURS">En cours</option>
+                  <option value="COMPLÉTÉ">Complété</option>
+                </select>
+              </label>
+
+              <div class="form-section-liens">
+                <h4>Personnages liés</h4>
+                <div class="liste-checkbox">
+                  @for (p of personnagesDisponibles(); track p.nom) {
+                    <label class="checkbox-ligne">
+                      <input
+                        type="checkbox"
+                        [checked]="b.personnagesLies.includes(p.nom)"
+                        (change)="toggleParticipant(p.nom)">
+                      {{ p.nom }}
+                    </label>
+                  } @empty {
+                    <p class="texte-vide">Aucun personnage disponible.</p>
+                  }
+                </div>
+              </div>
+
+              <div class="form-section-liens">
+                <h4>Documents liés</h4>
+                <div class="liste-checkbox">
+                  @for (d of documentsDisponibles(); track d.id) {
+                    <label class="checkbox-ligne">
+                      <input
+                        type="checkbox"
+                        [checked]="b.documentsLies.includes(d.id)"
+                        (change)="toggleDocumentLie(d.id)">
+                      {{ d.titre }}
+                    </label>
+                  } @empty {
+                    <p class="texte-vide">Aucun document disponible.</p>
+                  }
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn-enregistrer">Enregistrer</button>
+                <button type="button" (click)="annulerFormulaire()" class="btn-annuler-edition">Annuler</button>
+              </div>
+            </form>
+          }
+        }
+
+        @case ('affiche') {
+          @if (brouillonAffiche(); as ba) {
+            <div class="panneau-entete">
+              <span class="panneau-chapitre">Nouvelle affiche</span>
+              <button (click)="annulerFormulaireAffiche()" class="btn-fermer-panneau" title="Annuler">&times;</button>
+            </div>
+
+            <form class="form-etape" (ngSubmit)="enregistrerAffiche()">
+              <label>Nom du lieu / de l'affiche
+                <input type="text" [(ngModel)]="ba.nom" name="afficheNom" required>
+              </label>
+
+              <label>Chemin de l'image (même format que les autres affiches, ex: /images/affiche/monimage.png)
+                <input type="text" [(ngModel)]="ba.imageUrl" name="afficheImageUrl">
+              </label>
+
+              <label>Texte descriptif (un paragraphe par ligne)
+                <textarea [(ngModel)]="ba.paragraphes" name="afficheParagraphes" rows="6" placeholder="Chaque ligne deviendra un paragraphe de l'affiche..."></textarea>
+              </label>
+
+              <div class="form-actions">
+                <button type="submit" class="btn-enregistrer">Créer l'affiche</button>
+                <button type="button" (click)="annulerFormulaireAffiche()" class="btn-annuler-edition">Annuler</button>
+              </div>
+            </form>
+          }
+        }
+
+        @default {
+          <div class="panneau-vide">
+            <p>Sélectionnez une étape dans la timeline pour voir son détail, ou créez-en une nouvelle.</p>
+          </div>
+        }
+      }
+
+    </div>
+  </div>
+</div>

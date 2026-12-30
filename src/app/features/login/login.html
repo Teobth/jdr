@@ -21,7 +21,7 @@
                 [disabled]="authService.enCoursDeConnexion()"
               >
                 @if (aUnePhoto(p)) {
-                  <img class="perso-photo" [src]="p.fullImageUrl" [alt]="'Portrait de ' + p.nom" (error)="onImageErreur(p.nom)" />
+                  <img loading="lazy" decoding="async" class="perso-photo" [src]="p.fullImageUrl" [alt]="'Portrait de ' + p.nom" (error)="onImageErreur(p.nom)" />
                 } @else {
                   <span class="perso-photo perso-initiales" aria-hidden="true">{{ initiales(p.nom) }}</span>
                 }

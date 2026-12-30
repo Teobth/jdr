@@ -18,7 +18,7 @@
 
     <!-- En-tête -->
     <div class="joueur-entete">
-      <img [src]="p.fullImageUrl" [alt]="p.nom" class="joueur-portrait">
+      <img loading="lazy" decoding="async" [src]="p.fullImageUrl" [alt]="p.nom" class="joueur-portrait">
       <div class="joueur-identite">
         <h3>{{ p.nom }}</h3>
         @if (p.mort) { <span class="badge-mort">Mort</span> }

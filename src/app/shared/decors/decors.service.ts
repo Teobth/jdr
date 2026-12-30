@@ -657,6 +657,28 @@ export const TYPES_DECOR: TypeDecor[] = [
   },
 
   {
+    id: 'lanterne',
+    label: 'Lanterne',
+    categorie: 'objet',
+    couleur: '#e0a84a',
+    rendu: (cx, cy, e, q = 0, r = 0, sur = false) => (sur ? '' : papier(cx, cy, e, alea(q, r, 99))) +
+      details(`
+      ${ombre(cx, cy + e * 0.68, e * 0.45, e * 0.09)}
+      <path d="M ${cx - e * 0.2} ${cy - e * 0.5} Q ${cx} ${cy - e * 0.95} ${cx + e * 0.2} ${cy - e * 0.5}"
+            fill="none" stroke="#3b2a18" stroke-width="2" />
+      <path d="M ${cx - e * 0.38} ${cy - e * 0.3} L ${cx} ${cy - e * 0.55} L ${cx + e * 0.38} ${cy - e * 0.3} Z"
+            fill="#6b4a22" stroke="#3b2a18" stroke-width="1.5" stroke-linejoin="round" />
+      <rect x="${cx - e * 0.3}" y="${cy - e * 0.3}" width="${e * 0.6}" height="${e * 0.78}"
+            fill="#f6c455" stroke="#3b2a18" stroke-width="2" />
+      <path d="M ${cx} ${cy - e * 0.12} Q ${cx + e * 0.18} ${cy + e * 0.2} ${cx} ${cy + e * 0.3}
+               Q ${cx - e * 0.18} ${cy + e * 0.2} ${cx} ${cy - e * 0.12} Z" fill="#fff1c2" />
+      <line x1="${cx}" y1="${cy + e * 0.3}" x2="${cx}" y2="${cy + e * 0.48}" stroke="#3b2a18" stroke-width="1.5" />
+      <rect x="${cx - e * 0.4}" y="${cy + e * 0.48}" width="${e * 0.8}" height="${e * 0.18}" rx="2"
+            fill="#6b4a22" stroke="#3b2a18" stroke-width="1.5" />
+    `)
+  },
+
+  {
     id: 'loupe',
     label: 'Loupe',
     categorie: 'objet',

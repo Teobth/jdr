@@ -62,7 +62,7 @@
 
         <button class="poignee-lien" (click)="demarrerLien(carte, $event)" title="Créer un lien">🖇</button>
 
-        <img [src]="carte.imageUrl" [alt]="carte.titre" class="carte-image">
+        <img loading="lazy" decoding="async" [src]="carte.imageUrl" [alt]="carte.titre" class="carte-image">
         <div class="carte-info">
           <span class="carte-titre">{{ carte.titre }}</span>
           <span class="carte-sous-titre">{{ carte.sousTitre }}</span>
@@ -365,7 +365,7 @@
         @if (liensDeLaSelection().length > 0) {
           @for (item of liensDeLaSelection(); track item.lien.id) {
             <div class="lien-ligne-board">
-              <img [src]="item.autreCarte?.imageUrl" [alt]="item.autreCarte?.titre" class="lien-avatar">
+              <img loading="lazy" decoding="async" [src]="item.autreCarte?.imageUrl" [alt]="item.autreCarte?.titre" class="lien-avatar">
               <div class="lien-infos">
                 <span class="lien-nom">{{ item.autreCarte?.titre }}</span>
                 <input

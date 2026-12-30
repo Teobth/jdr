@@ -32,7 +32,7 @@ export function lumieresDesDecors(
   centre: (q: number, r: number) => { x: number; y: number }
 ): SourceLumiere[] {
   return decors
-    .filter(d => d.type === 'feu' || d.type === 'cheminee' || d.type === 'lave' || d.type === 'village')
+    .filter(d => d.type === 'feu' || d.type === 'cheminee' || d.type === 'lave' || d.type === 'village' || d.type === 'lanterne')
     .map(d => {
       const { x, y } = centre(d.q, d.r);
       return lumiere(d.type as TypeLumiere, x, y, tailleHex, `${d.type}:${d.q},${d.r}`);

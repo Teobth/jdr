@@ -8,6 +8,7 @@ const { handleMessage } = require('./core/commandRouter');
 const { Sessions } = require('./core/sessions');
 const { creerTransformateur } = require('./core/vues');
 const { sauvegarder } = require('./core/sauvegardes');
+const { fichiersPublics } = require('./core/fichiersPublics');
 
 const { ScenarioStore } = require('./domains/scenarioStore');
 const { PersonnagesStore } = require('./domains/personnagesStore');
@@ -38,8 +39,8 @@ function demarrerServeurImages() {
         if (serveurImages.closeAllConnections) serveurImages.closeAllConnections();
     }
     const app = express();
-    app.use('/images', express.static(config.RACINE_DONNEES));
-    app.use('/sons', express.static(path.join(config.RACINE_DONNEES, 'sons')));
+    app.use('/images', fichiersPublics(config.RACINE_DONNEES));
+    app.use('/sons', fichiersPublics(path.join(config.RACINE_DONNEES, 'sons')));
     serveurImages = app.listen(config.IMAGES_PORT, () => {
         console.log(`Serveur d'images sur le port ${config.IMAGES_PORT}. Le dossier utilisé est : ${config.dossier}`);
     });

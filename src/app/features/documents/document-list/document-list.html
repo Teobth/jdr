@@ -7,7 +7,7 @@
       <a class="objet" [routerLink]="['/documents', doc.id]" [style.--angle]="angle(doc.id)">
         <div class="feuille feuille-{{ forme }}">
           @if (doc.fullImageUrl) {
-            <span class="piece"><img [src]="doc.fullImageUrl" [alt]="'Photo du document ' + doc.titre"></span>
+            <span class="piece"><img loading="lazy" decoding="async" [src]="doc.fullImageUrl" [alt]="'Photo du document ' + doc.titre"></span>
           } @else {
             <p class="extrait">{{ doc.contenu }}</p>
           }

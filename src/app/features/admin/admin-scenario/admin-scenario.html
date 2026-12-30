@@ -124,7 +124,7 @@
               @if (personnagesLiesAffiches().length > 0) {
                 @for (p of personnagesLiesAffiches(); track p.nom) {
                   <div class="lien-ligne">
-                    <img [src]="p.fullImageUrl" [alt]="p.nom" class="lien-avatar">
+                    <img loading="lazy" decoding="async" [src]="p.fullImageUrl" [alt]="p.nom" class="lien-avatar">
                     <span>{{ p.nom }}</span>
                   </div>
                 }

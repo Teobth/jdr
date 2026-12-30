@@ -1,0 +1,123 @@
+<article class="adventure-intro">
+  @if(detailsAffiche(); as lieu) { 
+    <div class="case-display" [class.warning]="lieu.id !== 1 && lieu.id !== 7">
+      
+      @for (item of lieu.description; track $index) {
+        
+        @switch (item.balise) {
+          @case ('h1') { <h1>{{ item.contenu }}</h1> }
+          @case ('h2') { <h2 class="adventure-intro">{{ item.contenu }}</h2> }
+          @case ('h3') { <h3 class="lore-box">{{ item.contenu }}</h3> }
+          @case ('p') { <p>{{ item.contenu }}</p> }
+        }
+
+        <!-- L'image s'affiche après le 2e élément, ou après le dernier s'il y en a moins de 2
+             (cas d'une affiche créée sans paragraphe) -->
+        @if (lieu.imageUrl && ($index === 0 || ($last && $index < 1))) {
+          <img 
+            [src]="getUrl(lieu)"
+            [alt]="'Affiche de l\'aventure : ' + lieu.nom"
+            class="affiche-details"
+          >
+        }
+      }
+
+      <!-- Affiche sans aucune description : on montre au moins le nom et l'image -->
+      @if (!lieu.description?.length) {
+        <h1>{{ lieu.nom }}</h1>
+        @if (lieu.imageUrl) {
+          <img 
+            [src]="getUrl(lieu)"
+            [alt]="'Affiche de l\'aventure : ' + lieu.nom"
+            class="affiche-details"
+          >
+        }
+      }
+      
+    </div>
+  } @else {
+    <p>Chargement de l'ambiance...</p>
+  }
+</article>
+
+@if (detailsAffiche(); as lieu) {
+  <div class="scene">
+    @if (!estIci()) {
+      <p class="rappel">Vous relisez un lieu déjà visité.</p>
+    }
+
+    @if (carteDisponible()) {
+      <a class="scene-bouton" routerLink="/carte">🗺️ Voir la carte</a>
+    }
+
+    @if (presents().length) {
+      <section class="scene-bloc">
+        <h3>Personnes présentes</h3>
+        <div class="personnes">
+          @for (p of presents(); track p.nom) {
+            <button type="button" class="personne" [class.ouverte]="personneOuverte() === p.nom" [attr.aria-expanded]="personneOuverte() === p.nom" (click)="basculerPersonne(p.nom)">
+              @if (p.fullImageUrl) { <img [src]="p.fullImageUrl" [alt]="''"> }
+              <span>{{ p.nom }}</span>
+            </button>
+          }
+        </div>
+        @if (fiche(); as p) {
+          <div class="personne-fiche">
+            <p><strong>{{ p.nom }}</strong> · {{ p.profession }} · {{ p.age }} ans · {{ p.mort ? 'Mort' : 'En vie' }}</p>
+            @for (secret of p.secrets; track secret.cle) {
+              @if (secret.debloque) { <p class="secret"><strong>{{ secret.cle }}</strong>{{ secret.valeur }}</p> }
+            }
+          </div>
+        }
+      </section>
+    }
+
+    @if (estJoueur() && estIci() && lieu.competences?.length) {
+      <section class="scene-bloc">
+        <h3>Fouiller</h3>
+        <div class="fouilles">
+          @for (c of lieu.competences; track c) {
+            <button type="button" class="scene-bouton" [disabled]="lieu.tentees?.includes(c)" (click)="fouiller(lieu, c)">
+              {{ c }} @if (lieu.tentees?.includes(c)) { <small>(tenté)</small> }
+            </button>
+          }
+        </div>
+        <p class="aide">Un essai par compétence. Après un échec, le bouton 🎲 permet de dépenser de la Chance ou de redoubler.</p>
+      </section>
+    }
+
+    @if (trouvailles().length) {
+      <section class="scene-bloc">
+        <h3>Indices découverts</h3>
+        @for (i of trouvailles(); track i.id) {
+          <article class="indice">
+            <h4>{{ i.titre }}</h4>
+            @if (i.texte) { <p class="indice-texte">{{ i.texte }}</p> }
+            <p class="aide">
+              @if (i.trouve?.par) { Trouvé par {{ i.trouve?.par }}. }
+              @if (i.documentId !== null) { <a routerLink="/enquete">Un document a rejoint l'enquête.</a> }
+            </p>
+          </article>
+        }
+      </section>
+    }
+
+    @if (estJoueur()) {
+      <section class="scene-bloc">
+        <h3>Mes notes sur ce lieu</h3>
+        <app-notes-privees [cle]="'lieu:' + lieu.id" [lignes]="3" />
+      </section>
+    }
+
+    @if (visites().length > 1) {
+      <section class="scene-bloc">
+        <h3>Lieux visités</h3>
+        <div class="fouilles">
+          @for (v of visites(); track v.id) {
+            <button type="button" class="scene-bouton" [class.actif]="v.id === lieu.id" (click)="consulter(v.id)">{{ v.nom }}</button>
+          }
+        </div>
+      </section>
+    }
+  </div>
+}
