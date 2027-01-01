@@ -1,62 +1,13 @@
-/* isolation + plus-lighter : les deux couches d'un fondu s'additionnent, sans éclaircie au milieu. */
 :host {
     position: absolute;
     inset: 0;
-    isolation: isolate;
+    overflow: hidden;
     pointer-events: none;
 }
 
-.couche {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    mask-size: 100% 100%;
-    mask-repeat: no-repeat;
-    -webkit-mask-size: 100% 100%;
-    -webkit-mask-repeat: no-repeat;
-    mix-blend-mode: plus-lighter;
-    animation: voile-entre 0.9s linear both;
-}
-
-.couche.sortante {
-    animation: voile-sort 0.9s linear both;
-}
-
-@keyframes voile-entre { from { opacity: 0; } to { opacity: 1; } }
-@keyframes voile-sort { from { opacity: 1; } to { opacity: 0; } }
-
-/* Deux nappes de brume qui dérivent. Elles glissent d'un multiple exact de la texture : boucle invisible. */
-.nappe {
-    position: absolute;
-    top: -512px;
-    left: -512px;
-    right: -512px;
-    bottom: -512px;
-    background: url('/textures/brume.webp') repeat;
-    will-change: transform;
-}
-
-.nappe-a {
-    background-size: 512px 512px;
-    animation: derive-a 70s linear infinite;
-}
-
-.nappe-b {
-    background-size: 256px 256px;
-    animation: derive-b 46s linear infinite;
-}
-
-@keyframes derive-a { to { transform: translate3d(512px, 0, 0); } }
-@keyframes derive-b { to { transform: translate3d(-256px, 256px, 0); } }
-
-:host(.inconnu) .couche { background-color: #121119; }
-:host(.inconnu) .nappe-a { opacity: 0.34; }
-:host(.inconnu) .nappe-b { opacity: 0.16; }
-
-:host(.memoire) .couche { background-color: rgba(18, 17, 25, 0.46); }
-:host(.memoire) .nappe-a { opacity: 0.26; }
-:host(.memoire) .nappe-b { display: none; }
-
-@media (prefers-reduced-motion: reduce) {
-    .nappe { animation: none; }
+/* Le canevas est dessiné en petit puis étiré : le brouillard, flou par nature, n'y perd rien. */
+canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
 }

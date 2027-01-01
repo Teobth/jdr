@@ -160,11 +160,6 @@ html[data-deperissement='2']:root app-ciel-carte .usure { opacity: 0.28; }
 html[data-deperissement='3']:root app-ciel-carte .usure { opacity: 0.62; }
 html[data-deperissement='4']:root app-ciel-carte .usure { opacity: 0.95; }
 
-html[data-deperissement='3']:root app-voile:is(.inconnu, .memoire) .nappe { filter: sepia(0.7) hue-rotate(28deg); }
-html[data-deperissement='3']:root app-voile.memoire .couche { background-color: rgba(20, 20, 16, 0.56); }
-html[data-deperissement='4']:root app-voile:is(.inconnu, .memoire) .nappe { filter: sepia(1) hue-rotate(48deg) saturate(1.5); }
-html[data-deperissement='4']:root app-voile.inconnu .nappe.nappe-a { opacity: 0.46; }
-html[data-deperissement='4']:root app-voile.memoire .couche { background-color: rgba(18, 22, 10, 0.66); }
 
 /* Les flammes s'affolent */
 html[data-deperissement='3']:root app-ciel-carte .halo.halo { animation-duration: 1.7s; }

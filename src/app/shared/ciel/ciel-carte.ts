@@ -44,8 +44,7 @@ import { Ambiance, SourceLumiere, masqueBrume, masqueInexplore } from './lumiere
            [style.width.%]="h.largeur" [style.animation-delay.s]="h.delai"></div>
     }
 
-    <app-voile class="memoire" [masque]="masqueMemoire()" />
-    <app-voile class="inconnu" [masque]="masqueInconnu()" />
+    <app-voile [memoire]="masqueMemoire()" [inconnu]="masqueInconnu()" />
   `,
   styleUrls: ['./ciel-carte.css']
 })
